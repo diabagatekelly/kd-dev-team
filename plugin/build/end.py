@@ -1459,7 +1459,7 @@ def unframed_why(record, row):
                 ", the journey failing before it") + "; a step's title opens with its row's name and a colon, as it runs")
     if not held.get("trace"):
         return f": {held.get('file')} ({name}) names its step, and its run left no trace to take a frame from"
-    return f": {held.get('file')} ({name}) names its step `{each.get('title')}`, and its trace holds no frame at or before the step's end"
+    return f": {held.get('file')} ({name}) names its step `{each.get('title')}`, and its trace holds no frame of the page"
 
 
 def frame_name(row):

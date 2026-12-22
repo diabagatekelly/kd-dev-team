@@ -349,14 +349,15 @@ def defects_of(read, standing):
             if isinstance(group, dict) and isinstance(group.get("findings"), list) and isinstance(group.get("defect"), str):
                 for name in group["findings"]:
                     if isinstance(name, str):
-                        # a finding named in two groups is the first one's: no finding is in two defects. A group whose words are its one finding's
-                        # name say nothing of the defect ("Alone: reliability:4", met on 2026-12-14 as an issue's title): what the finding met names it
-                        of.setdefault(name, ((which, number), "" if len(group["findings"]) == 1 and name in group["defect"] else group["defect"]))
+                        # a finding named in two groups is the first one's: no finding is in two defects. A group whose words are its findings' names
+                        # say nothing of the defect ("Alone: reliability:4", met on 2026-12-14 as an issue's title; "structure 1" to "structure 6", met
+                        # in two real builds, 2026-12-22): what the first finding met names it
+                        of.setdefault(name, ((which, number), "" if nameless(group["defect"], group["findings"]) else group["defect"]))
     defects = {}
     for each in standing:
         number, words = of.get(each["finding"], (None, ""))
         key = number if number is not None else ("alone", each["finding"])
-        defect = defects.setdefault(key, {"key": each["finding"], "defect": short(words or each["meets"], 100), "findings": [], "grave": False, "said": ""})
+        defect = defects.setdefault(key, {"key": each["finding"], "defect": named(words or each["meets"]), "findings": [], "grave": False, "said": ""})
         defect["findings"].append(each)
         defect["grave"] = defect["grave"] or each["grave"]
         defect["said"] = defect["said"] or each["said"]
@@ -367,6 +368,27 @@ def defects_of(read, standing):
         defect["verdict"] = next((each for each in reversed(verdicts) if names <= set(each.get("findings") or [])), None)
         defect["unheld"] = bool(defect["grave"] and defect["verdict"] is None and any(names <= set(each.get("findings") or []) for each in failed))
     return list(defects.values())
+
+
+def nameless(words, findings):
+    """Whether a matching's words for a group are only its findings' names (a reader's name and a number, in any spelling) and so name no defect."""
+    readers = {str(name).split(":")[0].lower() for name in findings if isinstance(name, str)}
+    left = str(words).lower()
+    for reader in sorted(readers, key=len, reverse=True):
+        left = left.replace(reader, " ")
+    return not re.sub(r"\b(alone|findings?|and|of|by|line)\b|[\d\W_]", "", left)
+
+
+def named(words, most=100):
+    """An issue's title from what a person meets: the words whole where they fit, else their first sentence where it fits, else cut at a word's end
+    (met in two real builds, 2026-12-22: a title was the opening words of a walk's note, cut mid-sentence)."""
+    words = " ".join(str(words).split())
+    if len(words) <= most:
+        return words
+    first = re.split(r"(?<=[.!?])\s+", words, maxsplit=1)[0]
+    if len(first) <= most:
+        return first
+    return words[:most].rsplit(" ", 1)[0].rstrip(",;:") + "…"
 
 
 def page_said(defect):
@@ -1195,7 +1217,7 @@ def issues_of(read, kept):
         if defect["said"]:
             body += ["", f"The owner's word: \"{defect['said']}\""]
         body += ["", f"Found at the end of {read['folder'].name} ({title}), on its branch, and left standing in its pull request.", "", marker(read, defect["key"])]
-        text, heading = "\n".join(body) + "\n", short(defect["defect"], 100)
+        text, heading = "\n".join(body) + "\n", named(defect["defect"])
         for value, name in hidden.items():          # a made-up secret setting's value is never filed, whatever a reader quoted
             text, heading = text.replace(value, f"({name}, a made-up value)"), heading.replace(value, f"({name})")
         placed = [later[each["finding"]] for each in defect["findings"] if each["finding"] in later]

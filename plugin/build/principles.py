@@ -23,7 +23,9 @@ the script holds is the outcome. No `red` or `green`, no mark in any file.
                                                        only and the same map, printing what no test noticed; nothing recorded on the step
     python3 -I principles.py commit SLICE MESSAGE      `[[commit]]`: the step's commit, made where `check` passes, the trace holds, every line and
                                                        test `check` reports is mended or has its exception, and the outcome checks of the gate pass
-                                                       (`OUTCOMES`); the product started and answering as at every commit
+                                                       (`OUTCOMES`); the product started and answering as at every commit; where
+                                                       the stack's drawing changed since step 0 was proven, step 0's proofs made
+                                                       again first (`builder.step0_again`)
 
     python3 -I principles.py gap SLICE ROW STAGE QUESTION [FILE ...]
                                                        `[[gap]]`: what the plan does not say that ROW needs, asked of the plan's planner, which answers
@@ -41,8 +43,8 @@ A mend of the end's own checks (`mend-N:K`, `builder.is_mend`) is held by the ch
 trace names no test for it.
 
 The journeys (`journeys_run`): in the journeys' step every journey, and in a fix step each journey file it changes, run alone by `journey-one`; each
-row the file names as a step has, in the trace that run wrote, a step whose title opens with the row's name and a colon and a frame at or before its
-end, or `check` says which file, row and title (met in a real build, 2026-12-21: a step named `A3: ${said}` was first found framed by nothing at the
+row the file names as a step has, in the trace that run wrote, a step whose title opens with the row's name and a colon and a frame (at or before its
+end, or else the first after), or `check` says which file, row and title (met in a real build, 2026-12-21: a step named `A3: ${said}` was first found framed by nothing at the
 slice's end).
 
 Which of the gate's checks hold here, and why (the outcomes alone; `OUTCOMES`):
@@ -329,8 +331,8 @@ def unframed(path, text, rows, trace_path):
                          + f"): the step is named with its row's name and a colon at the front, as it runs (`test.step('{row}: what she sees', ...)`), so "
                          "that the end finds its frame")
         elif not start.journeys.is_jpeg(start.journeys.frame_of(trace, row)):
-            wrong.append(f"{path} names {row}'s step, and the trace of its run holds the step `{step['title'][:80]}` and no frame of the page at or before its "
-                         "end: the page is shown while the step runs, so that the end finds its frame")
+            wrong.append(f"{path} names {row}'s step, and the trace of its run holds the step `{step['title'][:80]}` and no frame of the page: "
+                         "the page is shown while the step runs, so that the end finds its frame")
     return wrong
 
 
@@ -455,6 +457,10 @@ def own_criterion(kept, row):
 def commit(read, machine, kept, message, out):
     number, held = open_step(kept)
     builder.a_sentence(message, "what the step now does")
+    again = builder.step0_again(read, machine, kept, out)       # where the stack changed since step 0 was proven: before the tree is taken
+    if again:
+        print(f"- NO: {again}\nThe commit is not made.", file=out)
+        return 1
     start.keep_drawn(read, kept)
     holds, reported = check(read, machine, kept, out)
     if not holds:
@@ -468,6 +474,8 @@ def commit(read, machine, kept, message, out):
              *(trace_wrong(read, machine, kept, number, held, held["last check"]["passed"]) if builder.way_of(held) != "journeys" else [])]
     for name in OUTCOMES:
         wrong += getattr(builder, name)(read, machine, kept, number, held, moved, now)[0]
+    if builder.keep_refused(read, held, wrong):
+        register.save(read["register"], kept)
     if last_step(read, kept, number):
         wrong += [f"the register's `{name}` is still owed at the cut's last step: {what}" for name, what in owed(kept)]
     if not wrong:
@@ -480,6 +488,7 @@ def commit(read, machine, kept, message, out):
     if made is None:
         print(f"- NO: {said}\nThe commit is not made.", file=out)
         return 1
+    builder.kept_anew(read, kept)
     held.update(commit=made, at=start.now(), waits=builder.waiting(kept, number), counted=counted(held),
                 marks={row: (register.row(kept, row) or {}).get("mark") for row in held["rows"]})      # each row's words as built: it stands while they do
     register.save(read["register"], kept)
@@ -562,6 +571,9 @@ def gap(read, machine, kept, row, stage, question, files, out):
         kept = register.load(read["register"])
         kept["steps"][number]["base"] = said["commit"]        # the plan's answer is its own commit, under the step's work
         register.save(read["register"], kept)
+        if start.restacked(start.load(str(read["folder"])), kept):
+            said["answer"] = (f"{said['answer']} The stack's drawing changed: the step lays what it now says, as step 0 would (the workflow's lines, the "
+                              "tools' settings), and its commit proves step 0 again.")
     print(f"{row}: {said['says']} ({said['where']}): {said['answer']}" + (" It is no gap: a defect of this slice, built as the plan says." if said["says"] == "the plan says" else "") + (" The plan's change is committed on the branch, and the register made again from it."
                                                                            if said.get("commit") else "") + " Go on with the step on this answer.", file=out)
     return 0

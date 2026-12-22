@@ -231,6 +231,12 @@ own import rule holds them at every step, and the row's second cell
 reads `not picked: the build's import rule holds it`; no rule that
 holds something else is picked in its place.
 
+A criterion that says what the build, its checks or the code host's
+workflow do, or how often, is met by the row here (or `CI:`) that
+does it, naming the criterion, so that step 0 lays it. Where the
+stack runs it otherwise, change one of the two now: the stack, or
+the criterion through `## Goes back`.
+
 Each limit is run at the build's step 0 against a file written to
 break it, so a rule counts what its row says, over everything it
 speaks of (a line limit over comments too), or its brackets say what

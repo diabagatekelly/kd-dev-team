@@ -112,7 +112,8 @@ The end, in its order (`design/build-phase.md`, sections 5 to 7):
    slice for it), one fixer more takes it up.
 6. A late walk: where the walks kept leave items of the register unlisted (the plan drawn again during the end added them, and fix steps built
    them), one walk more handed only those (`walk-2`, its file `read/walk-2.jsonl` beside the first, checked as a walk is). What it finds stands as a
-   fix's reader's finding does. None where every item is listed.
+   fix's reader's finding does. None where every item is listed. Looked for again before each run of the checks at 11, so that an item a mend or a
+   commit after the end added is walked late by the end `next` names, never by hand (met in two real builds, 2026-12-22).
 7. Nothing stale is carried: where a fix step was committed after the leads were tried, every finding still standing but those that went to a
    line is tried once more on the product as it stands, by one session of the kind `lead` (`lead-again`, its file checked by `fix.py leads` and kept
    as `read/leads-again.jsonl`). One it does not reproduce is gone since the fixes. Not started again for the head it was tried at.
@@ -843,9 +844,41 @@ def left_open(read, machine, kept, record=None):
     # and nothing waits on the owner's word; the build stops at the gap, as after a step committed with rows waiting (met in the trial's first
     # round, 2026-12-18: a session was started again for such a step, and the build then stopped for the owner).
     gaps = not found["lacking"] and not found["wrong"] and not found["files"] and bool(found["waits"])
+    # Its commit refused for a line of a tool's settings or the workflow while the stack stands as it did then: a session started again would meet
+    # the same refusal (met in two real builds, 2026-12-22: three sessions in turn). It is the stack stage's, asked of its planner (`stack_asked`).
+    walled = held.get(builder.SETTINGS_REFUSED) or {}
+    walled = (walled.get("said") or []) if walled.get("stack") == start.stack_mark(read) else []
     return {"step": number, "rows": list(held["rows"]), **{name: found[name] for name in ("held", "lacking", "waits", "wrong", "files")},
-            **({"principles": found["last check"]} if found.get("principles") else {}),
+            **({"principles": found["last check"]} if found.get("principles") else {}), "walled": walled,
             "ended": ended_words(said), "again": again, "gate alone": alone, "gaps alone": gaps, "owner": not alone and not gaps and again >= AGAIN}
+
+
+def stack_asked(read, machine, kept, left, command, said, out):
+    """A step left open whose commit was refused for a line of a tool's settings or the workflow its rows need (`left["walled"]`), asked of the stack
+    stage's planner by script, once, before any session is started again for it: (the register, the words its session is started with). Settled in
+    the stack, the line goes in at its commit, which proves step 0 again (`builder.step0_again`); else the session puts the lines back and commits
+    without them, the gap recorded unanswered for the end's scripts."""
+    number = left["step"]
+    if not said.get("stack asked"):
+        asked = [row for row in left["rows"] for each in (register.row(kept, row) or {"stamps": []})["stamps"]
+                 if each.get("what") in ("gap", "gap answered") and each.get("stage") == "stack" and each.get("step") == number]
+        row = (asked or left["rows"])[0]
+        question = (f"Step {number}'s commit is refused for what its rows need of the workflow or a tool's settings, which the stack as drawn does not run: "
+                    f"{left['walled'][0][:500]} Which is right, the criterion or the stack?")
+        print(f"- step {number}'s commit was refused for a line the stack does not run: the stack stage's planner is asked once, by script, before any "
+              "session is started again for it", file=out)
+        answer = planner.ask(read, machine, kept, row, "stack", question, [], number, out, command)
+        said["stack asked"] = {"at": start.now(), "row": row, **{name: answer.get(name) for name in ("says", "unanswered") if answer.get(name)}}
+        kept = register.load(read["register"])
+        if answer.get("commit"):        # the plan's answer is its own commit, under the step's work, and the step goes on under the plan as answered
+            kept["steps"][number].update(base=answer["commit"], plan=kept["plan"])
+            register.save(read["register"], kept)
+    if start.restacked(start.load(str(read["folder"])), kept):
+        return kept, (f"The stack stage settled what step {number}'s commit refused: the stack's drawing changed, so the step lays what it now says, as "
+                      "step 0 would, and its commit proves step 0 again.")
+    return kept, (f"Step {number}'s commit was refused for lines of the workflow or a tool's settings ({'; '.join(each[:200] for each in left['walled'][:2])}), "
+                  "and the stack stage's planner did not settle them in the stack: they are put back as they were and the step committed without them; "
+                  "what its rows lack of them stands recorded as a gap, for the end.")
 
 
 def gap_words(waits):
@@ -879,7 +912,12 @@ def lacks(left):
 
 def open_said(left):
     """A step left open with its work in it, as `next` says it: how many rows are held, how many lack, and whether its gate alone closes it or a
-    session is needed."""
+    session is needed; and where its commit was refused for a line the stack does not run, that the stack's planner is asked first."""
+    return held_open(left) + ("; its commit was refused for a line of the workflow or a tool's settings the stack does not run, which the stack "
+                              "stage's planner is asked of once, by script, before any session" if left.get("walled") else "")
+
+
+def held_open(left):
     n = left["step"]
     if "principles" in left:
         check = left["principles"]
@@ -904,7 +942,7 @@ def open_words(read, left):
     """What a builder session started again for a step left open is told (its text's `[[open step]]`, and `KD_OPEN_STEP`)."""
     return (f"Step {left['step']} is open already, with work in it from an earlier session that {left['ended']}: it is not opened again, and nothing "
             f"of it is undone. `python3 -I {_HERE.as_posix()}/builder.py next {start.relative(read, read['folder'])}` says what it still lacks "
-            f"({lacks(left)}); that is finished, and then the step is gated.")
+            f"({lacks(left)}); that is finished, and then the step is gated." + (f" {left['stack said']}" if left.get("stack said") else ""))
 
 
 def message_of(left):
@@ -951,7 +989,8 @@ def builder_session(read, machine, kept, command, out, audited, record, step, be
     before = record["steps"].get(number) if left else None
     said = record["steps"][number] = {"rows": step["rows"], "began": start.now(), "model": model, "ceilings": {"minutes": minutes}}
     if left:
-        said.update(again=left["again"] + 1, before=[*(before or {}).get("before", []), *([{k: v for k, v in before.items() if k != "before"}] if before else [])])
+        said.update(again=left["again"] + 1, before=[*(before or {}).get("before", []), *([{k: v for k, v in before.items() if k != "before"}] if before else [])],
+                    **({"stack asked": before["stack asked"]} if (before or {}).get("stack asked") else {}))      # asked once for the step, never again
     words = open_words(read, left) if left else ""
     principled = builder.way_of_build(record) == "principles"
     if principled and not (kept.get("steps") or {}).get(number):
@@ -1017,6 +1056,11 @@ def step_closed(read, machine, kept, command, out, audited, record, step, beside
                 return said, kept, owners_words(read, left)
             again = False                   # the owner's word: one session more
             print(f"- one more session for step {number}, at the owner's word", file=out)
+        if left and left.get("walled"):
+            said = record["steps"].setdefault(number, {"rows": step["rows"], "began": start.now()})
+            kept, words = stack_asked(read, machine, kept, left, command, said, out)
+            left = {**left, "stack said": words}
+            keep(read, record)
         said, kept, wrong = builder_session(read, machine, kept, command, out, audited, record, step, beside, left)
         started += 1
         if not wrong or kept is None or ((kept.get("steps") or {}).get(number) or {}).get("commit"):
@@ -1376,7 +1420,9 @@ def stands(read, machine, kept):
     ready = ended.get("ready") or {}
     head = machine.git("rev-parse", "HEAD")[1].strip()
     not_read = "".join(f"; {each}" for each in [*requesting.unread(read), *requesting.end_said(read, machine)])
-    if ended.get("stopped") or not ready.get("holds"):
+    # The checks run since the end held and saying no (`request.py ready`, met in two real builds, 2026-12-22: an item no walk lists, after a mend) are
+    # the end's again: it walks late what no walk lists, and mends what a builder can.
+    if ended.get("stopped") or not ready.get("holds") or requesting.ready_failed(read):
         failed = requesting.ready_failed(read) if ready else []
         mended = [each["check"] for each in failed if each.get("mend")]
         said("the end", "next", (f"it stopped: {ended['stopped']['why'][:600]}" if ended.get("stopped") else "not conducted" if not ended["sessions"] else
@@ -2724,8 +2770,10 @@ class TheEnd:
     def ready(self):
         """`request.py ready`, its result said. Where a check of the end's own says no for what a builder can mend (`request.py`'s `mendable`), a mend
         follows (`mend`): no dead end, and nothing done by hand (met in a real build, 2026-12-21: a row with no frame stopped the end, no script named a
-        next thing, and the session edited a test and the build's register by hand). Two mends at most; then the owner's, with the check's words."""
+        next thing, and the session edited a test and the build's register by hand). Two mends at most; then the owner's, with the check's words. Before
+        each run of the checks, the late walk of any item no walk lists (`walk_late`)."""
         while True:
+            self.walk_late()        # an item a mend or a late commit added, which no walk lists: walked late here, never by hand (two real builds, 2026-12-22)
             self.say("The checks before the pull request (`request.py ready`):")
             code = requesting.main(["ready", str(self.read["folder"])], self.out, self.machine)
             self.record["ready"] = {"at": start.now(), "holds": code == 0}
