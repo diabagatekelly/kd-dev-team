@@ -387,11 +387,6 @@ class TheConductor(Conducted):
         self.assertIn("Next: what is in the way is put right, then `", said.getvalue())
         self.assertIn("builder.py reopen planning/slice-001 2` alone)", said.getvalue())
 
-    def test_every_command_refuses_outside_the_vm(self):
-        self.machine.leave()
-        for arguments in (("cut", "x"), ("run", "--command", "the builder")):
-            self.assertEqual(self.conduct(*arguments), (1, f"- REFUSED: {conduct.start.INSIDE_ONLY}\n"))
-
 
 class TheStepLeftOpen(Conducted):
     """Met in the owner's real build (2026-12-17): a step of 18 rows had every row red and green, one on a gap, when its session was ended at its
@@ -498,7 +493,7 @@ class TheStepLeftOpen(Conducted):
         stop = (f"The build stops at step 1: step 1 is still open after 1 session started again for it (the last ended without a commit): 1 of 2 rows held; "
                 f"it lacks {ROW2} with no test of its own seen red and then green, and no gap recorded; ")
         owners = ("No session is started again on its own: what its sessions printed is in building/slice-001/sessions/step-1/. One more session for it is "
-                  "started only at the owner's word: `steer.py next --again` on the owner's machine")
+                  "started only at the owner's word: `steer.py next --again` (or, in the build's worktree")
         self.assertIn(stop, said)
         self.assertIn(owners, said)
         self.started.clear()
@@ -599,7 +594,7 @@ class TheAuditBeside(TheConductor):
         # The audit's runs on a machine of their own, as the real ones are (`Beside` copies the machine, and `isolation` is handed its environment):
         # the conducting thread changes its own machine's environment for a moment (`start.tree` points git at an index of its own), and a run started
         # in that moment on the shared machine was handed it. Met on a loaded machine: the project's index found empty after step 2's gate.
-        return self.apart_machine.vm(command, timeout=timeout, at=at)
+        return self.apart_machine.shell(command, timeout=timeout, at=at)
 
     def second(self):
         """Step 2's session: the audit of step 1 is running now, as the records and `next` say, and then this session does nothing."""
@@ -645,7 +640,7 @@ class TheAuditBeside(TheConductor):
         first = json.loads((self.made / conduct.CONDUCTED).read_text(encoding="utf-8"))["steps"]["1"]["audit"]
         self.assertIn("stopped before every change was made", first["refused"])
         made = len(json.loads((self.made / "audit-1.json").read_text(encoding="utf-8"))["changes"])
-        self.assertEqual(self.git("worktree", "list").count("\n"), 0, "no copy is left behind")
+        self.assertEqual(self.git("worktree", "list").count("\n"), 1, "no copy is left behind")
         said = io.StringIO()
         conduct.where_it_stands(self.read(), self.machine, self.register(), said)
         self.assertIn(f"the audit of step 1's commit begun and not finished ({made} of its changes made so far); next: step 2", said.getvalue())
@@ -794,7 +789,7 @@ class ZeroAndTheCut(Handed):
         for name in tb.start.HELPER:
             self.assertEqual((self.project / "tests" / name).read_bytes(), (tb.start.HELPER_FROM / name).read_bytes())
         self.assertEqual(self.register()["helper"], {"laid": ["tests/drive.py", "tests/drive_page.py", "tests/drive_wire.py"], "uses": "tests/drive.py",
-                                                     "how": "laid by the start in the VM's copy, in no commit: step 0's commit holds it"})
+                                                     "how": "laid by the start in the build's worktree, in no commit: step 0's commit holds it"})
         self.assertIn("?? tests/", self.git("status", "--porcelain"))
 
     def test_step_0_is_one_session_its_text_filled_and_what_it_left_read_from_the_records_and_the_helper_committed_with_it(self):
@@ -938,7 +933,7 @@ class Next(Handed):
         tb.start.write(self.made / conduct.requesting.WHAT, json.dumps({"head": self.git("rev-parse", "HEAD")}))
         said = self.next_()
         self.assertIn("- the pull request: done: written in building/slice-001/request.md", said)
-        self.assertIn(f"Next: on the owner's own machine: `python3 -I {scripts}/request.py out {folder} DEST`", said)
+        self.assertIn(f"Next: `python3 -I {scripts}/request.py open {folder}` opens the pull request", said)
         self.assertEqual(self.started, [], "nothing is run")
 
     def test_a_gap_standing_and_a_plan_drawn_again_are_said_with_where_each_goes(self):
@@ -962,25 +957,16 @@ class Next(Handed):
         self.assertIn("- the start: next: the plan changed after the register was made", said)
         self.assertIn("start.py register planning/slice-001` makes the register again", said)
 
-    def test_outside_the_vm_only_the_register_is_asked_for_and_the_rest_is_asked_inside(self):
-        self.machine.leave()
-        said = self.next_()
-        self.assertIn("The build of slice-001 has started (started, step 0 not proven): every record after the register is in the VM's copy", said)
-        self.assertIn("conduct.py next planning/slice-001`, inside the VM", said)
-
-    def test_before_the_start_it_says_the_start_is_next_inside_the_vm_and_outside(self):
+    def test_before_the_start_it_says_the_start_is_next(self):
         shutil.rmtree(self.made)
-        for leave in (False, True):
-            if leave:
-                self.machine.leave()
-            said = self.next_()
-            self.assertIn("- the start: next: no register: the build has not started", said)
-            self.assertIn(f"`python3 -I {conduct._HERE.as_posix()}/start.py start planning/slice-001` starts the build", said)
+        said = self.next_()
+        self.assertIn("- the start: next: no register: the build has not started", said)
+        self.assertIn(f"`python3 -I {conduct._HERE.as_posix()}/start.py start planning/slice-001` starts the build", said)
 
 
 class TheDefaultBroughtIn(Conducted):
     """After a builder's gap went to planning and the plan was merged again on the code host, the default branch is brought into the build's branch
-    in the VM, from the code host, before the register is made again (met on 2026-12-14: it was done by hand on the real build)."""
+    from the code host, before the register is made again (met on 2026-12-14: it was done by hand on the real build)."""
 
     def setUp(self):
         super().setUp()
@@ -1017,7 +1003,7 @@ class TheDefaultBroughtIn(Conducted):
         self.git("fetch", "-q", "origin")
         code, said = self.conduct("next")
         self.assertIn("and the plan on the code host is newer than the branch's", said)
-        self.assertIn(f"Next: inside the VM: `python3 -I {scripts}/conduct.py bring {folder}` brings the default branch in", said)
+        self.assertIn(f"Next: `python3 -I {scripts}/conduct.py bring {folder}` brings the default branch in", said)
         before = self.git("rev-parse", "HEAD")
         code, said = self.conduct("bring")
         self.assertEqual(code, 0, said)
@@ -1055,7 +1041,7 @@ class TheDefaultBroughtIn(Conducted):
         self.assertIn(f"The build stops at step 1: {ROW2} waits on a gap", said)
         self.assertEqual(self.git("log", "-1", "--format=%s"), f"Step 1 holds {ROW1}; {ROW2} waits on a gap")
         code, said = self.conduct("next")
-        self.assertIn(f"Next: inside the VM: `python3 -I {scripts}/conduct.py bring {folder}` brings the default branch in", said)
+        self.assertIn(f"Next: `python3 -I {scripts}/conduct.py bring {folder}` brings the default branch in", said)
         code, said = self.conduct("bring")
         self.assertEqual(code, 0, said)
         self.assertIn("main is brought into the build's branch from the code host", said)
@@ -1368,7 +1354,7 @@ class WhatRunsNow(Conducted):
         self.session_begun("walk", 5, alive=False)
         self.audit_begun(alive=False, at_a_time=1)
         said = self.said()
-        self.assertIn("- the end's reader walk: left running, not alive (begun 2026-12-18T09:00:00Z, 5 turns, and nothing holds its lock: the VM was stopped, "
+        self.assertIn("- the end's reader walk: left running, not alive (begun 2026-12-18T09:00:00Z, 5 turns, and nothing holds its lock: the machine was stopped, "
                       "or its process ended unrecorded): `steer.py next --do`", said)
         self.assertIn("- the audit of step 1: left running, not alive (begun 2026-12-18T09:30:00Z; 3 of 12 changes tried, 1 findings so far, ONE CHANGE AT A "
                       "TIME): `steer.py next --do`", said)

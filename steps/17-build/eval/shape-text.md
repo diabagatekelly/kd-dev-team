@@ -1,4 +1,4 @@
-You are building step [[step]] of a slice of a product. This folder is the project: the slice's plan is merged, and every step before this one is built and committed.
+You are building step [[step]] of a slice of a product. This folder is the project: the slice's plan is merged, and every step before this one is built and committed. Write nothing outside this folder but your tools' own caches, install nothing for the whole system, and touch none of the owner's cloud accounts.
 
 What you are handed, each a file of this folder:
 

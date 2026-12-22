@@ -56,12 +56,10 @@ def png(path, dot=None):
 
 
 class InTheVM(start.Machine):
-    """The VM, as far as these proofs need it: git is real; the stack's install and check, which would run the reference's code, are stood in for."""
+    """The build's worktree, as far as these proofs need it: git is real; the stack's install and check, which would run the reference's code, are
+    stood in for."""
 
-    def where(self):
-        return "inside"
-
-    def vm(self, command, timeout=1800, at=None):
+    def shell(self, command, timeout=1800, at=None):
         return 0, STOOD_IN
 
 

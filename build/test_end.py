@@ -87,7 +87,7 @@ def png(path, width, height, colour=(255, 255, 255, 255), dots=(), filters=(0,))
 
 
 class Ending(tb.Building):
-    """Inside the VM, step 0 committed, the register cut to the two rows of the first criterion where a test asks for it."""
+    """In the build's worktree, step 0 committed, the register cut to the two rows of the first criterion where a test asks for it."""
 
     def setUp(self):
         super().setUp()
@@ -345,13 +345,13 @@ class TheScans(Ending):
 
     def test_a_lockfile_the_install_changes_is_named_and_one_it_leaves_says_nothing(self):
         self.assertFalse([one for one in self.check("scans")["findings"] if "lockfile" in one["says"]])
-        original = self.machine.vm
+        original = self.machine.shell
 
         def install(command, timeout=1800, at=None):
             if command == tb.ts.INSTALL and at:
                 (pathlib.Path(at) / "uv.lock").write_text("version = 2\n", encoding="utf-8")
             return original(command, timeout, at)
-        self.machine.vm = install
+        self.machine.shell = install
         found = [one for one in self.check("scans")["findings"] if "lockfile" in one["says"]]
         self.assertEqual([(one["file"], one["command"], one["run"]) for one in found], [("uv.lock", tb.ts.INSTALL, True)])
 
@@ -364,13 +364,6 @@ class TheScans(Ending):
             self.assertEqual(len(found), count)
         self.assertEqual(found[0]["place"], "uv.lock:4")
         self.assertTrue(any(line.startswith("no saved advisory list") for line in self.check("scans")["not run"]))
-
-    def test_outside_the_vm_only_the_scans_run_and_the_lockfile_is_said_not_tried(self):
-        self.machine.leave()
-        code, said = self.ending("scans")
-        self.assertIn("- NOT RUN: the lockfile was not tried: the install is run in the VM's copy only", said)
-        for command in ("done", "brought", "imports", "once", "screens", "mutation"):
-            self.assertEqual(self.ending(command), (1, f"- REFUSED: {end.start.INSIDE_ONLY}\n"))
 
 
 class OnceASlice(Ending):

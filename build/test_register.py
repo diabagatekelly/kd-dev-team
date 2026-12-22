@@ -41,7 +41,7 @@ class Kept(unittest.TestCase):
 
     def test_the_words_of_its_file_read_anywhere_are_the_same_register(self):
         data, _said = self.drawn()
-        self.assertEqual(register.parse(register.text(data), "the VM's copy"), data)
+        self.assertEqual(register.parse(register.text(data), "the build's worktree"), data)
         register.save(self.path, data)
         self.assertEqual(self.path.read_text(encoding="utf-8"), register.text(data))
 
@@ -156,7 +156,7 @@ class Kept(unittest.TestCase):
             with self.assertRaises(register.Unreadable) as refused:
                 register.load(self.path)
             self.assertIn(said, str(refused.exception))
-            self.assertIn("make it again with the start's `register` command, inside the VM", str(refused.exception))
+            self.assertIn("make it again with the start's `register` command, in the build's worktree", str(refused.exception))
 
     def test_a_register_that_cannot_be_read_is_set_aside_under_another_name(self):
         self.path.parent.mkdir(parents=True)

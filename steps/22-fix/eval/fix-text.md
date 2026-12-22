@@ -1,4 +1,4 @@
-You are fixing confirmed findings in a slice that has been built. This folder is the project: the slice's plan is merged and every step is built and committed. The fix is one more step of the build, step [[step]], made through the builder's script as any step is.
+You are fixing confirmed findings in a slice that has been built. This folder is the project: the slice's plan is merged and every step is built and committed. The fix is one more step of the build, step [[step]], made through the builder's script as any step is. Write nothing outside this folder but your tools' own caches, install nothing for the whole system, and touch none of the owner's cloud accounts.
 
 The findings, each by its name, with where its reader placed it and what it says a person meets:
 

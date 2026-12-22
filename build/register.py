@@ -87,7 +87,7 @@ OWN = (("start", "the command that starts the product, run from the project's fo
        ("load", "the command that loads the starting data, with {name} where each file's path goes; run with the product stopped",
         "the first step that needs it"))
 ENTRY = re.compile(r"[a-z][a-z0-9]*(-[a-z0-9]+)*\Z")
-AGAIN = "It is never written by hand: make it again with the start's `register` command, inside the VM, which sets this one aside and keeps the plan's rows."
+AGAIN = "It is never written by hand: make it again with the start's `register` command, in the build's worktree, which sets this one aside and keeps the plan's rows."
 
 
 class Unreadable(Exception):

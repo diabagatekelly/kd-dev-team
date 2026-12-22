@@ -201,7 +201,7 @@ NOTHING_RUNS = ("matching", "sorting", "grave")    # kinds whose room runs no co
 INSTALL_WAIT = 600                           # seconds the stack's install is given
 SHELL_WAIT = sessions.SHELL_WAIT             # milliseconds the session's shell gives one command: kept as in the pilot's first part, when the gate's audit ran for many minutes
 READER_SHELL_WAIT = sessions.READER_SHELL_WAIT       # a reader's shell gives one command five minutes at most (`build/sessions.py` says why)
-ALSO_LAID = ("library/library.json", "startup/machine.sh", *(f"build/helper/{name}" for name in builder.start.HELPER))       # what the laid scripts read that is no module of theirs
+ALSO_LAID = ("library/library.json", *(f"build/helper/{name}" for name in builder.start.HELPER))       # what the laid scripts read that is no module of theirs
 FINISHED, MONEY, MINUTES, TURNS, ROOM = "finished", "the money's ceiling", "the minutes' ceiling", "the turns' ceiling", "a fault of the room"
 CEILINGS = {"error_max_budget_usd": MONEY, "error_max_turns": TURNS}
 ASSERTS = builder.ASSERTS          # an assertion, by its usual words: the gate's own pattern, and said to be one
@@ -290,7 +290,11 @@ class Room:
         self.environ = off_the_path(self.whole)
 
     def where(self):
-        return start.Machine(ROOT, self.environ).where()
+        """inside | outside: whether this runs in the evaluation VM, as the VM tool marks one: its mount is there (`/run/sandbox`, or the file
+        `KD_VM_MARK` names, where a test names one), and no VM tool answers on the path (it is never installed inside its own VMs). The rig's own
+        reading: the build no longer runs in a VM, and its scripts ask nothing of the kind."""
+        mark = self.environ.get("KD_VM_MARK") or "/run/sandbox"
+        return "inside" if os.path.exists(mark) and not shutil.which("sbx", path=self.environ.get("PATH")) else "outside"
 
     def install(self, project, environ, command):
         """The stack's install, run in the project as the session will find it: (how it ended, its last words, the seconds it took)."""
@@ -377,7 +381,7 @@ class Room:
             try:
                 for name in ("install", "check"):
                     command = start.command_of(read, name)
-                    code, said = machine.vm(command, timeout=INSTALL_WAIT, at=copy)
+                    code, said = machine.shell(command, timeout=INSTALL_WAIT, at=copy)
                     if code != 0:
                         return code, f"$ {command}\n" + "\n".join(said.splitlines()[-FAILING_LINES:])
             finally:

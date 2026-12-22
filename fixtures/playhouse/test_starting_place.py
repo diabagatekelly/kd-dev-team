@@ -46,10 +46,7 @@ MADE = ["exists.md", "handover.md", "register.json", "register.md"]
 
 
 class Inside(start.Machine):
-    """A machine that says it is a VM: the builder's script refuses anywhere else, and here it is asked only what git answers."""
-
-    def where(self):
-        return "inside"
+    """The machine the builder's script runs on: here it is asked only what git answers."""
 
 
 def git(dest, *arguments):

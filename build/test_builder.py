@@ -1,8 +1,8 @@
 """The builder's script: a red shown by the runner's sign and by words turned round, and a green, recorded from real runs of a real small test,
 each thing the gate refuses, then its commit; the audit of a committed step, its changes made to a copy of a real small product, its findings
 kept and the project untouched, and a finding resolved both ways; the fake list, and what a step still lacks. Real git, the playhouse's plan as the
-project's plan, real runs of Python's own test runner; only the machine is stood in for, at the start's one seam: it says this session is inside
-the VM and what each of the stack's commands is on this machine. No model, no cost.
+project's plan, real runs of Python's own test runner; only the machine is stood in for, at the start's one seam: it says this session is in the
+build's worktree and what each of the stack's commands is on this machine. No model, no cost.
 
     python3 -I -m unittest -q
 """
@@ -92,13 +92,13 @@ WAY_WAS = []
 
 
 class Room(ts.Fake):
-    """Inside the VM, with what a builder made run for real: `uv run python` is this machine's Python, the install does nothing, and the check is the tests.
-    A command is run in the folder `at` where one is given. `told` answers in a command's place, as in the start's tests; `handed` keeps where each
-    command was run and the register's path it was handed."""
+    """In the build's worktree, with what a builder made run for real: `uv run python` is this machine's Python, the install does nothing, and the check is
+    the tests. A command is run in the folder `at` where one is given. `told` answers in a command's place, as in the start's tests; `handed` keeps where
+    each command was run and the register's path it was handed."""
 
-    def vm(self, command, timeout=1800, at=None):
-        if self.place != "inside":
-            return super().vm(command, timeout)
+    def shell(self, command, timeout=1800, at=None):
+        if self.project != self.copy:
+            return super().shell(command, timeout, at)
         self.asked.append(command + (CLEAN if at else ""))
         self.__dict__.setdefault("handed", []).append((command, at, self.environ.get("KD_REGISTER")))
         for words, answer in self.told:
@@ -120,7 +120,7 @@ class Room(ts.Fake):
 
 
 class Building(ts.Project):
-    """Inside the VM, step 0 made, proven and committed by the gate (`step 0 made`: proven, and in no commit yet), and the entries a red leans on written
+    """In the build's worktree, step 0 made, proven and committed by the gate (`step 0 made`: proven, and in no commit yet), and the entries a red leans on written
     and proven (`words`: only `test-one`, as for a runner that prints the same for a failed assertion and a mistake). `cycled` goes on to a step that is ready for its gate: one criterion red, a test of a branch
     of it red, the code, both green, and a gap on the second row."""
     at = "building"
@@ -130,6 +130,8 @@ class Building(ts.Project):
         super().setUp()
         self.machine.enter()
         self.made = self.copy / "building" / "slice-001"
+        if (self.made / start.STILL).is_file():         # the owner's folder as a step found it, kept by full path: taken again where it was copied to
+            start.keep_still(start.load(self.copy / "planning" / "slice-001"), self.machine)
 
     def lay_out(self):
         at, self.at = self.at, "step 0"
@@ -203,12 +205,6 @@ class Building(ts.Project):
 
 
 class Where(Building):
-    def test_every_command_refuses_outside_the_vm_and_says_where_it_is_run(self):
-        self.machine.leave()
-        for arguments in (("step", "1", ROW1), ("red", RENEW), ("green", RENEW), ("gap", ROW1, "design", "what is missing here"), ("audit", "1"), ("fakes",), ("next",), ("gate", "A step is built")):
-            code, said = self.build(*arguments)
-            self.assertEqual((code, said), (1, f"- REFUSED: {start.INSIDE_ONLY}\n"))
-
     def test_nothing_is_built_before_step_0_is_proven_or_on_a_register_made_from_another_plan(self):
         kept = self.register()
         kept["step 0"] = None
@@ -644,7 +640,7 @@ class TheAudit(Cycled):
         self.assertEqual(self.git("status", "--porcelain"), "")
         self.assertEqual(self.git("rev-parse", "HEAD"), self.head)
         self.assertEqual((self.project / "till.py").read_text(encoding="utf-8"), TILL)
-        self.assertEqual(self.git("worktree", "list").count("\n"), 0)
+        self.assertEqual(self.git("worktree", "list").count("\n"), 1)
         self.assertFalse((self.made / "test-as-it-was").exists())
         self.assertTrue(all(each.endswith(CLEAN) for each in self.runs()), "every run is made in the copy")
 
@@ -672,7 +668,7 @@ class TheAudit(Cycled):
         self.machine.told = [("uv run python -m unittest", (1, "FAILED (failures=1)"))]
         (self.made / "audit-1.json").unlink()        # an audit with nothing left to make runs nothing
         self.refused(("audit", "1"), "the tests fail on the step's commit with nothing changed", "the step is not as its gate found it")
-        self.assertEqual(self.git("worktree", "list").count("\n"), 0)
+        self.assertEqual(self.git("worktree", "list").count("\n"), 1)
 
     def test_a_criterion_whose_changes_none_noticed_reads_as_held_by_nothing(self):
         said = io.StringIO()
@@ -786,7 +782,7 @@ class SideBySide(Cycled):
                 if words in changed and command.startswith("uv run python -m unittest") and words not in self.ran_late:
                     self.ran_late.add(words)
                     return 124, f"no answer after {timeout} seconds"
-            return self.machine.vm(command, timeout=timeout, at=at)
+            return self.machine.shell(command, timeout=timeout, at=at)
         finally:
             with self.counting:
                 self.at_once -= 1
@@ -818,7 +814,7 @@ class SideBySide(Cycled):
         self.assertEqual(len({at for _command, at in self.ran}), 4, "each worker in a copy of its own")
         self.assertEqual(json.dumps(self.timeless(together), indent=1), json.dumps(self.timeless(alone), indent=1))
         self.assertTrue(alone["findings"], "the made-up step has a line no test needs")
-        self.assertEqual(self.git("worktree", "list").count("\n"), 0, "no copy is left behind")
+        self.assertEqual(self.git("worktree", "list").count("\n"), 1, "no copy is left behind")
         self.assertEqual(together["runs"], 0, "kept apart, the stack's command is never run whole on a change")
         first = {name: each["by"] for name, each in together["changes"].items()}
         (self.made / "audit-1.json").unlink()
@@ -947,13 +943,13 @@ class SideBySide(Cycled):
 
     def test_a_test_run_alone_on_a_change_is_given_the_time_all_the_tests_are_given_not_the_wait(self):
         # Met in a real build: a changed line that looped for ever cost `WAIT` (600 seconds) for each test tied to it in turn.
-        measured, given, original_timed, original_vm = 100.0, [], builder.timed, self.machine.vm
+        measured, given, original_timed, original_vm = 100.0, [], builder.timed, self.machine.shell
         self.assertEqual(builder.on_a_change(measured), 410)
 
         def recording(command, timeout=1800, at=None):
             given.append((command, timeout))
             return original_vm(command, timeout=timeout, at=at)
-        with mock.patch.dict(os.environ, {builder.WORKERS: "1"}), mock.patch.object(self.machine, "vm", side_effect=recording), \
+        with mock.patch.dict(os.environ, {builder.WORKERS: "1"}), mock.patch.object(self.machine, "shell", side_effect=recording), \
                 mock.patch.object(builder, "timed", lambda run, command, at, more=None: (*original_timed(run, command, at, more)[:2], measured)):
             self.ok("audit", "1")
         tied = [timeout for command, timeout in given if "test_renew" in command or "test_amount" in command]
@@ -1202,7 +1198,7 @@ class TheMap(Building):
 
         def kept_apart(command, timeout, at, more=None):
             handed.append((command, (more or {}).get("TMPDIR")))
-            return self.machine.vm(command, timeout=timeout, at=at)
+            return self.machine.shell(command, timeout=timeout, at=at)
         with mock.patch.dict(os.environ, {builder.WORKERS: "3"}), mock.patch.object(builder, "isolation", return_value=(kept_apart, "")):
             said = self.ok("audit", "1")
         self.assertIn("3 test files run alone by `test-one-covered`, side by side, each kept apart", said)
@@ -1242,7 +1238,7 @@ class TheAuditsClock(Building):
                 at_once[0] += 1
                 most[0] = max(most[0], at_once[0])
             try:
-                return self.machine.vm(command, timeout=timeout, at=at)
+                return self.machine.shell(command, timeout=timeout, at=at)
             finally:
                 with counting:
                     at_once[0] -= 1
@@ -1296,7 +1292,7 @@ class Page(unittest.TestCase):
 
 class UnitTestsOnly(Building):
     """The audit runs unit tests only (the owner, 2026-12-17: "mutation test inside the slice should be unit tests only"). Met in the owner's real
-    build: the browser test files were among those the map ran on a change, in every copy at once; the VM's load reached 22 on 10 processors and a
+    build: the browser test files were among those the map ran on a change, in every copy at once; the machine's load reached 22 on 10 processors and a
     builder's gate waited behind an audit. Here a test that loads a helper of the tests reading the register's `address` from the entries is an
     integration test, and the one line it alone runs, `thanks`'s body, is counted apart and never tried."""
     audited, tried = TheMap.audited, TheMap.tried
@@ -1807,7 +1803,7 @@ class TheGate(Cycled):
             self.assertIn(each, said)
         self.assertEqual(self.git("rev-parse", "HEAD"), head)
         self.assertEqual(self.register()["steps"]["1"]["commit"], "")
-        self.assertEqual(self.git("worktree", "list").count("\n"), 0, "no clean copy is left behind")
+        self.assertEqual(self.git("worktree", "list").count("\n"), 1, "no clean copy is left behind")
         self.assertFalse((self.made / "test-as-it-was").exists(), "nothing is left changed or taken away")
         return said
 
@@ -1873,7 +1869,7 @@ class TheGate(Cycled):
         self.assertEqual(len(clean), 1)
         self.assertNotEqual(pathlib.Path(clean.pop()).resolve(), self.project.resolve())
         self.assertEqual({handed for _command, _at, handed in self.machine.handed}, {str(self.made / "register.json")}, "every run is handed where the register is, the clean copy's too")
-        self.assertEqual(self.git("worktree", "list").count("\n"), 0)
+        self.assertEqual(self.git("worktree", "list").count("\n"), 1)
         self.refused(("gate", "Again, a second time"), "no step is open")
 
     def test_no_step_is_opened_while_a_gap_stands_and_the_row_that_waited_is_held_by_a_later_step_once_the_plan_is_drawn_again(self):
@@ -2138,7 +2134,7 @@ class RedAgain(Building):
         self.assertEqual(((self.project / "box.py").read_text(encoding="utf-8"), (self.project / "till.py").read_text(encoding="utf-8")), (BOX, TILL))
         self.assertEqual(builder.standing({"project": self.project}, self.register(), RENEW), "green")
         self.assertFalse((self.made / "index.red").exists())
-        self.assertEqual(self.git("worktree", "list").count("\n"), 0)
+        self.assertEqual(self.git("worktree", "list").count("\n"), 1)
 
     def test_the_audit_ties_each_line_to_the_row_it_had_after_a_test_is_seen_red_again(self):
         self.lay({RENEW: RENAMED})
@@ -2571,7 +2567,7 @@ class StepZeroCommitted(Building):
         for each in ("The gate refuses step 0: nothing is committed.", *words):
             self.assertIn(each, said)
         self.assertEqual((self.git("rev-parse", "HEAD"), self.register()["step 0"]["commit"]), (head, ""))
-        self.assertEqual(self.git("worktree", "list").count("\n"), 0, "no clean copy is left behind")
+        self.assertEqual(self.git("worktree", "list").count("\n"), 1, "no clean copy is left behind")
         return said
 
     def test_no_step_is_opened_before_step_0_is_committed_by_the_gate(self):
@@ -2647,7 +2643,7 @@ class StepZeroCommitted(Building):
         for name in ("user.name", "user.email"):
             self.git("config", "--unset", name)
         self.machine.environ = {**self.machine.environ, **no_settings_of_gits(self.top)}
-        self.no("- NO: the VM's copy has no name and address to commit as: the start sets them from the user's own folder", 'git config user.name "..." && git config user.email "..."')
+        self.no("- NO: the repository has no name and address to commit as: they are set in the owner's folder with", 'git config user.name "..." && git config user.email "..."')
         self.assertEqual(len(self.runs()), before)
 
     def test_a_file_a_proof_of_the_limits_left_when_it_was_stopped_dead_is_taken_away_before_the_gate_reads_the_project(self):
@@ -2735,7 +2731,7 @@ class TheGateMended(Cycled):
             self.git("config", "--unset", name)
         self.machine.environ = {**self.machine.environ, **no_settings_of_gits(self.top)}
         before = len(self.runs())
-        self.no("- NO: the VM's copy has no name and address to commit as: the start sets them from the user's own folder", 'git config user.name "..." && git config user.email "..."')
+        self.no("- NO: the repository has no name and address to commit as: they are set in the owner's folder with", 'git config user.name "..." && git config user.email "..."')
         self.assertEqual(len(self.runs()), before)
 
     def test_step_0s_proof_of_start_is_made_again_and_a_product_that_no_longer_starts_is_refused(self):
@@ -3312,8 +3308,8 @@ class TheCheck(Bracketed):
     def test_the_runs_of_red_green_and_the_audit_are_given_the_made_up_settings_too_and_nothing_keeps_them(self):
         """A setting the product needs must not fail in one place and pass in another: every run of the tests the script makes is given them."""
         self.assertEqual(self.go("set", "made-up-settings", "PAYRIGHT_ADDRESS=http://127.0.0.1:9")[0], 0)
-        seen, vm = [], self.machine.vm
-        self.machine.vm = lambda command, *more, **named: (seen.append((command, self.machine.environ.get("PAYRIGHT_ADDRESS"))), vm(command, *more, **named))[1]
+        seen, vm = [], self.machine.shell
+        self.machine.shell = lambda command, *more, **named: (seen.append((command, self.machine.environ.get("PAYRIGHT_ADDRESS"))), vm(command, *more, **named))[1]
         self.cycle()
         self.ok("gap", ROW2, "answers", "the plan does not say what she is shown when her card has run out")
         self.ok("gate", "Renewing: her ticket renewed")
@@ -3772,7 +3768,7 @@ class RunningGates(Building):
         class Seen:
             environ = {"KEPT": "1"}
 
-            def vm(self, command, timeout=1800, at=None):
+            def shell(self, command, timeout=1800, at=None):
                 self.seen = dict(self.environ)
                 return 0, ""
         machine = Seen()
@@ -3814,19 +3810,45 @@ class TheTestsLeaveNothingRunning(Building):
     def test_the_gate_refuses_what_the_tests_left_running(self):
         self.ok("step", "1", ROW1)
         self.cycle()
-        vm = self.machine.vm
+        vm = self.machine.shell
 
         def leaving(command, *more, **named):
             said = vm(command, *more, **named)
             if command == ts.TEST:
                 self.machine.left = [{"command": command, "processes": 3}]
             return said
-        self.machine.vm = leaving
+        self.machine.shell = leaving
         code, said = self.build("gate", "Renewing: her renewal recorded")
         self.assertEqual(code, 1, said)
         self.assertIn("the tests left 3 processes running once they ended, which are ended now: a test stops what it starts, the whole of it", said)
-        self.machine.vm = vm
+        self.machine.shell = vm
         self.assertIn("committed", self.ok("gate", "Renewing: her renewal recorded"))
+
+
+class TheOwnersFolderStill(Building):
+    """A step's commit is refused where the owner's folder or another worktree of the project moved since the step opened (`start.moved_since`): a
+    guard of the commit, not a lock. `still` keeps them as they are now, where it was the owner who moved them. Real git, a real worktree."""
+
+    def test_a_change_in_the_owners_folder_since_the_step_opened_refuses_the_commit_until_it_is_kept(self):
+        self.ok("step", "1", ROW1)
+        self.cycle()
+        (self.owner / "notes.txt").write_text("written outside the build's worktree\n", encoding="utf-8")
+        code, said = self.build("gate", "Renewing: her renewal recorded")
+        self.assertEqual(code, 1, said)
+        self.assertIn(f"{self.owner.as_posix()}: its status moved", said)
+        self.assertIn("builder.py still SLICE", said)
+        self.assertNotEqual(self.git("rev-parse", "HEAD"), self.register()["steps"]["1"].get("commit") or "", "nothing was committed")
+        self.assertIn("kept as they are now", self.ok("still"))
+        self.assertIn("committed", self.ok("gate", "Renewing: her renewal recorded"))
+
+    def test_a_worktree_made_elsewhere_since_the_step_opened_is_said(self):
+        self.ok("step", "1", ROW1)
+        self.cycle()
+        other = self.top / "elsewhere"
+        self.git("worktree", "add", "-q", "--detach", str(other), "main", where=self.owner)
+        code, said = self.build("gate", "Renewing: her renewal recorded")
+        self.assertEqual(code, 1, said)
+        self.assertIn(f"{other.resolve().as_posix()} is a new worktree of the project", said)
 
 
 class TheFloorByLines(RunningGates):

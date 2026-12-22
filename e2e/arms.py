@@ -95,8 +95,9 @@ class Runner:
         return done.returncode, (done.stdout + done.stderr).decode("utf-8", "replace")
 
 
-def session_line():
-    return _load("steer", ROOT / "build" / "steer.py").SESSION
+def session_line(out):
+    """The build's one session command, its file tools allowed under the arm's folder, where its project is."""
+    return _load("steer", ROOT / "build" / "steer.py").session_command(pathlib.Path(out).resolve())
 
 
 def git(runner, at, *words):
@@ -554,19 +555,19 @@ def main(arguments=None):
             print(f"{given.out} holds no built project (`OUT/project`): --fix-built fixes an arm already built and read there")
             return 1
         ports = (given.port, given.standin_port) if given.port and given.standin_port else None
-        print(json.dumps(fix_arm(given.arm, given.out, given.clone, given.session or session_line(), ports, given.readers, stop_at=given.stop_at), indent=2))
+        print(json.dumps(fix_arm(given.arm, given.out, given.clone, given.session or session_line(given.out), ports, given.readers, stop_at=given.stop_at), indent=2))
         return 0
     if given.read_built:
         if not (pathlib.Path(given.out) / "project" / ".git").exists():
             print(f"{given.out} holds no built project (`OUT/project`): --read-built reads an arm already built there")
             return 1
-        print(json.dumps(read_arm(given.arm, given.out, given.clone, given.session or session_line(), given.readers, stop_at=given.stop_at), indent=2))
+        print(json.dumps(read_arm(given.arm, given.out, given.clone, given.session or session_line(given.out), given.readers, stop_at=given.stop_at), indent=2))
         return 0
     if pathlib.Path(given.out).exists():
         print(f"{given.out} is there already: each run is made in a new folder")
         return 1
     ports = (given.port, given.standin_port) if given.port and given.standin_port else None
-    measures = run_arm(given.arm, given.out, given.clone, given.session or session_line(), ports, stop_at=given.stop_at, end=not given.no_end,
+    measures = run_arm(given.arm, given.out, given.clone, given.session or session_line(given.out), ports, stop_at=given.stop_at, end=not given.no_end,
                        readers=given.readers, fix=not given.no_fix)
     print(json.dumps(measures, indent=2))
     return 0
