@@ -874,8 +874,9 @@ class Stage(unittest.TestCase):
         self.proven(folder)
         out = self.report_built()
         self.assertIn("the stack proven (slice-001/014_proven.md)", out)
-        self.assertIn(f"- the build's worktree the stack was proven in, {self.machine.project.as_posix()}-builds/slice-001, is kept for the build, "
-                      "which goes on in it once the plan is merged", out)
+        # the folder as this system's shell writes it (a drive's letter is /c/ there): its end is what is held
+        self.assertRegex(out, rf"- the build's worktree the stack was proven in, \S*{self.machine.project.name}-builds/slice-001, is kept for the build, "
+                              "which goes on in it once the plan is merged")
         self.assertIn("- next stage by the documents: the owner's list (its document: planning/slice-001/015_owner-list.md)", out)
 
     def test_a_proof_drawn_before_the_stack_changed_is_proven_again_and_one_not_proven_at_the_users_word_stands(self):
