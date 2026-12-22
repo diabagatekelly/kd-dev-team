@@ -6426,3 +6426,78 @@ asking is listed apart, so it can be overturned.
       words mends a journey's step, and that the mend holds in a real VM.
       Unit tests only, with the build's fakes; the conduct text's and the
       fix texts' evaluations are stale by the added sentence and line.
+
+147. **A criterion and the stack that disagree are settled in the plan,
+    the stack settled mid-build is laid by the step, and five smaller
+    faults of the build (2026-12-22, in 0.1.36).** Met in two real
+    builds, 2026-12-22, on an older release. A criterion said a check
+    runs at each build; the stack ran it once a slice. A step added the
+    workflow's line for it, and the gate refused it as a tool's
+    settings; the builder asked a gap, the planner answered that the
+    stack's document was at fault and changed nothing, an exception was
+    recorded, and three sessions in turn met the same refusal before the
+    owner was asked. Besides: step 0's journey stopped on a frame that
+    came just after its step's end; the owner's "tell me as each step
+    starts" was met by watchers each session built by hand; follow-up
+    issues were titled by a reader's name and a number, or by a note cut
+    mid-sentence; and an item a mend added after the end had finished
+    was walked by hand.
+    - **Settled where it is written.** The planner's text says, in a
+      sentence, that where a criterion and the stack disagree it changes
+      one of them in the plan; saying the other is at fault answers
+      nothing. For a gap of the stack stage the planner may change the
+      slice's criteria and the stack's document and drawing, and the
+      stack is drawn by its own script mid-build (`planner.drawn_by`);
+      an answer that changes neither a criterion nor the stack's drawing
+      does not hold (`planner.disagreeing`): once more to the planner,
+      then unanswered. The planner's commits may hold those documents
+      (`start.ANSWERED`).
+    - **Laid by the step, proven as step 0.** Step 0 keeps the mark of
+      the stack's drawing it was proven on and the words it was proven
+      with, in every register (`step 0`'s `stack` and `proved with`);
+      `start.restacked` is the one reading of whether the drawing moved,
+      which `onto` and the proof's next thing now use too. Where it did,
+      whether the planner changed the stack on the build's branch or the
+      owner's merged plan was brought in, the open step may change what
+      step 0 may (`builder.restack_mended`: a tool's settings, the
+      workflow's lines, the check command's files), and step 0's proofs
+      are made again before its commit (`builder.step0_again`, in the
+      protocol's gate and `principles.py commit`), its commit kept, the
+      mark kept anew once the step's commit is made.
+    - **Asked once, not tried again.** The gate's refusal of a settings
+      line says that a row needing it is the stack stage's, asked once
+      by `gap`, not worked around, and tried by no other session
+      (`SETTINGS_MEND`). The refusal is kept on the step with the
+      stack's mark (`settings refused`); a step left open on it, the
+      stack unchanged, is asked of the stack stage's planner by the
+      conductor, once (`conduct.stack_asked`), before any session is
+      started again: settled in the stack, the session lays it; else the
+      session is told to put the lines back and commit without them, the
+      gap recorded unanswered for the end.
+    - **Caught at the stack stage.** A criterion that says what the
+      build, its checks or the code host's workflow do, or how often, is
+      named by the row of `## Checks` (or `CI:`) that does it, or goes
+      back to the slice (`stack.build_problems`); the stack's text says
+      so in a paragraph.
+    - **A frame just after its step.** Where no frame is at or before a
+      row's step's end, the first after it is the step's
+      (`journeys.frame_of`); a frame before the end is still the last
+      such, as measured on 60 real steps (at most 240 ms old).
+    - **`steer.py watch SLICE`.** Run in the background while a `--do`
+      runs, it reads where the build stands as `next` does, a look a
+      minute, starts nothing, and ends with one line at a step committed
+      or opened or the `--do` ended, or by itself after its minutes (20
+      by default). The conduct text says it in a sentence.
+    - **Issues titled by what a person meets.** A matching's words that
+      are only its findings' names are no defect's name
+      (`request.nameless`), and a title is the words whole, else their
+      first sentence, else cut at a word's end (`request.named`).
+    - **The late walk after the end.** The end looks for items no walk
+      lists before each run of its checks (`TheEnd.ready`), and `next`
+      names the end again where the checks said no since it held.
+    - **Not proven without a paid run:** that a planner settles a real
+      disagreement in the stack and draws it, that step 0's proofs made
+      again at a step's commit hold in a real VM, and that a session
+      watches and says each step. Unit tests only, with the build's
+      fakes; the planner's, the stack's and the conduct texts'
+      evaluations are stale by their added sentences.
