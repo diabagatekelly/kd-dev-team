@@ -483,6 +483,15 @@ class TheBuild(unittest.TestCase):
         self.assertIsNone(self.decided(f"{steer} next planning/slice-002 --do"), "a yes is for its own slice")
         self.assertIsNone(self.decided(f"{steer} preflight planning/slice-001 --do"))
 
+    def test_the_stacks_proof_looks_unasked_and_does_its_thing_unasked_once_the_yes_is_kept(self):
+        # 0.1.34: step 0 of the build run as the last thing of planning, by the same script and the same one yes.
+        steer = f"python3 -I {self.p('build/steer.py')}"
+        for command in (f"{steer} prove planning/slice-001", f"{steer} preflight planning/slice-001 --proof", f'{steer} prove planning/slice-001 --not "not now, the owner said"'):
+            self.assertEqual(self.decided(command), "allow", command)
+        self.assertIsNone(self.decided(f"{steer} prove planning/slice-001 --do"))
+        self.say_yes()
+        self.assertEqual(self.decided(f"{steer} prove planning/slice-001 --do"), "allow")
+
     def test_the_yes_is_found_where_the_command_says_the_data_is_or_where_the_startup_hook_kept_its_path(self):
         steer = f"python3 -I {self.p('build/steer.py')}"
         other = self.project / "elsewhere"

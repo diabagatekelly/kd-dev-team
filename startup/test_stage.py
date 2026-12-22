@@ -138,6 +138,9 @@ class Stage(unittest.TestCase):
         out = self.report()
         self.assertIn("- found: no planning document", out)
         self.assertIn("- next stage by the documents: problem", out)
+        # The owner typed "Continue" seventeen times in one session: a stage finished goes straight on to the next, unasked.
+        self.assertIn("  and go straight on, in the same turn, with the stage it names, a line or two said of the one finished; stop only where something is\n"
+                      "  the user's: a question a stage's text asks them, a cut of the slice, a refusal you cannot put right, a site to allow, the plan's pull request to merge", out)
 
     def test_the_next_stage_is_named_with_the_document_it_writes(self):
         self.chosen()
@@ -517,6 +520,7 @@ class Stage(unittest.TestCase):
         self.assertIn("- sent back by the answers (planning/slice-001/008_answered.md), each to the stage whose it is:\n"
                       "  - slice: keep-it-safe: 40 criteria the slice was not cut to hold, where it has 5 of its own (A32, A33)\n", out)
         self.assertIn("each is taken up at its stage, the earliest stage first, with that stage's text", out)
+        self.assertIn("- each is said to the user, then taken up at once, unasked", out)
         self.assertNotIn("tests of open facts (its document", out)
 
     def test_answers_whose_drawing_sends_nothing_back_are_done(self):
@@ -762,8 +766,10 @@ class Stage(unittest.TestCase):
         # On the user's own machine the stack's text has the session make the remote at their word; the report said "never from here".
         self.assertIn("- a remote the project lacks is made here at the user's word, with the code host's tool, which sends nothing yet", out)
         self.assertNotIn("this VM", out)
+        self.assertRegex(out, r"- the VM a build makes on this machine is Linux on \S+, its processor: a file `## The VM` downloads is the one built for ")
         self.machine.inside_vm()
         self.assertIn("- this VM sends nothing while a project is planned: a remote is made by the user, on their own machine, never from here", self.report())
+        self.assertRegex(self.report(), r"- this VM is Linux on \S+: a file `## The VM` downloads is the one built for ")
 
     def test_a_stack_written_and_not_drawn_keeps_the_stage_next(self):
         self.stacked(drawn=False)
@@ -847,6 +853,67 @@ class Stage(unittest.TestCase):
         self.assertIn("- planning folder: planning", self.report())
         self.assertNotIn("not chosen yet", self.report())
 
+    def proven(self, folder, proven="yes"):
+        """The stack's proof as the build's script draws it (0.1.34): the mark is of the stack's drawing, as `cksum` prints it."""
+        mark = the_questions_script().cksum((folder / "012_stacked.md").read_bytes())
+        (folder / "014_proven.md").write_text(f"# The stack proven: Slice 1\n\n<!-- drawn from: {mark}; proven: {proven} -->\n\n- It is kept in the VM kd-made-up-1, on "
+                                              "the branch build/slice-001, as one commit (abc1234) on the plan as it stood here.\n", encoding="utf-8", newline="\n")
+
+    def report_built(self):
+        """The report of a plugin that has the build beside its startup scripts, as the released one does."""
+        plugin = self.machine.root / "plugin"
+        if not plugin.exists():
+            shutil.copytree(pathlib.Path(__file__).resolve().parent, plugin / "startup", ignore=shutil.ignore_patterns("test_*", "standin*", "__pycache__"))
+            (plugin / "build").mkdir()
+            (plugin / "build" / "steer.py").write_text("", encoding="utf-8")
+            (plugin / "skills" / "conduct").mkdir(parents=True)
+            (plugin / "skills" / "conduct" / "SKILL.md").write_text("---\nname: conduct\n---\n", encoding="utf-8")
+        return self.machine.run((plugin / "startup" / "stage.sh").as_posix(), "report").stdout
+
+    def test_after_readiness_the_stack_is_proven_in_the_vm_before_the_plan_by_the_builds_own_script(self):
+        # The owner's word, 2026-12-21: step 0 of the build as the last thing of planning, so that a fault of the stack is mended before anything is merged.
+        folder = self.readied()
+        out = self.report_built()
+        self.assertIn("- next stage by the documents: the stack proven (its document: planning/slice-001/014_proven.md, drawn by the build's script, never by hand; "
+                      "not yet: step 0 of the build, run in the project's VM before the plan's pull request", out)
+        self.assertNotIn('plan/open.sh"', out)
+        self.assertIn("preflight planning/slice-001 --proof says what it needs and makes", out)
+        self.proven(folder)
+        out = self.report_built()
+        self.assertIn("the stack proven (slice-001/014_proven.md)", out)
+        self.assertIn("- the VM the stack was proven in, kd-made-up-1, is kept for the build, which goes on in it once the plan is merged; it is destroyed only at the "
+                      "user's word", out)
+        self.assertIn("- next stage by the documents: the owner's list (its document: planning/slice-001/015_owner-list.md)", out)
+
+    def test_a_proof_drawn_before_the_stack_changed_is_proven_again_and_one_not_proven_at_the_users_word_stands(self):
+        folder = self.readied()
+        self.proven(folder)
+        with open(folder / "012_stacked.md", "a", encoding="utf-8", newline="\n") as stacked:
+            stacked.write("\nChanged.\n")
+        self.assertIn("- next stage by the documents: the stack proven (its document: planning/slice-001/014_proven.md, drawn by the build's script, never by hand; "
+                      "to prove again: the stack's drawing changed after slice-001/014_proven.md was drawn)", self.report_past_readiness(folder))
+        self.proven(folder, proven="no")
+        with open(folder / "012_stacked.md", "a", encoding="utf-8", newline="\n") as stacked:
+            stacked.write("\nChanged again.\n")
+        out = self.report_past_readiness(folder)
+        self.assertIn("the stack proven (slice-001/014_proven.md)", out)
+        self.assertNotIn("is kept for the build", out)
+
+    def report_past_readiness(self, folder):
+        """The report with readiness drawn again over the stack as it now stands, so that only the proof is asked."""
+        self.readied_again(folder)
+        return self.report_built()
+
+    def readied_again(self, folder):
+        names = [next(folder.glob("*_questions/questions.md")), *(folder / name for name in ("008_answered.md", "009_tested.md", "010_designed.md", "011_screened.md",
+                                                                                           "012_stacked.md", "013_readiness.md"))]
+        mark = the_questions_script().cksum(b"".join(path.read_bytes() for path in names))
+        (folder / "013_ready.md").write_text(f"# Ready\n\n<!-- drawn from: {mark}; back: 0 -->\n\n## Goes back\n\nNothing.\n", encoding="utf-8", newline="\n")
+
+    def test_where_no_build_is_beside_the_startup_scripts_the_plan_comes_after_readiness_as_before(self):
+        self.readied()
+        self.assertIn("- next stage by the documents: the owner's list (its document: planning/slice-001/014_owner-list.md)", self.report())
+
     def test_after_readiness_the_plan_is_next_with_its_commands(self):
         self.readied()
         out = self.report()
@@ -927,6 +994,7 @@ class Stage(unittest.TestCase):
         out = self.report()
         self.assertIn("readiness (slice-001/013_readiness.md)", out)
         self.assertIn("- next stage by the documents: the owner's list (", out)
+        self.assertIn("- next stage by the documents: the stack proven (", self.report_built(), "with the build beside them, the stack is proven first")
         self.assertNotIn("out of order", out)
         self.assertNotIn("sent back by", out)
 

@@ -96,6 +96,7 @@ design|SLICE/design.md
 screens|SLICE/screens.md
 stack and repository|SLICE/stack.md
 readiness|SLICE/readiness.md
+the stack proven|SLICE/proven.md
 the owner's list|SLICE/owner-list.md
 STAGES
 }
@@ -141,6 +142,12 @@ merged() {
     fi
     [ -n "$base" ] || exit 1
     [ -z "$(git status --porcelain -- . 2>/dev/null)" ] && git diff --quiet "$base" -- . 2>/dev/null )
+}
+
+# A VM made at the stack's proof is never left behind unsaid: where the proof's drawing says proven, its VM is named (0.1.34).
+kept_vm() {
+  [ -n "$pdone" ] && [ "$pdone" != before ] && grep -q "; proven: yes -->" "$dir/$pdone" 2>/dev/null || return 0
+  say "- the VM the stack was proven in, $(sed -n 's/^- It is kept in the VM \([^,]*\),.*/\1/p' "$dir/$pdone" | head -1), is kept for the build, which goes on in it once the plan is merged; it is destroyed only at the user's word"
 }
 
 # What a drawing sends back to earlier stages: the lines under its "Goes back", as it wrote them.
@@ -413,7 +420,7 @@ report() {
     slice=${slice:-slice-001}
   fi
   found=""; missing=""; next=""; disorder=""; needs=""; approach=""; counted=""; skipped=""; research=""
-  rfolder=""; stale=""; qfolder=""; qstate=""; adone=""; odone=""; obrought=""; ddone=""; dbrought=""; sdone=""; sbrought=""; kdone=""; kbrought=""; sentby=""; sentin=""; rdone=""
+  rfolder=""; stale=""; qfolder=""; qstate=""; adone=""; odone=""; obrought=""; ddone=""; dbrought=""; sdone=""; sbrought=""; kdone=""; kbrought=""; sentby=""; sentin=""; rdone=""; pdone=""
   own=""; [ -z "$slice" ] || own=$(numbered "$dir/$slice" "slice.md")
   [ -z "$own" ] || needs=$(awk "$NEEDS" "$dir/$slice/$own")
   while IFS='|' read -r name document; do
@@ -716,6 +723,30 @@ report() {
           missing="${missing:+$missing, }$name"
           continue
         fi ;;
+      "the stack proven")
+        # Step 0 of the build run in the VM as the last thing of planning, before the plan's pull request (0.1.34): proven.md is drawn by the build's
+        # script alone. Done while it carries the mark of the stack's drawing as it stands and says proven, or says not proven (the owner's word, or no
+        # VM here). A plan drawn before this stage was asked has none, and goes on as before.
+        if [ -n "$rdone" ] && [ -z "$next" ] && [ -z "$BUILD" ]; then
+          pdone=before; continue        # no build beside these scripts: nothing here proves a stack, and the plan's stage comes next
+        elif [ -n "$rdone" ] && [ -z "$next" ]; then
+          kmark=$(cksum < "$dir/${kdone%_stack.md}_stacked.md" 2>/dev/null | awk '{ print $1 }')
+          if [ "$there" = yes ] && { grep -q "; proven: no -->" "$dir/$under$is" 2>/dev/null || grep -q "drawn from: $kmark; proven: yes -->" "$dir/$under$is" 2>/dev/null; }; then
+            found="${found:+$found, }$name ($under$is)"; pdone="$under$is"
+            continue
+          fi
+          if [ "$there" = no ] && [ -n "$(numbered "$dir/$under" owner-list.md)" ]; then
+            pdone=before; continue
+          fi
+          missing="${missing:+$missing, }$name"
+          if [ "$there" = yes ]; then owes="to prove again: the stack's drawing changed after $under$is was drawn"
+          else owes="not yet: step 0 of the build, run in the project's VM before the plan's pull request, so that a fault of the stack is mended at its stage before anything is merged"; fi
+          next="$name (its document: $folder/$under${is:-${number}_proven.md}, drawn by the build's script, never by hand; $owes)"
+          continue
+        elif [ "$there" = yes ]; then
+          missing="${missing:+$missing, }$name"
+          continue
+        fi ;;
       "the owner's list")
         # The plan, counted as readiness is: owner-list.md is the session's, and plan.md is drawn by script from it and from readiness's drawing. Done
         # while that drawing carries the mark of both as they stand, and the slice's folder is on the default branch as it stands here (the plan's
@@ -761,6 +792,8 @@ report() {
 $(stages)
 STAGES
   say "- after a stage is finished, read the documents again: $SELF report"
+  say "  and go straight on, in the same turn, with the stage it names, a line or two said of the one finished; stop only where something is"
+  say "  the user's: a question a stage's text asks them, a cut of the slice, a refusal you cannot put right, a site to allow, the plan's pull request to merge"
   source="sh \"$(cd "$(dirname "$0")" && pwd)/source.sh\""
   if in_a_vm; then
     say "- a file of the user's (a sheet, an export) is not in this VM and is never brought into it: the user runs, in a terminal on their own"
@@ -771,6 +804,7 @@ STAGES
     say "  the project. Nothing real of it is written in a document: an example is invented, and said to be. It is listed in $folder/sources.md"
     say "  (what it is, its full path, the date). Before the plan's pull request is opened, each file listed is checked for, and what is found"
     say "  (the place, never the value) is rewritten or shown to the user: $source scan FILE $folder"
+    say "  a plan drawn again after it was committed is scanned in the lines it changed alone: $source scan FILE $folder --since HEAD"
   fi
   say "- found: ${found:-no planning document}"
   [ -z "$list" ] || count "$dir/$list" "$list"
@@ -874,9 +908,14 @@ STAGES
     "stack and repository"*)
       say "- what the slice forces to be picked and has no pick yet, and what does not hold as written (a pick, the checks, the repository): $STACK next $folder/$slice"
       say "  a version, and what a boundary needs of a pick, are read from a page kept with the page command above, never remembered"
+      say "  each download address asked for its headers alone from this machine, nothing downloaded or run, before drawing: $STACK try $folder/$slice"
       say "  the stack is checked and drawn by script, never written by hand: $STACK draw $folder/$slice"
       if in_a_vm; then say "- this VM sends nothing while a project is planned: a remote is made by the user, on their own machine, never from here"
       else say "- a remote the project lacks is made here at the user's word, with the code host's tool, which sends nothing yet; nothing else is sent while a project is planned"; fi
+      # A file the stack has the VM download is built for one processor: a plan named the Intel files for a VM that is ARM on the owner's machine.
+      case "$(uname -m 2>/dev/null)" in arm64|aarch64) cpu=arm64 ;; x86_64|amd64) cpu=x64 ;; *) cpu=$(uname -m 2>/dev/null) ;; esac
+      if in_a_vm; then say "- this VM is Linux on $cpu: a file \`## The VM\` downloads is the one built for $cpu; CI's, on its own runners, is named apart"
+      else say "- the VM a build makes on this machine is Linux on $cpu, its processor: a file \`## The VM\` downloads is the one built for $cpu; CI's, on its own runners, is named apart"; fi
       [ -z "$kbrought" ] || say "- a decision the owner takes on the stack's list is recorded on that decision in $folder/$kdone (\`Decided: <the choice> (the user, DATE: \"their words\")\`), and the stack drawn again: $STACK draw $folder/$slice"
       [ -z "$ddone" ] || say "- the design is changed only in $folder/$ddone, and drawn again by script: $DESIGN draw $folder/$slice"
       [ -z "$sdone" ] || say "- the screens are changed only in $folder/$sdone and their pages, and drawn again by script: $SCREENS draw $folder/$slice"
@@ -898,7 +937,17 @@ STAGES
       say "- what does not hold across the plan, each with the stage whose it is, and what each pick of the stack is still to be held against: $READY next $folder/$slice"
       say "  the plan is checked as a whole and drawn by script, never written by hand: $READY draw $folder/$slice"
       say "  readiness changes no document of an earlier stage: what does not hold there goes back to its stage, by the drawing" ;;
+    "the stack proven"*)
+      if [ -n "$BUILD" ]; then
+        b="python3 -I \"$BUILD\""; s="$folder/$slice"
+        say "- the stack's proof is the build's own step 0, steered by the build's text: $b preflight $s --proof says what it needs and makes, and asks nothing;"
+        say "  on the user's one yes (the build's too), $b yes $s, then $b prove $s takes it one thing at a time ($b prove $s --do does each)"
+        say "  where no VM can be made here, or the user says no or not now: $b prove $s --not \"WHY\", and the build's first step proves it after the merge"
+      else
+        say "- the stack's proof is the build's: where this plugin has no build here, it is not proven, and the plan's stage comes next"
+      fi ;;
     "the owner's list"*)
+      kept_vm
       say "- what the plan leaves open with no word yet on what happens if it is left, and what does not hold in the list as written: $PLAN next $folder/$slice"
       say "  the plan is drawn by script, never written by hand, and its drawing is the text of its pull request: $PLAN draw $folder/$slice"
       say "  the pull request is opened, brought up to date or found merged by one command, never by hand: $OPENPLAN $folder/$slice"
@@ -907,12 +956,13 @@ STAGES
   if [ -n "$sentby" ]; then
     say "- sent back by $sentby ($folder/$sentin), each to the stage whose it is:"
     sent_back "$dir/$sentin"
-    say "- once the user has been told and says to go on, each is taken up at its stage, the earliest stage first, with that stage's text: only what was sent back is changed, in that stage's own document, which is then drawn again by its own command"
+    say "- each is said to the user, then taken up at once, unasked: each is taken up at its stage, the earliest stage first, with that stage's text: only what was sent back is changed, in that stage's own document, which is then drawn again by its own command"
     say "  a thing sent back that its stage's own document already settles changes nothing there: say which of its words settle it; it is then for $sentby to take up again, not the earlier stage"
     say "  every stage after a changed one is then drawn again in its order: read the documents again after each"
   fi
   if [ -n "$next" ]; then say "- next stage by the documents: $next"; return 0; fi
   # A slice fully planned goes to the build; it is built when merged work names its criteria.
+  kept_vm
   say "- every planning document of slice ${chosen:-${slice#slice-}} exists"
   say "- next stage by the documents: none, slice ${chosen:-${slice#slice-}} is planned and ready to build"
   if [ -n "$BUILD" ]; then

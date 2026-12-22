@@ -40,15 +40,12 @@ COMMAND = "KD_PLAN_COMMAND"           # the session line the conductor hands eac
 RECORD = "gaps-answered.md"           # in the slice's folder: each gap the plan answered during the build, and its answer
 SAYS = ("the plan says", "answered", "decided for the owner", "later")
 PLACED = "placed-later.json"          # in the build's folder: what the planner placed for a later slice, each issued with the pull request (0.1.30)
-MINUTES = 10                          # a planner's ceiling, and its money's in proportion to a reader's
+# A planner's minutes: not the build's stall guard (`sessions.STALL_MINUTES`), as it runs inside the builder's own `gap` command, which the
+# builder's shell ends at thirty minutes at most (`sessions.SHELL_WAIT`), and a second session may argue against its answer. No money's ceiling.
+MINUTES = 10
 UNANSWERED = "unanswered: the planner did not return"
 SUBJECT = start.GAP_SUBJECT                    # each answer's commit, as the start tells it
 MODEL = sessions.MODELS["cut"]        # the planning stages' model, as the cut's
-
-
-def ceiling():
-    named = next((cost for word, cost in sessions.READER_COST.items() if word in MODEL.lower()), sessions.READER_COST_ELSE)
-    return round(named * MINUTES / sessions.READER_MINUTES, 2)
 
 
 def run_session(command, project, environ, folder, minutes, given):
@@ -85,7 +82,7 @@ def one(read, machine, command, kind, text, values, name):
     if unknown:
         return None, f"the planner's text marks a place with no value ({', '.join(unknown)})"
     (folder / "text.md").write_text(given, encoding="utf-8")
-    environ = {**machine.environ, "KD_SESSION": name, "KD_KIND": kind, "KD_MODEL": MODEL, "KD_MAX_COST": f"{ceiling():g}", "KD_MAX_MINUTES": f"{MINUTES:g}",
+    environ = {**machine.environ, "KD_SESSION": name, "KD_KIND": kind, "KD_MODEL": MODEL, "KD_MAX_MINUTES": f"{MINUTES:g}",
                "KD_OUT": out.resolve().as_posix(), "BASH_DEFAULT_TIMEOUT_MS": str(sessions.SHELL_WAIT_DEFAULT), "BASH_MAX_TIMEOUT_MS": str(sessions.SHELL_WAIT_DEFAULT)}
     environ.pop(COMMAND, None)
     code, _seconds = run_session(command, read["project"], environ, folder, MINUTES, given)

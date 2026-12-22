@@ -16,6 +16,10 @@ Where each command is run:
     python3 -I start.py start SLICE     refuse on any no; else the branch, the register, what exists and the hand-over,
                                         made in the VM's copy of the project and committed nowhere; and the name and address
                                         this folder's git commits as, set in the VM's copy
+    python3 -I start.py start SLICE --proof            the start for the stack's proof, before the plan's merge (`steer.py prove`, 0.1.34): the plan
+                                        drawn ready and not merged; its documents as they stand here (and the project's `.gitignore`) laid
+                                        in the VM's copy as one commit on the default branch, by git's plumbing alone, and the branch made
+                                        from it; the register keeps `before the merge`. The other checks are as before
     python3 -I start.py start SLICE --kept NAME...     the same, where the owner was asked of each file this folder holds that
                                         the repository does not, and said to keep it there: each is named as the check named it
 
@@ -58,6 +62,10 @@ Where each command is run:
     python3 -I start.py next SLICE      once started: what step 0 still lacks, and which entries are written and not proven
     python3 -I start.py register SLICE  the register, what exists and the hand-over made again from the plan as it stands
                                         (after a gap went back to planning), keeping what the build wrote
+    python3 -I start.py onto SLICE REF [--merged]      a register the proof made before the merge: step 0 put on the commit REF names, the plan laid
+                                        again (`refs/kd/plan`) or merged (`refs/kd/merged`, with `--merged`): its commits rebased, or the
+                                        branch moved keeping what is in no commit; proven again where the stack's drawing changed since;
+                                        the register made again
 
     in either place (outside, the VM is asked):
     python3 -I start.py state SLICE     none | started, step 0 not proven | step 0 proven | stale
@@ -176,9 +184,11 @@ one = design.one
 STARTUP = _HERE.parent / "startup"
 RULES = _HERE / "rules.md"          # the one page of rules, the same for every project: written with the builder's text, not yet
 BUILDING = "building"
+OWN_FOLDERS = (BUILDING + "/", ".kd/")   # the build's records and what its scripts draw into its commits (`.kd/entries.json`, `.kd/journeys.json`): its own
 KEPT_TEST = "test-as-it-was"        # the trivial test as the builder wrote it, kept while it is broken for the proof
 STAMP = "<!-- drawn from: %s -->"
 YES, NO, LATER = "yes", "no", "later"
+TOOL = "sbx"                        # the VM tool's own command (Docker Sandboxes)
 OWN_MACHINE = ("127.0.0.1", "localhost", "::1")
 HOST = re.compile(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$", re.I)
 TESTS = re.compile(r"(^|[/_.-])(tests?|specs?|helpers?|fixtures?|conftest|testing)([/_.-]|$)", re.I)
@@ -204,7 +214,8 @@ OUTSIDE_ONLY = ("this session is inside a VM, and the VM's locks and the hosts i
                 "the start is run on the user's own machine, in the project's folder")
 INSIDE_ONLY = ("this command reads and writes the build's own records and runs what a builder wrote, and that is done inside the project's VM and nowhere else: "
                "run it inside the VM, in its copy of the project")
-OUTSIDE, INSIDE = ("start",), ("set", "unset", "step0", "load", "register")
+OUTSIDE, INSIDE = ("start",), ("set", "unset", "step0", "load", "register", "onto")
+GITIGNORE = ".gitignore"
 DRAWN = ".kd/"                      # what the scripts draw into the commits, and nothing else: no one's work, and never written by hand
 ENTRIES = DRAWN + "entries.json"     # the register's entries as the commits hold them
 SHOWN_WORDS = DRAWN + "shown-words.json"     # each state's sentences with a place for each example, for a test in any language
@@ -373,7 +384,7 @@ class Machine:
 
     def tool(self, *arguments, timeout=120, given=None):
         """The VM tool, asked on this machine."""
-        return self.here(["sbx", *arguments], timeout, given=given)
+        return self.here([TOOL, *arguments], timeout, given=given)
 
     def named(self):
         """(0, the name of the project's VM, as the startup's own script gives it), or (how the script ended, what it said)."""
@@ -507,9 +518,10 @@ def repository(read, name):
 
 
 def hosts(read):
-    """The hosts the stack lists for an install to fetch from."""
-    line = stack.lines_of(read["stacked_"]["sections"].get("the vm", []), "Hosts")
-    return [] if re.match(r"none\b", line, re.I) else [each.strip(" `.") for each in line.split(",") if HOST.match(each.strip(" `."))]
+    """The hosts the stack lists for an install to fetch from, read as its own script reads them (`stack.hosts_of`): each host its `Hosts:` line
+    names, whatever words stand between them (met on the owner's build: a line in prose, `nodejs.org (the runtime); registry.npmjs.org (...)`,
+    was read as no site at all, and preflight said the stack listed none)."""
+    return [each for each in stack.hosts_of(read["stacked_"]["sections"].get("the vm", [])) if HOST.match(each)]
 
 
 def pick_of(read, name):
@@ -880,6 +892,12 @@ def check_ready(read, machine):
     if waits:
         return NO, ("a stage of the plan is not drawn as its documents stand (" + "; ".join(waits) + "): it is drawn again by its own command, "
                     "then readiness and the plan after it, and the plan is merged again")
+    if read.get("proof"):
+        # The stack's proof comes after readiness and before the plan is drawn (0.1.34): readiness is asked, and the plan's own drawing is not yet.
+        first = readiness.state(folder)
+        if first != "drawn, 0 back":
+            return NO, f"readiness is not drawn with nothing going back ({first}): it is drawn at its own stage, before the stack is proven"
+        return YES, "readiness is drawn Ready and no drawing is stale; the plan itself is drawn after the proof, and need not be before it"
     said = plan_.state(folder)       # readiness first, as the plan's own command asks it
     if said.startswith("stale: readiness comes first") or said == "none" or said.startswith("written"):
         first = readiness.state(folder)
@@ -903,6 +921,9 @@ def check_merged(read, machine):
         return NO, ("no default branch with a commit is known here, so the plan is not merged: the plan's pull request is opened by the plan's open command, "
                     "and merging it is the owner's")
     inside = relative(read, read["folder"])
+    if read.get("proof"):
+        return YES, (f"the plan of {name} is not merged, and need not be for the stack's proof: its documents as they stand here are laid on the build's "
+                     f"branch in the VM as one commit of their own, which no pull request holds, and never on {default}")
     changed = machine.git("status", "--porcelain", "--", inside)[1]
     if changed:
         return NO, (f"{len(changed.splitlines())} documents of the plan were changed here after it was committed (the first: {changed.splitlines()[0][3:]}): "
@@ -923,7 +944,11 @@ def check_folder(read, machine):
     if code != 0:
         return NO, f"cannot be answered: git could not say what this folder holds that the repository does not ({last(said)}). It is asked again once git answers here"
     plan = relative(read, read["planning"]) + "/"           # the plan's own documents are the checks' before this one: a change to one is never made under a build
-    names = [line[3:].strip() for line in said.splitlines() if len(line) > 3 and not line[3:].strip().strip('"').startswith(plan)]
+    # The build's own folder is its scripts' (the records, `steer.py did`'s acts.md): never the owner's to be asked of, on any path to the start (met on the
+    # owner's build on 0.1.32: acts.md, written before the start, stopped `next --do`, and the session ran the start by hand with `--kept building/`).
+    names = [line[3:].strip() for line in said.splitlines() if len(line) > 3 and not line[3:].strip().strip('"').startswith((plan, *OWN_FOLDERS))]
+    if read.get("proof"):       # the project's `.gitignore` goes with the plan's documents, as the plan's pull request carries it (`plan/open.sh`)
+        names = [name for name in names if name.strip('"') != GITIGNORE]
     kept = [name for name in names if name in read.get("kept by the owner", [])]
     unknown = [name for name in read.get("kept by the owner", []) if name not in names]
     stray = [name for name in names if name not in kept]
@@ -1038,6 +1063,10 @@ def check_vm(read, machine):
                     f"sbx policy allow network --sandbox {name} {','.join(refused)}")
     # Where the slice has screens, the system's package sites too: the browser the screens are checked in is installed from them (`steer.py`).
     packages = list(PACKAGE_SITES) if has_screens(read) else []
+    # And the journeys' tool's own download sites, which the build allows (`steer.wanted_hosts`): met on the owner's build on 0.1.32, the build allowed
+    # them and this check then refused them as no host of the stack's.
+    tool = str((journeys_of(read) or {}).get("pick", "")).lower()
+    packages += [host for kind, hosts in stack.JOURNEY_HOSTS.items() if kind in tool for host in hosts if host not in listed]
     rules, beyond = own_rules(machine, name, listed + packages)
     if rules is None:
         return NO, (f"cannot be answered: whether the VM {name} may reach a host beyond the stack's is not known, since {beyond}. "
@@ -1408,6 +1437,83 @@ def strays(read, machine, default):
     return names + [name for name in said.splitlines() if name not in names]
 
 
+# --- the stack's proof, before the plan's merge (0.1.34) ---------------------------------------------------------------
+#
+# Step 0 is run as the last thing of planning, before the plan's pull request is opened (the owner's word, 2026-12-21: six plan pull requests in one
+# project before any step ran, each mending one fault step 0 met). The plan is not merged yet, so the build's branch in the VM is made from a commit of
+# the plan's documents as they stand here, laid on the default branch's commit there and never sent anywhere; once the plan is merged, step 0's commit
+# is put on the plan as merged (`onto`). Nothing is written, switched or committed in the user's own folder.
+
+LAID = "refs/kd/plan"           # in the VM's copy: the commit of the plan's documents as they stand on the user's machine
+MERGED = "refs/kd/merged"       # in the VM's copy: the default branch as the user's machine holds it once the plan is merged
+LAID_MESSAGE = "The plan as it stood before its merge, laid for the stack's proof: in no pull request"
+# Run in the VM's copy: the plan's files, a gzipped tar written as base64 at {archive}, made a commit on {base} by git's own plumbing, with an index and
+# a folder of their own, so that the copy's files and index are not touched; its name kept at {ref}. Every file is added as it is, ignored or not: the
+# list is the one the user's own git would add.
+LAY = ('d=$(mktemp -d) && i="$d.index" && base64 -d < {archive} | tar -xzf - -C "$d" && GIT_INDEX_FILE="$i" git read-tree {base} '
+       '&& GIT_INDEX_FILE="$i" git rm -r -q --cached --ignore-unmatch -- {planning} && GIT_INDEX_FILE="$i" git --work-tree="$d" add -A -f -- {paths} '
+       '&& t=$(GIT_INDEX_FILE="$i" git write-tree) && c=$(git commit-tree "$t" -p {base} -m {message}) && git update-ref {ref} "$c" && echo "KD-LAID $c"; '
+       's=$?; rm -rf "$d" "$i" {archive}; exit $s')
+FETCH_BUNDLE = ('f=$(mktemp) && base64 -d < {archive} > "$f" && git fetch -q "$f" "+refs/heads/{branch}:{ref}"; s=$?; rm -f "$f" {archive}; exit $s')
+
+
+def stack_mark(read):
+    """The mark of the stack's drawing as it stands, the number the system's `cksum` prints for it, as the stage script reads it; '' where none."""
+    path = read["stacked_"].get("stacked")
+    return str(questions.cksum(pathlib.Path(path).read_bytes())) if path and pathlib.Path(path).is_file() else ""
+
+
+def plan_files(read, machine):
+    """{path from the project's folder: its bytes as a commit would hold them} of the plan's documents and the project's `.gitignore`, as the user's own
+    git would add them (`plan/open.sh` commits these and nothing else), or None and why. An end of line is written as git keeps a text file."""
+    planning = relative(read, read["planning"])
+    code, said = machine.git("ls-files", "-z", "-co", "--exclude-standard", "--", planning, GITIGNORE)
+    if code != 0:
+        return None, f"git could not list the plan's documents here ({last(said)})"
+    found = {}
+    for name in dict.fromkeys(each for each in said.split("\0") if each):
+        path = read["project"] / name
+        if path.is_file():
+            data = path.read_bytes()
+            found[name] = data if b"\0" in data else data.replace(b"\r\n", b"\n")
+    return found, ""
+
+
+def lay_plan(read, machine, base, out):
+    """The plan's documents as they stand here made one commit on `base` in the VM's copy (`LAY`), its name kept at `LAID`, and held against what is here,
+    file for file: (the commit, '') or (None, why)."""
+    files, why = plan_files(read, machine)
+    if files is None:
+        return None, why
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w:gz") as tar:
+        for name, data in sorted(files.items()):
+            info = tarfile.TarInfo(name)
+            info.size, info.mode, info.mtime = len(data), 0o644, 0
+            tar.addfile(info, io.BytesIO(data))
+    archive = f"{made_in(read)}/plan-laid.b64"
+    code, said = machine.put(archive, base64.b64encode(raw.getvalue()).decode("ascii"))
+    if code != 0:
+        return None, f"the plan's documents could not be put in the VM's copy ({last(said)})"
+    planning = relative(read, read["planning"])
+    paths = [planning] + ([GITIGNORE] if GITIGNORE in files else [])
+    code, said = machine.vm(LAY.format(archive=shlex.quote(archive), base=shlex.quote(base), planning=shlex.quote(planning), paths=shlex.join(paths),
+                                       message=shlex.quote(LAID_MESSAGE), ref=LAID), timeout=300)
+    laid = re.search(r"KD-LAID ([0-9a-f]{40})", said)
+    if code != 0 or not laid:
+        return None, f"the plan's documents could not be made a commit in the VM's copy ({last(said)})"
+    code, said = machine.vm(f"git -c core.quotePath=false ls-tree -r {laid.group(1)} -- {shlex.join(paths)}", timeout=120)
+    there = {line.split("\t", 1)[1]: line.split()[2] for line in said.splitlines() if "\t" in line and len(line.split()) >= 3} if code == 0 else {}
+    there = {name: blob for name, blob in there.items() if name in files or name.startswith(planning + "/")}
+    wrong = sorted(name for name in files if there.get(name) != blob_of(files[name])) + sorted(set(there) - set(files))
+    if code != 0 or wrong:
+        return None, (f"the plan laid in the VM's copy is not the plan as it stands here (the first: {wrong[0]})" if wrong else
+                      f"the plan laid in the VM's copy could not be read back ({last(said)})")
+    print(f"- the plan's documents as they stand here ({len(files)} files), laid in the VM's copy as one commit ({laid.group(1)[:7]}) on {base[:7]}, and found "
+          "there file for file: in no pull request, and nothing sent anywhere", file=out)
+    return laid.group(1), ""
+
+
 def start(read, machine, kept, unasked, out):
     title = plan_.title(read)
     if kept is not None:
@@ -1428,7 +1534,7 @@ def start(read, machine, kept, unasked, out):
     if unasked:
         return refuse(f"whether a build of this slice is already started could not be asked of the VM ({unasked}): the start is run again once the VM answers")
     default = default_branch(read, machine)
-    stray = strays(read, machine, default)
+    stray = [] if read.get("proof") else strays(read, machine, default)       # the proof lays the plan as it stands here: no branch need hold it
     if stray is None or stray:
         return refuse((f"{default} does not hold {len(stray)} of the plan's documents as they stand here (the first: {stray[0]})" if stray
                        else f"git could not say whether {default} holds the plan's documents as they stand here")
@@ -1445,6 +1551,21 @@ def start(read, machine, kept, unasked, out):
     if texts is None:        # before anything is made: a branch is not left behind for a register that cannot be
         return refuse("the register cannot be made from the plan as it stands:\n" + "\n".join(f"  - {line}" for line in said))
     branch, folder = shlex.quote(read["branch"]), made_in(read)
+    if read.get("proof"):
+        # The build's own folder kept out of every commit and the name to commit as set first: the plan's commit is made with them, then the branch from it.
+        for command, what in ((EXCLUDE, f"told to keep {BUILDING}/ out of its commits"), (f"git config user.name {shlex.quote(who[0])} && git config user.email "
+                                                                                       f"{shlex.quote(who[1])}", "given the name and address to commit as")):
+            code, answer = machine.vm(command, timeout=120)
+            if code != 0:
+                return refuse(f"the VM's copy could not be {what} ({last(answer)}): the start is run again once it can")
+        laid, why = lay_plan(read, machine, commit, out)
+        if laid is None:
+            return refuse(f"{why}: nothing of the build is made, and the start is run again once it is put right")
+        data = json.loads(texts[register.NAME])
+        data.update({"from": laid, register.BEFORE_MERGE: {"default": commit, "stack": stack_mark(read), "at": now()}})
+        texts[register.NAME] = register.text(data)
+        texts[register.PAGE] = register.drawing(data)
+        commit = laid
     code, answer = machine.vm(f"if git rev-parse -q --verify refs/heads/{branch} >/dev/null; then git checkout -q {branch} && echo KD-THERE; "
                               f"else git checkout -q -b {branch} {shlex.quote(commit)} && echo KD-MADE; fi", timeout=120)
     if code != 0:
@@ -2364,42 +2485,60 @@ def journey_proven(read, machine, kept, given, out):
     return ""
 
 
-def running_proven(read, machine, kept, test, integration, journey, out):
-    """Step 0's proofs of the running product's trivial tests, in order, where the stack picks an integration client: '' or the first that fails."""
+def running_proven(read, machine, kept, test, integration, journey, out, browser=True):
+    """Step 0's proofs of the running product's trivial tests, where the stack picks an integration client: [what failed], each run whatever the others
+    said (0.1.34: a real build met one fault of the stack at a time); the journey only where the journey tool's browser was installed."""
     if not client_of(read) or not covered_asked(kept):
-        return ""
-    return (unit_proven(read, machine, kept, relative(read, read["project"].resolve() / test), out) or integration_proven(read, machine, kept, integration, out)
-            or (journey_proven(read, machine, kept, journey, out) if journeys_of(read) else ""))
+        return []
+    found = [unit_proven(read, machine, kept, relative(read, read["project"].resolve() / test), out), integration_proven(read, machine, kept, integration, out)]
+    if journeys_of(read) and browser:
+        found.append(journey_proven(read, machine, kept, journey, out))
+    return [each for each in found if each]
 
 
 def step0(read, machine, kept, test, old, new, out, integration=None, journey=None):
-    """The proofs of step 0, each said as it is made. The first that fails refuses step 0. Nothing is committed here: step 0's commit is the gate's
-    (`builder.py gate`), which checks it as it checks a step. Proven again, step 0 keeps the commit it has."""
-    refuse = lambda text: (print(f"- NO: {text}\nStep 0 is refused: no step is built on it until every proof holds.", file=out), 1)[1]   # noqa: E731
+    """The proofs of step 0, each said as it is made. An install that fails stops them, since nothing else can run; past it, every proof is made
+    whatever an earlier one said, and all that failed are said together and kept in the register (`step 0 refused`), so that several faults met in
+    one run are put right in one go (0.1.34). Any refuses step 0. Nothing is committed here: step 0's commit is the gate's (`builder.py gate`), which
+    checks it as it checks a step. Proven again, step 0 keeps the commit it has."""
+    def refuse(found):
+        kept[register.REFUSED] = {"at": now(), "said": [each[len(FOR_THE_OWNER) + 2:] if each.startswith(f"{FOR_THE_OWNER}: ") else each for each in found]}
+        register.save(read["register"], kept)
+        for each in found:
+            print(f"- STOPS FOR THE OWNER: {each[len(FOR_THE_OWNER) + 2:]}" if each.startswith(f"{FOR_THE_OWNER}: ") else f"- NO: {each}", file=out)
+        if any(each.startswith(f"{FOR_THE_OWNER}: ") for each in found):
+            print(f"Step 0 is refused, and no builder can put it right: it is kept in the register (`{FOR_THE_OWNER}`) for the owner, and said by the conductor.",
+                  file=out)
+        else:
+            print("Step 0 is refused: no step is built on it until every proof holds." + (f" {len(found)} proofs failed, each said above." if len(found) > 1 else ""),
+                  file=out)
+        return 1
     lacking = not_there(read, kept, test, old, new) + running_lacking(read, kept, integration, journey)
     if lacking:
         print("\n".join(f"- NO: {each}" for each in lacking) + "\nStep 0 is refused: no step is built on it until every proof holds. Nothing was run.", file=out)
         return 1
     kept.pop(FOR_THE_OWNER, None)
-    wrong = (install_held(read, machine, out) or (browser_proven(read, machine, kept, out) if journeys_of(read) and covered_asked(kept) else "")
-             or check_refuses(read, machine, test, old, new, out) or covered_proven(read, machine, kept, test, out)
-             or running_proven(read, machine, kept, test, integration, journey, out))
-    if wrong:
-        register.save(read["register"], kept)
-        if wrong.startswith(f"{FOR_THE_OWNER}: "):
-            print(f"- STOPS FOR THE OWNER: {wrong[len(FOR_THE_OWNER) + 2:]}\nStep 0 is refused, and no builder can put it right: it is kept in the register "
-                  f"(`{FOR_THE_OWNER}`) for the owner, and said by the conductor.", file=out)
-            return 1
-        return refuse(wrong)
+    wrong = install_held(read, machine, out)
+    if wrong and wrong.startswith("the stack's install"):       # nothing past it can run
+        return refuse([wrong])
+    found = [wrong] if wrong else []
+    browser = browser_proven(read, machine, kept, out) if journeys_of(read) and covered_asked(kept) else ""
+    found += [browser] if browser else []
+    if not wrong:                   # the check passing as it stands comes first: broken, it proves nothing
+        found += [each for each in [check_refuses(read, machine, test, old, new, out)] if each]
+    found += [each for each in [covered_proven(read, machine, kept, test, out)] if each]
+    found += running_proven(read, machine, kept, test, integration, journey, out, browser=not browser)
     gaps = prove_limits(read, machine, kept, out)
     if gaps:
-        register.save(read["register"], kept)
-        return refuse(f"{len(gaps)} of the stack's limits refused nothing written to break them, and are recorded in the register as gaps of the stack stage: "
-                      "where step 0's settings of a tool are wrong, they are put right and step 0 proven again; else no step is built until the stack is drawn again")
+        found.append(f"{len(gaps)} of the stack's limits refused nothing written to break them, and are recorded in the register as gaps of the stack stage: "
+                     "where step 0's settings of a tool are wrong, they are put right and step 0 proven again; else no step is built until the stack is drawn again")
     process, wrong = started(read, machine, kept)
     if process is None:
-        return refuse(wrong)
+        return refuse([*found, wrong])
     machine.end(process)
+    if found:
+        return refuse(found)
+    kept.pop(register.REFUSED, None)
     command, address = kept["entries"]["start"]["value"], page_at(kept)
     print(f"- yes: started by `{command}`, the product answers at {address}; it is stopped again", file=out)
     at, head = now(), machine.git("rev-parse", "HEAD")
@@ -2576,6 +2715,7 @@ def make_again(read, machine, kept, out, checked=True):
     """Inside the VM: the register, what exists and the hand-over made again from the plan as it stands, keeping what the build wrote. With `checked`
     false, the plan's readiness is not asked first: a gap answered mid-build by the plan's planner, its answers drawn again and its later stages
     carried as drawn (`planner.py`)."""
+    read = {**read, "proof": bool((kept or {}).get(register.BEFORE_MERGE))}        # a proof's register before the merge: the plan is not drawn yet
     answer, said = check_ready(read, machine) if checked else (YES, "")
     if answer == NO:
         print(f"The register is not made again from a plan that does not hold: {said}", file=out)
@@ -2614,7 +2754,59 @@ def plan_arrived(read, machine, data):
             "so they are the plan merged again, and step 0's commit is made on them")
 
 
-COMMANDS = {"next": 2, "start": 2, "state": 2, "register": 2, "set": 4, "unset": 3, "step0": 5, "load": 5}
+def onto(read, machine, kept, ref, merged, out):
+    """Inside the VM: step 0 put on the commit `ref` names, which holds the plan as it stands now: the plan as merged (`merged`, once its pull request
+    is merged: `MERGED`), or as laid again before its merge (`LAID`, a stage of the plan changed during the proof). Step 0's commits are carried onto it
+    (`git rebase --onto`), or, before step 0 has its commit, the branch is moved to it keeping what is in no commit (`git reset --keep`); the register's
+    `from`, and step 0's base and commit, follow. Where the stack's drawing is not the one step 0 was proven on, step 0 is proven again, its commit kept
+    (`step 0 commit`), as a builder's changed `start` does. Then the register is made again from the plan as it stands. 0 or 1."""
+    refuse = lambda text: (print(f"- REFUSED: {text}", file=out), 1)[1]   # noqa: E731
+    before = (kept or {}).get(register.BEFORE_MERGE)
+    if not before:
+        return refuse("the register was not made by the stack's proof before the plan's merge: nothing is moved")
+    if kept.get("steps"):
+        return refuse("a step is opened already, and the proof ends at step 0: nothing is moved")
+    code, target = machine.git("rev-parse", "-q", "--verify", f"{ref}^{{commit}}")
+    target = target.strip()
+    if code != 0 or not target:
+        return refuse(f"{ref} names no commit in the VM's copy: it is laid or fetched there first (`steer.py` does it from the user's machine)")
+    base, zero = kept.get("from", ""), kept.get("step 0") or {}
+    committed = zero.get("commit") or (kept.get(ZERO_COMMIT) or {}).get("commit")
+    if committed:
+        code, said = machine.git("rebase", "-q", "--onto", target, base)
+        if code != 0:
+            machine.git("rebase", "--abort")
+            return refuse(f"step 0's commit does not go onto {target[:7]} on its own ({last(said)}): the rebase is taken back, the branch is as it was, and "
+                          "what stands in the way is looked at by hand")
+    else:
+        code, said = machine.git("reset", "-q", "--keep", target)
+        if code != 0:
+            return refuse(f"the branch could not be moved to {target[:7]} keeping what is in no commit ({last(said)}): a file step 0's session changed is "
+                          "one the plan's commit changes too. It is looked at by hand")
+    head = machine.git("rev-parse", "HEAD")[1].strip()
+    kept["from"] = target
+    if zero.get("commit"):
+        zero.update(base=target, commit=head)
+    if (kept.get(ZERO_COMMIT) or {}).get("commit"):
+        kept[ZERO_COMMIT] = {"base": target, "commit": head}
+    fresh = load(str(read["folder"]))
+    mark = stack_mark(fresh)
+    said = [f"step 0 is on {target[:7]}, the plan " + ("as merged" if merged else "as it stands on the user's machine, laid again") + (f": its commit is {head[:7]}" if committed else "")]
+    if mark != before.get("stack") and kept.get("step 0"):
+        if zero.get("commit"):
+            kept[ZERO_COMMIT] = {"base": target, "commit": head}
+        kept["step 0"] = None
+        said.append("the stack's drawing is not the one step 0 was proven on: step 0 is proven again, its commit kept")
+    if merged:
+        kept.pop(register.BEFORE_MERGE)
+    else:
+        before["stack"] = mark
+    register.save(fresh["register"], kept)
+    print("\n".join(f"- {line}" for line in said), file=out)
+    return make_again(fresh, machine, kept, out, checked=True)
+
+
+COMMANDS = {"next": 2, "start": 2, "state": 2, "register": 2, "set": 4, "unset": 3, "step0": 5, "load": 5, "onto": 3}
 STEP0_OPTIONS = ("--integration", "--journey")
 
 
@@ -2633,10 +2825,13 @@ def main(arguments, out=sys.stdout, machine=None):
         print(__doc__, file=out)
         return 2
     command, folder = arguments[0], arguments[1]
+    proof = command == "start" and "--proof" in arguments      # the stack's proof, before the plan's merge (`steer.py prove`)
+    merged_ = command == "onto" and "--merged" in arguments
+    arguments = [each for each in arguments if each not in (("--proof",) if command == "start" else ("--merged",) if command == "onto" else ())]
     if questions.absent(folder):
         print(questions.absent(folder), file=out)
         return 1
-    read = load(folder)
+    read = {**load(folder), "proof": proof}
     if command in ("start", "next") and "--kept" in arguments:         # what the owner was asked of and said stays in their folder, each as the check named it
         read["kept by the owner"] = arguments[arguments.index("--kept") + 1:]
     machine = machine or Machine(read["project"])
@@ -2698,6 +2893,8 @@ def main(arguments, out=sys.stdout, machine=None):
         return 1
     if command == "register":
         return make_again(read, machine, kept, out, checked=not answered_only(read, machine, kept))
+    if command == "onto":
+        return onto(read, machine, kept, arguments[2], merged_, out)
     kept = healed(read, machine, kept, out)
     if state(read, kept).startswith("stale"):
         print("the plan changed after the register was made: the register is made again first, with the `register` command, and what the build wrote in it is kept", file=out)

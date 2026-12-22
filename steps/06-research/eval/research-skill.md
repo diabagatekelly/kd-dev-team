@@ -162,8 +162,8 @@ quotes, and say which were found and which were not.
 here: a preference waits for the fact it depends on. The one thing
 asked for is a site to be allowed.
 
-**Stop there.** When the documents are written, run the report's
+**Then go on.** When the documents are written, run the report's
 check command on them and put right what it finds. No slice, no
-design, no choice of technology, no recommendation. Say what was
-written, what contradicts the documents, what is open and what was
+design, no choice of technology, no recommendation. Say in a line or
+two what was written, what contradicts the documents, what is open and what was
 not opened.

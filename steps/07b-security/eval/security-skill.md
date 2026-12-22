@@ -111,6 +111,6 @@ thing and what comes through it, a row for a thing no longer there.
 Edit in place; every other row stays word for word. Draw again, and
 say what you changed or that nothing needed changing.
 
-**Stop there.** Say which facts hold, how many questions were added
+**Then go on.** Say in a line or two which facts hold, how many questions were added
 of each part in the command's own numbers, and what was dismissed
 and why. No answers, no design.

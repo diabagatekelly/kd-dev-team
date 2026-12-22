@@ -40,7 +40,11 @@ research starts from it. With none, it says `Nothing.`
 
 **What is compared.** Each need the chosen slice lists under "Needs
 from outside", and no other: one that seems missing is said in your
-reply, for the slice stage. A column is a limit of this user's that
+reply, for the slice stage. Where the product runs and keeps its
+data is one of them until a document settles it (a limit, or an
+earlier slice's approach committed to it): its way without is the
+user's own machine, and the choice is theirs here, with the
+candidates read, never left for the answers or the stack. A column is a limit of this user's that
 bears on the need, from the problem's constraints and the list's
 "Limits that apply", named with its document. Make up no limit, and
 add no column of good practice.
@@ -58,22 +62,26 @@ add no column of good practice.
   slice stage.
 - Anything else is open: compare.
 
-**Where a candidate comes from.** The user, or a search the user has
-said yes to. Never your memory: name no product, service or tool
-that the documents, the user or a search of this session did not
-name, not even as an example. When an open need has no candidate,
-ask one question, for every such need together, and read nothing
-first: have they one in mind, have they ruled any out and why, and
-may you search the web. A tool the documents say the user floated is
-offered back in that question, not taken as chosen. With no
-candidate and no yes, the need stays `waiting`, and you say so.
+**Where a candidate comes from.** For an open need: what the user
+names or already has; the most widely used, long-established
+providers of that kind, which you may name from what you know, as
+leads to read and never as facts (the largest are never left out
+because a search did not bring them up); and what a search adds.
+First ask one question, for every open need together, and read
+nothing before it: have they one in mind, have they ruled any out
+and why, and which accounts or services of that kind they already
+have or pay for, since that changes the cost. What the documents
+already say of it is not asked again. A tool the documents say the
+user floated is offered back in that question, not taken as chosen.
 
-A search is the tool's own web search, used only after the yes. Its
-words say the need and the kind of limit, and nothing of the user's
-own: no name, no figure. What a result says is a lead, never a fact:
-take the names and the address of each one's documentation, keep
-three a need at most, and say why those. Then read them as any
-candidate.
+A search is the tool's own web search. On the user's own machine it
+needs no yes; inside a VM, ask for it in that same question, and
+without the yes search nothing there. Its words say the need and
+the kind of limit, and nothing of the user's own: no name, no
+figure. What a result says is a lead, never a fact. Keep six a need
+at most and say why those; "Not taken" names each well-known one
+looked at and dropped, with why, so the user sees the field was
+covered. Then read them as any candidate.
 
 **Reading.** Read before you ask anything about a wait, a price or a
 limit. Read a page only with the command the report gives. A short
@@ -163,8 +171,8 @@ committed to: it no longer stands, and is left as it is but for a
 first line, which you add, saying so and naming the approach that
 replaced it.
 
-**Stop there.** Nothing is signed up for, installed, created or
-paid. No library, language, storage or hosting; no structure; no
+**Then go on.** Nothing is signed up for, installed, created or
+paid. No library, language or storage engine; no structure; no
 walk of states and no list of errors: those are later stages'. No
 criterion and no limit is changed, and no research is written:
 that first line is all this stage adds to any.

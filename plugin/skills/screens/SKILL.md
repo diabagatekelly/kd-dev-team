@@ -259,6 +259,7 @@ waits or goes back, and tell the user in a few lines: how many states on how man
 as printed, what the command does not check (where the eye is when a
 message appears, the ring where the keyboard is, how it looks: theirs
 to see), then the owner's decisions if any, and what goes back.
+What is theirs to see waits for nothing: then go on.
 
 **Skipping.** Told to skip the screens: say once what it costs (every
 state is then invented by whoever builds it, at the moment it fails).

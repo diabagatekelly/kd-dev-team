@@ -76,8 +76,8 @@ take it. When a stage ends, the session runs `stage.sh report` again.
 `build/conduct.py` is a script, not a model. It starts each session
 through one seam: a shell command line, run in a known folder, with
 its text on its standard input and what it needs in its environment
-(`KD_SLICE`, `KD_STEP`, `KD_ROWS`, `KD_MODEL`, `KD_MAX_COST`,
-`KD_MAX_MINUTES` and others). Each kind of session has one job:
+(`KD_SLICE`, `KD_STEP`, `KD_ROWS`, `KD_MODEL`, `KD_MAX_MINUTES`
+and others). Each kind of session has one job:
 
 | Session | Its one job | Model | Checked by |
 |---|---|---|---|
@@ -96,13 +96,14 @@ its text on its standard input and what it needs in its environment
 
 The models come from one table, `MODELS` in `build/sessions.py`.
 
-**Ceilings.** Each session is handed a money ceiling and a minutes
-ceiling: $3 and 30 minutes on Sonnet, $5 on Opus. A session past its
-minutes is ended and said so. The money ceiling is passed to the
-session's own command, and the conductor reports a record that says
-it cost more, but does not itself stop it. A reader's shell gives one
-command five minutes. A builder's gives one an hour, since the gate
-can run for many minutes.
+**Ceilings.** No session is handed a money ceiling: what each cost is
+read from its record and kept. Every kind of session has the same
+minutes' guard, 240, whose only purpose is to end a session that has
+hung; a session past it is ended and said so. A reader's shell gives
+one command five minutes. A builder's and a fixer's give one five
+minutes by default and thirty at most, since the gate can run for
+many minutes. A planner, which runs inside a builder's own command,
+has ten.
 
 **Rooms.** At the end, each reader runs in a room of its own: a copy
 of the project, a port of its own, the product started emptied and
@@ -237,7 +238,7 @@ stage.
 
 | Who | Does |
 |---|---|
-| script | `conduct.py run SLICE --command COMMAND` fills the builder's text for step 2 from the records and starts a session on Sonnet, $3 and 30 minutes |
+| script | `conduct.py run SLICE --command COMMAND` fills the builder's text for step 2 from the records and starts a session on Sonnet, with no money's ceiling and the 240 minutes' guard against a hang |
 | builder | `builder.py step SLICE 2 ROW...` opens the step |
 | builder | writes one test file marked `kd-holds: ROW`, through the running product |
 | script | `builder.py red SLICE TEST` runs it alone and records that it failed on what it asserts |

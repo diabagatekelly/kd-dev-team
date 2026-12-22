@@ -52,6 +52,7 @@ order:
 | 11 | Screens | a design system once, then every state of every screen as a page |
 | 12 | Stack | what the slice forces to be picked, with exact versions, and the repository |
 | 13 | Readiness | every drawing read together, each criterion walked as its test would be written, and what does not hold sent back |
+| 13b | The stack proven | the build's step 0 run in the VM before the plan's pull request: install, checks, tests and journey proven, a fault of the stack mended at its stage |
 | 14 | Plan | the plan drawn as the text of one pull request, which the owner merges |
 
 [docs/phases.md](docs/phases.md) says what each stage is for, what it
@@ -96,7 +97,7 @@ own sign-in to the code host.
 
 | What | Where | Released |
 |---|---|---|
-| Planning, stages 0 to 14: the stage texts as skills, the startup hooks and every planning script | `plugin/`, version 0.1.33 in `plugin/.claude-plugin/plugin.json` | yes |
+| Planning, stages 0 to 14: the stage texts as skills, the startup hooks and every planning script | `plugin/`, version 0.1.35 in `plugin/.claude-plugin/plugin.json` | yes |
 | The build: the skill that conducts it, its scripts, and the texts its sessions read | `plugin/skills/conduct/`, `plugin/build/` and `plugin/steps/`, from `build/` and the texts under `steps/17-build/`, `steps/20-readers/`, `steps/22-fix/`, `steps/23-request/`, `steps/24-conduct/` | yes, since 0.1.20 |
 
 `plugin/` is assembled from the adopted texts and scripts by

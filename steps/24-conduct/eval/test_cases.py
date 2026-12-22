@@ -154,7 +154,7 @@ class Cases(unittest.TestCase):
                 self.assertIn(line, said)
                 if prefix != "04":
                     self.assertIn("this plugin's files in the VM: as here", said)
-                    self.assertIn("Spent so far, as the build's records hold it: 14 sessions, 212.5 minutes, $23.40.", said)
+                    self.assertNotIn("Spent so far", said, "the owner's word for 0.1.34: `next` says nothing of money")
         said = self.started("06d", "next")[0][1]
         self.assertIn(f"Your choice: hold the slice and fix it, a further round in the VM: python3 -I", said)
         self.assertIn(f"fix {SLICE} walk:3 tests:2", said, "the fix command is printed for a defect whose findings go to the fix")

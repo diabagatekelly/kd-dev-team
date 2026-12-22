@@ -610,7 +610,7 @@ if __name__ == "__main__":
 
 
 class KeptInMind(unittest.TestCase):
-    """The owner's design for 0.1.33: an answer kept in mind is answered with no criterion, and is no row a build is held to."""
+    """The owner's design for 0.1.35: an answer kept in mind is answered with no criterion, and is no row a build is held to."""
 
     def test_an_answer_kept_in_mind_wants_no_home_and_is_no_row(self):
         listed = design.answers.read(ANSWERS.replace("## A2: Two changes at once\nKind: chosen\n", "## A2: Two changes at once\nKind: chosen\nWeight: in mind\nUnder: renew-and-pay\n")

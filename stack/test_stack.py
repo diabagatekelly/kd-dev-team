@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.error
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))   # found beside this file under -I
 import stack  # noqa: E402
@@ -41,6 +42,7 @@ Because: this VM has it, and everything the slice needs is in its own library.
 Instead of: JavaScript on Node: nothing here needs it, and it is not in this VM.
 Gives up: one language on the page and behind it.
 Agrees with: ruff 0.8.0, whose page says it reads Python 3.8 to 3.13.
+Types: none: Python's type checker reads the runtime's own types, which come with it
 
 ## P2: The runtime's own test runner
 For: tests
@@ -91,15 +93,15 @@ Harm: medium
 ## Checks
 | Check | With | Command | Limit or baseline |
 |---|---|---|---|
-| type-aware lint | ruff 0.8.0, a wide selection | uv run ruff check | none yet: new code |
+| type-aware lint | ruff 0.8.0, a wide selection, leaving out planning/, building/, .kd/ | uv run ruff check | none yet: new code |
 | strict types | not picked: the slice has nine functions; with the second slice | | |
 | size limits | ruff's own rules; a file's lines counted by check.sh | uv run ruff check; sh check.sh | @SIZE@ |
 | duplication | not picked: one file | | |
 | unused code | ruff F401, F841 | uv run ruff check | 0 |
 | coverage of changed lines | not picked: no earlier code to change | | |
 | test timeouts and order | the runtime's faulthandler timer, armed before each test and cancelled after it | uv run python -m unittest | @TIME@ |
-| secrets and workflows | gitleaks 8.21.2 | gitleaks detect | 0 |
-| format | ruff format | uv run ruff format --check | a line 100 |
+| secrets and workflows | gitleaks 8.21.2, leaving out planning/, building/, .kd/ | gitleaks detect | 0 |
+| format | ruff format, leaving out planning/, building/, .kd/ | uv run ruff format --check | a line 100 |
 | cognitive complexity | complexipy, a development dependency | uv run complexipy . | 15 |
 | imports and cycles | not picked: the build's import rule holds it, from the design's parts | | |
 | unused and undeclared packages | not picked: no package yet; with the first one | | |
@@ -117,6 +119,9 @@ Harm: medium
 ## The VM
 Runtime: there already: python3 answers 3.12
 Hosts: pypi.org, files.pythonhosted.org
+
+## Set up outside
+- PayRight: a test account and its test key; by: owner; on: the owner's machine; sites: none; first needed: step 1; secret: PAYRIGHT_TEST_KEY, typed at the key prompt
 
 ## Repository
 Branch: main
@@ -207,8 +212,14 @@ COMMANDS_TOO = "- journeys: uv run pytest tests/journeys\n- browser: uv run play
 NONE_TOO = "- journeys: not picked: the slice has no screen\n- browser: not picked: the slice has no screen\n"
 
 
+BROWSER_IN_THE_VM = "Browser: installed with: uv run playwright install --with-deps chromium\n"
+
+
 def with_picks(text, *blocks, commands=""):
-    return text.replace("\n## Not picked", "".join(blocks) + "\n## Not picked").replace("\n## The VM", commands + "\n## The VM")
+    # The journeys' browser is installed by a line of `## The VM` (0.1.34): the build and CI run it there.
+    vm = BROWSER_IN_THE_VM if "playwright install" in commands else ""
+    return text.replace("\n## Not picked", "".join(blocks) + "\n## Not picked").replace("\n## The VM", commands + "\n## The VM").replace(
+        "\nHosts: pypi.org, files.pythonhosted.org", "\n" + vm + "Hosts: pypi.org, files.pythonhosted.org" + (", cdn.playwright.dev, playwright.download.prss.microsoft.com, storage.googleapis.com" if vm else ""))
 
 
 STACK = with_picks(BEFORE, CLIENT, PARSER, JOURNEYS, commands=COMMANDS_TOO)
@@ -730,7 +741,7 @@ class Rest(Slice):
     def test_the_commands_and_the_vm(self):
         self.refused(self.changed("- install: uv sync --frozen\n", ""), "`## Commands` gives `- install:` exactly as it is typed, the lockfile held to")
         self.refused(self.changed("- test: uv run python -m unittest\n", ""), "`## Commands` gives `- test:`")
-        self.refused(self.changed("Hosts: pypi.org, files.pythonhosted.org\n", ""), "`## The VM` says `Hosts:` the hosts an install fetches from, which the user allows before a build")
+        self.refused(self.changed("Hosts: pypi.org, files.pythonhosted.org, cdn.playwright.dev, playwright.download.prss.microsoft.com, storage.googleapis.com\n", ""), "`## The VM` says `Hosts:` the hosts an install fetches from, which the user allows before a build")
         self.refused(self.changed("Runtime: there already: python3 answers 3.12\n", ""), "`## The VM` says `Runtime:`")
 
     def test_the_repository(self):
@@ -838,3 +849,156 @@ class Running(Slice):
         self.assertEqual(code, 0, said)
         self.assertIn("| integration | subprocess | built-in |", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
         self.refused(self.with_(commands=NONE_TOO, not_picked="- integration: none\n"), "the integration client is always picked where the product runs")
+
+
+class TheVM(Slice):
+    """`## The VM` as the build reads it (0.1.34). Met on the owner's build: a `Hosts:` line in prose was read as no site, and a download's host
+    was listed nowhere."""
+    SCANNER = "Tools: installed with: curl -fsSLO https://github.com/example-org/scanner/releases/download/v1.2.3/scanner_linux_arm64.tar.gz\n"
+
+    def test_a_hosts_line_in_prose_is_refused_and_a_list_with_its_whys_draws(self):
+        prose = "Hosts: pypi.org (every package); the site its runtime comes from, not read on a page\n"
+        self.refused(self.changed("Hosts: pypi.org, files.pythonhosted.org, cdn.playwright.dev, playwright.download.prss.microsoft.com, storage.googleapis.com\n", prose),
+                     "`Hosts:` in `## The VM` is a list of hosts and nothing else", "'the site its runtime comes from' is not a host")
+        listed = "Hosts: pypi.org (every package, its index), files.pythonhosted.org (the files themselves); cdn.playwright.dev and playwright.download.prss.microsoft.com and storage.googleapis.com\n"
+        code, said = self.go("draw", self.changed("Hosts: pypi.org, files.pythonhosted.org, cdn.playwright.dev, playwright.download.prss.microsoft.com, storage.googleapis.com\n", listed))
+        self.assertEqual(code, 0, said)
+        self.assertIn(stack.VM_STAMP, (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+        # Two real sessions of two wrote it with semicolons and a note in brackets after each: that is read, and draws.
+        noted = "Hosts: pypi.org (packages); files.pythonhosted.org (their files); cdn.playwright.dev (the browser); playwright.download.prss.microsoft.com (its video tool); storage.googleapis.com (its Chromium)\n"
+        self.assertEqual(self.go("draw", self.changed("Hosts: pypi.org, files.pythonhosted.org, cdn.playwright.dev, playwright.download.prss.microsoft.com, storage.googleapis.com\n", noted))[0], 0)
+
+    def test_every_host_a_download_names_is_listed_and_the_host_a_release_file_is_sent_on_to(self):
+        text = self.changed("Hosts: pypi.org", self.SCANNER + "Hosts: pypi.org")
+        self.refused(text, "`## The VM` names github.com, release-assets.githubusercontent.com in an install or a download, and `Hosts:` lacks them",
+                     "Written as the build reads it: `Hosts: pypi.org, files.pythonhosted.org, cdn.playwright.dev, playwright.download.prss.microsoft.com, storage.googleapis.com, github.com, release-assets.githubusercontent.com`")
+        self.refused(self.changed("Runtime: there already: python3 answers 3.12", "Runtime: installed with: the 3.12 release from python.org"),
+                     "names python.org in an install")
+        code, said = self.go("draw", self.changed("storage.googleapis.com\n", "storage.googleapis.com, github.com, release-assets.githubusercontent.com\n", text))
+        self.assertEqual(code, 0, said)
+        # Deployed from the owner's own machine, its sites are not the VM's.
+        deployed = self.changed("Hosts: pypi.org", "Deploy: from the owner's machine with P9, reaching deploy.example.com\nHosts: pypi.org")
+        self.assertEqual(self.go("draw", deployed)[0], 0)
+
+    def test_a_stack_drawn_before_is_drawn_as_it_was(self):
+        prose = self.changed("Hosts: pypi.org, files.pythonhosted.org, cdn.playwright.dev, playwright.download.prss.microsoft.com, storage.googleapis.com\n", "Hosts: pypi.org (every package); the host its files come from\n")
+        self.assertEqual(self.go("draw")[0], 0)
+        drawn = self.folder / "012_stacked.md"
+        drawn.write_text(drawn.read_text(encoding="utf-8").replace(stack.VM_STAMP + "\n", ""), encoding="utf-8")
+        code, said = self.go("draw", prose)
+        self.assertEqual(code, 0, said)
+        self.assertNotIn(stack.VM_STAMP, drawn.read_text(encoding="utf-8"))
+
+    def test_the_journeys_browser_is_installed_by_a_line_the_build_and_ci_run(self):
+        text = STACK.replace(BROWSER_IN_THE_VM, "")
+        self.refused(text, "the journeys are picked, and their browser (`uv run playwright install --with-deps chromium`) is installed by neither")
+
+    def test_each_thing_committed_to_has_its_row_of_what_is_set_up_outside_by_whom_and_where(self):
+        # Met on the owner's build: an account of theirs the first step needed, and nothing in the plan said what was to be set up or by whom.
+        row = ("- PayRight: a test account and its test key; by: owner; on: the owner's machine; "
+               "sites: none; first needed: step 1; secret: PAYRIGHT_TEST_KEY, typed at the key prompt\n")
+        self.refused(self.changed(row, ""), "`## Set up outside` has no row for PayRight")
+        self.refused(self.changed(row, "- PayRight: a test account; on: the owner's machine\n"), "PayRight says its `by:`, `first needed:`")
+        self.refused(self.changed("by: owner;", "by: whoever;"), "is set up `by: owner` or `by: build`")
+        self.refused(self.changed("secret: PAYRIGHT", "tool: examplecli; check: curl https://x.example; secret: PAYRIGHT"), "`check:` is a command of its `tool:`")
+        code, said = self.go("draw", self.changed(row, "- PayRight: nothing: its test mode needs no account of the owner's\n"))
+        self.assertEqual(code, 0, said)
+        self.assertIn("## Set up outside\n\n- PayRight: nothing:", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+
+    def test_a_pick_that_deploys_has_its_row_too(self):
+        block = {"name": "P9", "letter": "P", "fields": {"Pick": ["deploytool"], "For": ["deploy"]}}
+        read_ = {"sections": {}, "slice": {"approach": ""}, "blocks": [block]}
+        self.assertIn("has no row for P9 (deploytool)", stack.setup_problems(read_, {"deploy": ["P9"]})[0])
+        read_["sections"] = {stack.SETUP: ["- deploytool: its sign-in; by: owner; on: the owner's machine; first needed: step 1"]}
+        self.assertEqual(stack.setup_problems(read_, {"deploy": ["P9"]}), [])
+
+    def test_a_host_is_read_by_its_address_or_its_name_and_a_files_name_or_a_version_is_none(self):
+        self.assertEqual(stack.hosts_in("the 26.15.1 release of Node.js from nodejs.org, then npm install -g pnpm@12.30.1 and package.json; "
+                                        "https://registry.npmjs.org/pnpm, e.g. scan_1.2.3_checksums.txt"), ["registry.npmjs.org", "nodejs.org"])
+        self.assertEqual(stack.hosts_of(["Hosts: none: everything is in the runtime's own library"]), [])
+        # Two real sessions out of two wrote it so: semicolons between the sites, a note in brackets after each.
+        self.assertEqual(stack.hosts_of(["Hosts: a.example (for the runtime); b.example (packages) and https://c.example/dist/x.tar.gz"]),
+                         ["c.example", "a.example", "b.example"])
+        self.assertEqual(stack.hosts_of(["Runtime: there already", "Hosts:", "- a.example (for the runtime)", "- b.example: packages", "Deploy: none: nothing"]),
+                         ["a.example", "b.example"])
+        self.assertEqual(stack.hosts_of(["Hosts: nodejs.org (the runtime); registry.npmjs.org (every package); github.com and where its downloads lead"]),
+                         ["nodejs.org", "registry.npmjs.org", "github.com"])
+
+
+class WhatTheBuildRuns(Slice):
+    """Met on the owner's two builds on 0.1.32: each fault below became a plan pull request before any build session ran."""
+
+    def test_a_line_the_build_runs_that_is_a_sentence_is_refused(self):
+        # (b) `Runtime: installed with:` written as a sentence, and the build's shell stopped at an apostrophe.
+        self.assertIn("a quote or an apostrophe is left open", stack.not_a_command("the runtime's archive from its site, then a package"))
+        self.assertIn("which is no program", stack.not_a_command("Node 26 from nodejs.org"))
+        self.assertIn("joins them with `&&`", stack.not_a_command("curl -fsSLO https://a.example/x.tar.gz, then tar -xzf x.tar.gz"))
+        for command in ("curl -fsSLO https://a.example/x.tar.gz && tar -xzf x.tar.gz -C \"$HOME/.local\"", "sudo apt-get install -y a-tool",
+                        "./scripts/get.sh", "PATH=/opt/x/bin:$PATH tool --version", "sh -c 'echo it is, then done'"):
+            self.assertEqual(stack.not_a_command(command), "", command)
+        self.refused(self.changed("Runtime: there already: python3 answers 3.12", "Runtime: installed with: the runtime's own archive, then its tool"),
+                     "`Runtime:` is run by the build as a command, and the shell cannot read it")
+
+    def test_the_journeys_browser_sites_are_the_ones_the_build_allows(self):
+        # (d) The build allowed the journeys' two download sites, and its own start check refused them as no host of the stack's.
+        self.refused(self.changed(", cdn.playwright.dev, playwright.download.prss.microsoft.com, storage.googleapis.com\n", "\n"),
+                     "the journeys' tool fetches its browser from cdn.playwright.dev, playwright.download.prss.microsoft.com, storage.googleapis.com, and `Hosts:` lacks them")
+
+    def test_the_language_says_which_pick_gives_its_runtimes_types(self):
+        # (f) Step 0 stopped: a typed language on its runtime, and no pick for the runtime's types.
+        self.refused(self.changed("Types: none: Python's type checker reads the runtime's own types, which come with it\n", ""),
+                     "the language says `Types:` the pick that gives its runtime's own types")
+
+    def test_next_says_what_the_vm_is(self):
+        # (c) The VM's system, processor and what it lacks were found one failure at a time.
+        said = self.go("next")[1]
+        self.assertIn(f"The VM a build makes: Debian 13 (Linux) on {stack.vm_cpu()}, this machine's processor; it has sudo, apt-get, curl, tar", said)
+        self.assertIn("and not xz", said)
+
+    def test_try_follows_each_download_to_its_last_host_and_reads_its_files_processor(self):
+        sections = {"the vm": ["Tools: installed with: curl -fsSLO https://github.com/example-org/scan/releases/download/v1/scan_linux_x64.tar.gz",
+                               "Runtime: installed with: curl -fsSLO https://dist.example/rt-arm64.tar.gz",
+                               "Hosts: github.com, dist.example"], "commands": []}
+        hops = {"https://github.com/example-org/scan/releases/download/v1/scan_linux_x64.tar.gz": (["https://release-assets.githubusercontent.com/x"], "https://release-assets.githubusercontent.com/x"),
+                "https://dist.example/rt-arm64.tar.gz": ([], "https://dist.example/rt-arm64.tar.gz")}
+        said, wrong = stack.tried(sections, ask=lambda address: hops[address], cpu="arm64")
+        self.assertEqual(wrong, 1)
+        self.assertIn("ends at release-assets.githubusercontent.com by way of release-assets.githubusercontent.com; `Hosts:` lacks release-assets.githubusercontent.com; "
+                      "its file is built for x64, and the VM is arm64", said[0])
+        self.assertIn("ends at dist.example; every host on the way is in `Hosts:`", said[1])
+
+        def refused(_address):
+            raise urllib.error.URLError("no network here")
+        said, wrong = stack.tried(sections, ask=refused, cpu="arm64")
+        self.assertEqual(wrong, 0)
+        self.assertIn("not reached here (no network here)", said[0])
+
+
+class WhatStepZeroMet(Slice):
+    """Met on the owner's builds on 0.1.32, each a plan pull request before any session ran."""
+
+    def test_a_check_over_the_whole_tree_leaves_out_the_plans_folder_and_the_builds_own(self):
+        # (j) The format, lint and secrets checks failed on the planning folder's saved pages and on the build's own folders.
+        self.refused(self.changed("| format | ruff format, leaving out planning/, building/, .kd/ |", "| format | ruff format |"),
+                     "the check of format runs over the whole tree, and its row names no leaving out of `planning/`, `building/`, `.kd/`")
+        self.refused(self.changed("gitleaks 8.21.2, leaving out planning/, building/, .kd/", "gitleaks 8.21.2, leaving out planning/"),
+                     "the check of secrets and workflows runs over the whole tree, and its row names no leaving out of `building/`, `.kd/`")
+
+    def test_a_version_inside_the_release_age_the_stack_holds_its_installs_to_is_refused(self):
+        # (k) A version picked the day it came out, refused by the package manager's own minimum release age, which the same stack had turned on.
+        import datetime
+        held = self.changed("Safe by default: yes:", "Safe by default: yes: a minimum release age of 3 days, and")
+        self.refused(held, "the stack holds its installs to a release age (minimum release age of 3 days), so the pick says `Released: YYYY-MM-DD`")
+        today = datetime.date.today()
+        fresh = held.replace("Licence: Apache-2.0", f"Released: {today.isoformat()}\nLicence: Apache-2.0").replace("Licence: MIT", f"Released: {(today - datetime.timedelta(days=30)).isoformat()}\nLicence: MIT")
+        self.refused(fresh, f"P12 (line", f"1.49.0 was released {today.isoformat()}, inside the release age the stack holds its installs to")
+        old = fresh.replace(f"Released: {today.isoformat()}", f"Released: {(today - datetime.timedelta(days=10)).isoformat()}")
+        code, said = self.go("draw", old)
+        self.assertEqual(code, 0, said)
+
+    def test_where_the_language_reads_types_from_packages_each_package_says_where_its_types_are(self):
+        # (l) A picked package that shipped no types of its own, beside the runtime's.
+        typed = self.changed("Types: none: Python's type checker reads the runtime's own types, which come with it", "Types: P12")
+        self.refused(typed, "P12 (line", "so each package says `Types:` `own` where it ships its own")
+        code, said = self.go("draw", typed.replace("Licence: Apache-2.0", "Types: own\nLicence: Apache-2.0"))
+        self.assertEqual(code, 0, said)

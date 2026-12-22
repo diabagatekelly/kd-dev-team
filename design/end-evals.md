@@ -292,7 +292,10 @@ and finds on Opus is put to the owner (section 11, point 1).
 
 **Ceilings, said before:** $3 and 30 minutes a session on Sonnet, $1
 on Haiku, $5 on Opus. *Chosen here:* from a builder's step at about
-a dollar in 8 to 10 minutes.
+a dollar in 8 to 10 minutes. These were the evaluation's, and were the build's
+own sessions' too until decision 145: since then a build hands no
+session a money's ceiling, and every kind has one guard of 240
+minutes against a session that hung.
 
 ## 6. Stage 22: a finding and its fix (step 12)
 

@@ -34,11 +34,25 @@ def kind(cell):
     return "number" if NUMBER.match(cell) else "date" if DATE.match(cell) else "text"
 
 
-def telling(cell):
+def ordinary():
+    """The words of this plugin's own texts (its skills, its routing table, its stages' texts), in lower case: a word they use is no word of
+    the owner's. Read where the plugin is laid out (`skills/`, `hooks/`) and where this repository is (`steps/`)."""
+    root, words = pathlib.Path(__file__).resolve().parent.parent, set()
+    for pattern in ("skills/*/SKILL.md", "hooks/*.md", "steps/*/eval/*.md"):
+        for path in root.glob(pattern):
+            words |= set(re.findall(r"[a-z]+", path.read_text(encoding="utf-8", errors="replace").lower()))
+    return words
+
+
+def telling(cell, generic=frozenset()):
     """A value worth looking for: one that would tell a reader something of the file. Not a short word
-    or a small number, which any text holds by chance."""
+    or a small number, which any text holds by chance; not an ordinary word written in lower case in the
+    file, ten letters or fewer, that this plugin's own texts use (met on a real plan: a word of a module's
+    name stopped a session to ask leave). A name, written with its capital, is always looked for."""
     if kind(cell) == "number":
         return (bool(re.search(r"[.,]", cell)) and len(cell) >= 4) or len(cell) >= 5
+    if re.fullmatch(r"[a-z]{1,10}", cell) and cell in generic:
+        return False
     return len(cell) >= 5
 
 
@@ -139,6 +153,7 @@ def main(arguments, out=sys.stdout):
         return 3
     names = [cell.strip() for cell in rows[0]] if rows else []
     filled, different, kinds, count = [0] * len(names), [set() for _ in names], [""] * len(names), 0
+    generic = ordinary() if mode == "values" else frozenset()
     for row in rows[1:]:
         if not any(cell.strip() for cell in row):
             continue
@@ -151,7 +166,7 @@ def main(arguments, out=sys.stdout):
             filled[at] += 1
             different[at].add(value)
             kinds[at] = kind(value) if kinds[at] in ("", kind(value)) else "mixed"
-            if mode == "values" and telling(value) and value != "0000-00-00":
+            if mode == "values" and telling(value, generic) and value != "0000-00-00":
                 print(f"{column}\t{value.lower()}", file=out)
     if mode == "describe":
         print(f"- rows: {count}, columns: {len(names)}", file=out)

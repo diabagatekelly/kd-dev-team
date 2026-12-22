@@ -143,11 +143,11 @@ A session of the end is any shell's line, COMMAND, run in its room by `sessions.
 machine can make one, `unshare`; where it cannot, as on macOS and Windows, the output and the record say the session was not kept apart, and
 why), with its text on its standard input and in its environment: `KD_SESSION` (its name: cold-1, walk, security, matching, lead, sorting,
 walk-N, lead-again, cold-head, matching-head, grave, fix-read-N, or for a fixer fix-N), `KD_KIND`, `KD_MODEL` (the model of its kind, from the one table, `sessions.MODELS`: Opus for the security
-reader and the fixer, Sonnet for every other), `KD_MAX_COST` and `KD_MAX_MINUTES` (its ceilings, `sessions.ceilings`: $3 and 30 minutes on
-Sonnet, $5 on Opus), `KD_SLICE`, `KD_OUT` (the folder it writes its file in; scratch under `KD_OUT/work`) and `KD_REGISTER`; a fixer is handed
+reader and the fixer, Sonnet for every other), `KD_MAX_MINUTES` (the one guard against a session that hung, `sessions.STALL_MINUTES`: 240 minutes
+for every kind; no money's ceiling is handed), `KD_SLICE`, `KD_OUT` (the folder it writes its file in; scratch under `KD_OUT/work`) and `KD_REGISTER`; a fixer is handed
 `KD_STEP` and `KD_ROWS` as `fix` hands them. A reader's shell is told to give one command five minutes (`BASH_DEFAULT_TIMEOUT_MS`,
-`BASH_MAX_TIMEOUT_MS`), a fixer's an hour. A session past its minutes is ended, and said so; one the tool ended at its money's ceiling, or whose
-record says it cost more than its ceiling, is said so.
+`BASH_MAX_TIMEOUT_MS`), a fixer's five by default and thirty at most. A session past its minutes is ended, and said so; one the tool ended at a
+money's ceiling (handed it by hand, never by this script) is said so.
 
 What the end keeps, in `building/SLICE-NAME/` and in no commit: the readers' files as `read/NAME.jsonl` (the walk's as `read/walk.jsonl`, a late walk's as `read/walk-2.jsonl`), the
 matching's `read/groups.json`, the leads tried as `read/leads.jsonl` (and tried again after the fixes, `read/leads-again.jsonl`), the sorting as `read/sorted.jsonl` (where `request.py` and `fix.py kept`
@@ -168,13 +168,13 @@ The steps are numbered from 1 in the order given; step 0 is the start's. A row i
 
 The builder session is started by one seam, `session`: COMMAND, in the project's folder, with its text on its standard input and what the step is
 in its environment (`KD_SLICE`, `KD_STEP`, `KD_ROWS`, a row a line, `KD_REGISTER`, `KD_SESSION` as step-N, `KD_KIND` as build, `KD_MODEL`,
-`KD_MAX_COST`, `KD_MAX_MINUTES`, `KD_FAKE_PORT`, the port held for its fake of an outside system while it lasts, and `KD_OPEN_STEP`, empty but
+`KD_MAX_MINUTES`, `KD_FAKE_PORT`, the port held for its fake of an outside system while it lasts, and `KD_OPEN_STEP`, empty but
 for a session started again for a step left open, which it tells of). Its text is the builder's
 adopted text, `steps/17-build/eval/shape-text.md`, with every place filled from the build's records (`builder_values`: the step, its rows and as a
 shell's words, the slice, the build's folder, this folder, the helper the register names, the fake's port, and for a session started again for a
-step left open, what that is); a place with no value stops the build before any session is paid for. The model and the ceilings are the one
-table's (`sessions.MODELS`, `sessions.ceilings`: the builder on Sonnet, $3 and 30 minutes for a step of up to 6 rows, 4 minutes more for each row
-after, at most 90, its money in the same proportion; its shell gives one command an hour, as the gate may take many minutes). Step 0's session and the cut's are started the same way,
+step left open, what that is); a place with no value stops the build before any session is paid for. The model is the one
+table's and the minutes the one guard's (`sessions.MODELS`, `sessions.STALL_MINUTES`: the builder on Sonnet, 240 minutes whatever its step's size, no
+money's ceiling; its shell gives one command five minutes by default and thirty at most, as the gate may take many minutes). Step 0's session and the cut's are started the same way,
 each with its own text (`step0-text.md`, `cut-text.md`; `steps/17-build/eval/README.md` lists each one's places, what fills each, what the session
 must leave, and which command checks it), `KD_OUT` its own folder of `sessions/`. This script reads nothing a session says: what a step did is read
 from the register the builder's script keeps, and from git.
@@ -194,8 +194,7 @@ records showed (`step 0`, kept in `sessions/step-0/K/`) and the cut's (`cut`, in
 
 Not held by this script, and said: that the cut follows the design's parts and that each step ends in something that runs (a session's judgement,
 read by no script); how a row that waited on a gap finds its later step once the plan is drawn again (the cut is made again then, by a session or
-by hand); that the money's ceiling is kept (the command's own: `KD_MAX_COST` is handed to it, and a record that says it cost more is said so); a
-fix asked for alone (`fix`) before the end's readers have read, whose session is handed no text (after them it is handed the fixer's text as the end fills it); at the end, a script's own findings that are not grave (they are in the
+by hand); a fix asked for alone (`fix`) before the end's readers have read, whose session is handed no text (after them it is handed the fixer's text as the end fills it); at the end, a script's own findings that are not grave (they are in the
 pull request's text, from `end.json`, and are neither matched nor sorted); whether a slice is light (--light is given or not).
 
 No model, no cost: COMMAND is whatever is given.
@@ -365,12 +364,12 @@ def session(command, project, environ, folder=None, given=None, minutes=None):
     return code, seconds
 
 
-def of_the_record(folder, max_cost=None, code=0):
+def of_the_record(folder, code=0):
     """{cost usd, how, why} of a session kept in `folder`, read from the tool's own result line in its record where it holds one."""
     path = pathlib.Path(folder) / "record.jsonl"
     record = path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
     cost, turns, _result = sessions.spent(record)
-    how, why = sessions.ended(code, record, max_cost)
+    how, why = sessions.ended(code, record)
     return {"cost usd": cost, "turns": turns, "how": how, "why": why}
 
 
@@ -418,7 +417,7 @@ def session_folder(read, name):
     return folder / str(number)
 
 
-def conducted(read, machine, step, command, said, audited, out, given=None, more=None, minutes=None, max_cost=None):
+def conducted(read, machine, step, command, said, audited, out, given=None, more=None, minutes=None):
     """One session for one step, its gate's result checked, and the audit run on its commit where it is asked for: (the register as the session left it,
     why the build stops, or '' where it goes on). What was done is kept in `said`, and what the session printed in `sessions/step-N/K/` of the build's
     folder, with what it cost where its record gives it. `given` is the session's text, `more` what else its environment is handed, `minutes` its ceiling."""
@@ -428,7 +427,7 @@ def conducted(read, machine, step, command, said, audited, out, given=None, more
     if given is not None:
         start.write(folder / "text.md", given)
     code, seconds = session(command, read["project"], environ, folder=folder, given=given, minutes=minutes)
-    said.update(ended=start.now(), session={"ended": code, "seconds": seconds, **of_the_record(folder, max_cost, code), "kept in": start.relative(read, folder)})
+    said.update(ended=start.now(), session={"ended": code, "seconds": seconds, **of_the_record(folder, code), "kept in": start.relative(read, folder)})
     if code is None:
         print(f"- the session was ended at its ceiling of {minutes} minutes: {start.relative(read, folder)} keeps what it printed", file=out)
     return gate_checked(read, machine, step, said, audited, out)
@@ -545,7 +544,7 @@ class Beside:
         self.collect(record, out)
 
 
-def fix(read, machine, kept, findings, command, out, audited=False, text=None, more=None, minutes=None, max_cost=None, rows_too=()):
+def fix(read, machine, kept, findings, command, out, audited=False, text=None, more=None, minutes=None, rows_too=()):
     """One fixer session for the findings that go to the fix (stage 22): the next step, opened by the session with `builder.py step SLICE N --fix
     FINDING ...`, checked as a step's gate is, and audited on its commit where it is asked for, as any step is. `text`, where the end hands one, is the
     fixer's text with its places filled (a function of the step's number), handed on its standard input."""
@@ -575,7 +574,7 @@ def fix(read, machine, kept, findings, command, out, audited=False, text=None, m
     said = record["steps"][number] = {"rows": list(findings), "fix": True, "began": start.now()}
     print(f"step {number}, a fix ({', '.join(findings)}): a fixer session is started", file=out)
     _kept, why = conducted(read, machine, {"step": number, "rows": list(findings), "fix": True}, command, said, audited, out,
-                           text(number) if text else None, more, minutes, max_cost)
+                           text(number) if text else None, more, minutes)
     keep(read, record)
     if why:
         print(f"The fix stops at step {number}: {why}", file=out)
@@ -590,12 +589,12 @@ def conducting(read):
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"conducted": 1, "steps": {}}
 
 
-def of_kind(kind, name, rows=None):
-    """(the model of a kind of session, its money's ceiling, its minutes', what its environment is handed of them): the one table, `sessions.MODELS`.
-    A builder's ceilings grow with its step's `rows` (`sessions.builder_minutes`)."""
+def of_kind(kind, name):
+    """(the model of a kind of session, its minutes' guard, what its environment is handed of them): the one table, `sessions.MODELS`, and the one
+    guard of every kind (`sessions.STALL_MINUTES`). No money's ceiling: none is handed."""
     model = sessions.MODELS[kind]
-    max_cost, minutes = sessions.ceilings(model, rows=rows)
-    return model, max_cost, minutes, {"KD_SESSION": name, "KD_KIND": kind, "KD_MODEL": model, "KD_MAX_COST": f"{max_cost:g}", "KD_MAX_MINUTES": f"{minutes:g}",
+    minutes = sessions.STALL_MINUTES
+    return model, minutes, {"KD_SESSION": name, "KD_KIND": kind, "KD_MODEL": model, "KD_MAX_MINUTES": f"{minutes:g}",
                                       "BASH_DEFAULT_TIMEOUT_MS": str(sessions.SHELL_WAIT_DEFAULT), "BASH_MAX_TIMEOUT_MS": str(sessions.SHELL_WAIT)}
 
 
@@ -733,7 +732,7 @@ WAYS = ("principles", "protocol")
 
 
 def kept_in_mind_said(read):
-    """Every line the answers' drawing keeps in mind (0.1.33), for the walk, or `none.`."""
+    """Every line the answers' drawing keeps in mind (0.1.35), for the walk, or `none.`."""
     lines = [line for line in kept_in_mind_lines(read)]
     return ("\n\n" + "\n".join(lines) + "\n\n") if lines else "none."
 
@@ -746,7 +745,7 @@ def kept_in_mind_lines(read):
 
 
 def kept_in_mind(read, kept, rows):
-    """The lines the answers' drawing keeps in mind (0.1.33) under the items of a step's rows, as notes for its builder, or `none`."""
+    """The lines the answers' drawing keeps in mind (0.1.35) under the items of a step's rows, as notes for its builder, or `none`."""
     items = {((start.register.row(kept, row) or {}).get("under") or row.split(" / ")[0]).strip() for row in rows}
     found = [line for line in kept_in_mind_lines(read) if line[2:].split(":", 1)[0].strip() in items]
     return ("\n\n" + "\n".join(found) + "\n\n") if found else "none."
@@ -939,9 +938,9 @@ def builder_session(read, machine, kept, command, out, audited, record, step, be
     """One builder session for a step: (what `conducted.json` keeps of it, the register, why the build stops or ''). Where `left` is a step left open
     with its work in it, the session is started again for it, told so (`open_words`), and the record of the sessions before it kept under `before`."""
     number = step["step"]
-    model, max_cost, minutes, more = of_kind("build", f"step-{number}", rows=len(step["rows"]))
+    model, minutes, more = of_kind("build", f"step-{number}")
     before = record["steps"].get(number) if left else None
-    said = record["steps"][number] = {"rows": step["rows"], "began": start.now(), "model": model, "ceilings": {"usd": max_cost, "minutes": minutes}}
+    said = record["steps"][number] = {"rows": step["rows"], "began": start.now(), "model": model, "ceilings": {"minutes": minutes}}
     if left:
         said.update(again=left["again"] + 1, before=[*(before or {}).get("before", []), *([{k: v for k, v in before.items() if k != "before"}] if before else [])])
     words = open_words(read, left) if left else ""
@@ -969,7 +968,7 @@ def builder_session(read, machine, kept, command, out, audited, record, step, be
         print(f"step {number} ({', '.join(step['rows'])}): a builder session is started" + (" again, for the step left open with its work in it" if left else "")
               + f" ({model}, {minutes:g} minutes at most, its fake's port {fake_port})", file=out)
         kept, wrong = conducted(read, machine, step, command, said, audited and beside is None, out, text,
-                                {**more, "KD_FAKE_PORT": str(fake_port), "KD_OPEN_STEP": words, planner.COMMAND: command}, minutes, max_cost)
+                                {**more, "KD_FAKE_PORT": str(fake_port), "KD_OPEN_STEP": words, planner.COMMAND: command}, minutes)
     except Stop as error:
         return said, kept, str(error)
     finally:
@@ -1136,16 +1135,16 @@ def steps_run(read, machine, kept, command, out, audited, record, steps, beside,
 def one_session(read, machine, kept, kind, name, command, text_values, out, more=None):
     """One session of step 0 or of the cut, in the project's folder, its text filled from the build's records and handed on its standard input: (what
     was done, the folder its record is kept in). Its text, what it printed and its cost are kept in `sessions/NAME/K/`."""
-    model, max_cost, minutes, handed = of_kind(kind, name)
+    model, minutes, handed = of_kind(kind, name)
     folder = session_folder(read, name)
     text = filled(kind, text_values(folder))
     start.write(folder / "text.md", text)
     environ = {**machine.environ, "KD_SLICE": start.relative(read, read["folder"]), "KD_OUT": folder.resolve().as_posix(), builder.REGISTER_AT: str(read["register"]),
                **handed, **(more or {})}
     print(f"{name}: a session is started ({model})", file=out)
-    said = {"began": start.now(), "model": model, "ceilings": {"usd": max_cost, "minutes": minutes}}
+    said = {"began": start.now(), "model": model, "ceilings": {"minutes": minutes}}
     code, seconds = session(command, read["project"], environ, folder=folder, given=text, minutes=minutes)
-    said.update(ended=start.now(), session={"ended": code, "seconds": seconds, **of_the_record(folder, max_cost, code), "kept in": start.relative(read, folder)})
+    said.update(ended=start.now(), session={"ended": code, "seconds": seconds, **of_the_record(folder, code), "kept in": start.relative(read, folder)})
     if code is None:
         print(f"- the session was ended at its ceiling of {minutes} minutes: {start.relative(read, folder)} keeps what it printed", file=out)
     return said, folder
@@ -1165,8 +1164,10 @@ def zero_wrong(read, machine, kept):
         return [f"step 0 stops for the owner: {kept[start.FOR_THE_OWNER]['why']}"]
     if not done:
         unwritten = [name for name in ("start", "address") if not kept["entries"].get(name, {}).get("value")]
+        refused = (kept.get(register.REFUSED) or {}).get("said") or []      # each proof that failed in its last run, all together (0.1.34)
         return [("the register's " + " and ".join(f"`{name}`" for name in unwritten) + " is not written, and " if unwritten else "")
-                + "step 0 is not proven: `start.py step0 SLICE TEST OLD NEW` was not run to its end, or it refused"]
+                + "step 0 is not proven: `start.py step0 SLICE TEST OLD NEW` was not run to its end, or it refused"
+                + (f"; its last run refused {len(refused)} proofs:" if refused else ""), *[f"  {each}" for each in refused]]
     wrong = []
     if not done.get("commit"):
         wrong.append("step 0 is proven and not committed: `builder.py gate SLICE MESSAGE` was not run to its end, or it refused")
@@ -1967,7 +1968,7 @@ class TheEnd:
         read, kept = self.read, self.kept()
         attempt = len(self.tries(name)) + 1
         model = sessions.MODELS[kind]
-        max_cost, minutes = sessions.ceilings(model)
+        minutes = sessions.STALL_MINUTES
         folder = read["made"] / SESSIONS / name / str(attempt)
         shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir(parents=True)
@@ -2007,7 +2008,7 @@ class TheEnd:
                     shutil.rmtree(target, ignore_errors=True) if target.is_dir() else target.unlink(missing_ok=True)
                 spec.update(start=copied["entries"]["start"]["value"], settings=start.made_up_settings(copied) or {}, port=ports[0], **room)
             can, why = kept_apart(self.machine.environ)
-            environ = {**self.machine.environ, "KD_SESSION": name, "KD_KIND": kind, "KD_MODEL": model, "KD_MAX_COST": f"{max_cost:g}", "KD_MAX_MINUTES": f"{minutes:g}",
+            environ = {**self.machine.environ, "KD_SESSION": name, "KD_KIND": kind, "KD_MODEL": model, "KD_MAX_MINUTES": f"{minutes:g}",
                        "KD_SLICE": self.folder, "KD_OUT": out_folder.resolve().as_posix(), builder.REGISTER_AT: str(read["register"]),
                        sessions.END_MARK: room_at.resolve().as_posix(),
                        "BASH_DEFAULT_TIMEOUT_MS": str(sessions.READER_SHELL_WAIT), "BASH_MAX_TIMEOUT_MS": str(sessions.READER_SHELL_WAIT)}
@@ -2024,13 +2025,12 @@ class TheEnd:
                 if (room_at / each).is_file():
                     shutil.copyfile(room_at / each, folder / each)
             entry = {"name": name, "kind": kind, "try": attempt, "model": model, "began": began, "ended": code, "seconds": seconds,
-                     **of_the_record(folder, max_cost, code), "ceilings": {"usd": max_cost, "minutes": minutes},
+                     **of_the_record(folder, code), "ceilings": {"minutes": minutes},
                      "apart": "yes" if can else f"no: {why}", "file": {"held": held, "said": said}, "kept in": start.relative(read, folder),
                      **({"kept as": start.relative(read, keep_as)} if held else {}), **({"head": head} if head else {})}
             with self.lock:
                 self.record["sessions"].append(entry)
             self.keep()
-            cost = f"${entry['cost usd']:.2f}" if entry["cost usd"] is not None else "its cost not said by its record"
             if entry["how"] == ROOM_FAULT:
                 # Met in the owner's build on 0.1.27: a fix made the product need a setting the register did not have, the rooms' product gave no
                 # answer, and sessions that never began were counted as the tries. No try is counted, and the end says why none started.
@@ -2038,7 +2038,7 @@ class TheEnd:
                 raise Stop(f"{name}'s room started no session: the product, started with the register's made-up settings, gave no answer at its port "
                            f"({printed[-1].strip() if printed else 'it printed nothing'}). Where it needs a setting the register lacks, it is written with "
                            "`start.py set SLICE made-up-settings \"NAME=VALUE ...\"` (every setting the product reads, each made up), and the end run again")
-            self.say(f"- {name}: {entry['how']} ({entry['why']}); {cost}, {round(seconds / 60, 1)} minutes"
+            self.say(f"- {name}: {entry['how']} ({entry['why']}); {round(seconds / 60, 1)} minutes"
                      + ("" if can else f"; not kept apart from the other sessions here ({why})")
                      + f"; its file {'holds' if held else 'does not hold'}: {said[:400]}")
             return held, said
@@ -2066,7 +2066,7 @@ class TheEnd:
             self.say("- the end's scripts refused, and the reading goes on (--no-fix): " + "; ".join(f"{each['check']}: {each['refused'][:200]}" for each in refused))
             refused = []
         if grave or refused:
-            raise Stop("before any session is paid for, the end's scripts stand in the way:\n"
+            raise Stop("before any session is started, the end's scripts stand in the way:\n"
                        + "\n".join(f"- grave: {check}: {one['place']}: {one['says'][:300]}" for check, one in grave)
                        + ("\n" if grave and refused else "") + "\n".join(f"- refused: {each['check']}: {each['refused'][:300]}" for each in refused)
                        + "\nA secret or the owner's own data in a commit is taken out of the branch's history, anything else grave is fixed by a fix step, and a "
@@ -2167,7 +2167,7 @@ class TheEnd:
         self.stopped_at(f"the fixer of {which}")
         read, kept = self.read, self.kept()
         model = sessions.MODELS["fix"]
-        max_cost, minutes = sessions.ceilings(model)
+        minutes = sessions.STALL_MINUTES
         step = str(max(map(int, kept.get("steps") or {"0": None})) + 1)
         with self.lock:
             self.record["fixes"].append({"for": which, "step": step, "findings": list(names), "began": start.now()})
@@ -2185,10 +2185,10 @@ class TheEnd:
                 return filled("principles fix", {**principles_values(read, kept, {"step": number, "rows": list(names)}, 0), **values})
             return filled("fix", values)
 
-        more = {"KD_SESSION": f"fix-{step}", "KD_KIND": "fix", "KD_MODEL": model, "KD_MAX_COST": f"{max_cost:g}", "KD_MAX_MINUTES": f"{minutes:g}",
+        more = {"KD_SESSION": f"fix-{step}", "KD_KIND": "fix", "KD_MODEL": model, "KD_MAX_MINUTES": f"{minutes:g}",
                 "BASH_DEFAULT_TIMEOUT_MS": str(sessions.SHELL_WAIT_DEFAULT), "BASH_MAX_TIMEOUT_MS": str(sessions.SHELL_WAIT)}
         self.say(f"The fix ({which}, {model}): {', '.join(names)}")
-        if fix(read, self.machine, kept, list(names), self.command, self.out, audited=True, text=text, more=more, minutes=minutes, max_cost=max_cost,
+        if fix(read, self.machine, kept, list(names), self.command, self.out, audited=True, text=text, more=more, minutes=minutes,
                rows_too=rows_too) != 0:
             if step in self.left():
                 return None

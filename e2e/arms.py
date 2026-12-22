@@ -510,7 +510,7 @@ def bare(runner, out, project, session, stop_at, measures):
     """`bare`'s sessions, each handed the paragraph, started again while the last says MORE (`BARE_SESSIONS` at most); their spend summed."""
     total, minutes, estimated = 0.0, 0.0, False
     for number in range(1, BARE_SESSIONS + 1):
-        _code, said = runner.run(session, project, given=BARE, environ={"KD_MODEL": "claude-sonnet-5-5", "KD_MAX_COST": "20"}, timeout=6 * 3600)
+        _code, said = runner.run(session, project, given=BARE, environ={"KD_MODEL": "claude-sonnet-5-5"}, timeout=6 * 3600)
         record = out / f"record-{number}.jsonl"
         record.write_text(said, encoding="utf-8")
         usd, spent_minutes, guessed = spent(record)

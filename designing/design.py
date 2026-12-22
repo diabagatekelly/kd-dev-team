@@ -216,7 +216,7 @@ def wanted(read):
         kind, name = answers.one(answer, "Kind").lower(), answer["name"]
         says = answers.one(answer, "Says")
         if answers.weight(answer) == "in mind":
-            continue            # kept in mind (0.1.33): a note to whoever builds near it, never a thing a part must be the home of
+            continue            # kept in mind (0.1.35): a note to whoever builds near it, never a thing a part must be the home of
         if kind == "chosen" or (kind == "fact" and answer["fields"].get("Criterion")):
             found[name] = f"{kind}: {says}"
         elif kind == "owner" and answers.one(answer, "Decided"):
@@ -258,7 +258,7 @@ def rows(slice_text, given_answers, given_homes):
                one(answer, "Under"), harm[0].strip(".,:;") if harm else "")
         if answer["fields"].get("Criterion"):
             criteria.append(row)
-        elif answer["name"] in given_homes and row[1] and answers.weight(answer) != "in mind":     # one kept in mind is no row (0.1.33)
+        elif answer["name"] in given_homes and row[1] and answers.weight(answer) != "in mind":     # one kept in mind is no row (0.1.35)
             # An answer the design gives a home is built as written, and carries no criterion of its own: without a row no step could name it,
             # no test could hold it, and a step that builds only such answers (what is loaded, who is known by a link) could not be opened.
             built.append(row)

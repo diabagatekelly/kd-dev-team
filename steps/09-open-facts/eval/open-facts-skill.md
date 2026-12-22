@@ -188,7 +188,8 @@ harm: what is not known, what only they could do to know it, and
 what the slice does either way. Then stop. What they decide is recorded as the
 answers text says: load it. One they leave is recorded too,
 `Decided: left: <what happens then> (the user, <date>: "<their
-words>")`.
+words>")`. Once the list is decided, ask the answers text's question
+again, in a line: could any group now be a slice of its own?
 
 **Ask nothing else.** The only things asked for here: a key of a
 test environment, a site to be allowed, and the decisions of the
@@ -210,6 +211,6 @@ same. Do not start the design.
 **Written before, and the answers changed.** `next` lists the tests
 with no block and the decisions not read. Do only those, in place.
 
-**Stop there.** Say, in the command's own numbers, how many tests
+**Then go on.** Say in a line or two, in the command's own numbers, how many tests
 were settled and how, how many stay open and the gravest of them,
 and how many decisions wait. No design.

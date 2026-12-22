@@ -375,7 +375,7 @@ class GoesBack(Slice):
                                                   "A reference seen before within 24 hours returns the first payment.\n"})
         found = readiness.broken(readiness.load(self.folder))
         self.assertEqual([stage for stage, _text in found], ["stack"], found)
-        self.assertIn('P4 (line 37): "sending the same reference again within 24 hours r" is in no page kept for the slice and no research document', found[0][1])
+        self.assertIn('P4 (line 38): "sending the same reference again within 24 hours r" is in no page kept for the slice and no research document', found[0][1])
 
     def test_what_the_session_found_besides_goes_back_to_the_stage_it_names(self):
         self.not_ready(READY + "\n## Goes back\n- design: D1 keeps two changes apart and says nothing of a third.\n- none\n",
