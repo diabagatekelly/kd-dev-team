@@ -1239,7 +1239,13 @@ class TheJourneysTable(Requesting):
         self.journeyed(passed=False)
         self.no("the journeys", "1 journeys fail on the head: J1 (tests/journeys/test_j1.py)")
         self.journeyed(frame=False)
-        self.no("the journeys", f"1 rows a state shows have no frame of a journey ({ROW1})")
+        self.no("the journeys", f"1 rows a state shows have no frame of a journey: {ROW1}: tests/journeys/test_j1.py (J1) names its step `{ROW1}: her "
+                                "renewal is recorded`, and its trace holds no frame at or before the step's end")
+        record = json.loads((self.made / "journeys.json").read_text(encoding="utf-8"))
+        record["journeys run"]["J1"]["rows"][ROW1].update(title=f"{ROW1}: ${{said}}", at=None, **{"no step": f"the trace holds no step whose title opens with `{ROW1}:`"})
+        (self.made / "journeys.json").write_text(json.dumps(record), encoding="utf-8")
+        self.no("the journeys", f"{ROW1}: tests/journeys/test_j1.py (J1) names its step `{ROW1}: ${{said}}`, and the trace holds no step whose title opens "
+                                f"with `{ROW1}:`; a step's title opens with its row's name and a colon, as it runs")
         self.journeyed()
         answer, said = self.check("the journeys")
         self.assertEqual(answer, "yes", said)

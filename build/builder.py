@@ -56,7 +56,9 @@ command is run inside the project's VM, in its copy of the project, and nowhere 
                                                         workflow, a setting of the host) runs nowhere in the VM. Its green is the check here, after a change;
                                                         the pull request's check, watched again, is what shows it mended. In that step alone the gate lets
                                                         the workflow's lines change (never a workflow added or taken out whole, nor a line taken out that
-                                                        runs the stack's check or test command)
+                                                        runs the stack's check or test command). The same for a mend of the end's own checks (`mend-N:K`,
+                                                        its file `mend-N.jsonl`, kept by `conduct.py end`): where the stack's check passes, the end's
+                                                        check's words are its red, and the end runs that check again after the commit
     python3 -I builder.py green SLICE --check FINDING   the check run again after the mend: it passes, and what changed since its red is recorded
     python3 -I builder.py gap SLICE ROW STAGE WORDS     record that the plan does not say what this row needs, and the planning stage whose it is
                                                         (in a fix step, ROW is the finding's name, and `design` the stage of a mend that would move a part).
@@ -1568,15 +1570,23 @@ def by_check(read, kept, words, what):
 
 
 RED_ROUND = re.compile(r"red-[1-9]\d*")      # a red round of the pull request's check, as `conduct.py red` names its file: red-1, red-2
-BY_HOST = "the code host"
+MEND_ROUND = re.compile(r"mend-[1-9]\d*")    # a check of the end's own that said no before the pull request, as `conduct.py end` names its file: mend-1
+BY_HOST, BY_END = "the code host", "the end's check"
+
+
+def is_mend(finding):
+    """Whether a finding is a check of the end's own that said no before the pull request (`mend-N:K`): held by that check, run again by the end after
+    the mend's commit, and by no test of its own."""
+    return bool(MEND_ROUND.fullmatch(finding.rpartition(":")[0]))
 
 
 def host_red(read, finding):
-    """What the code host's check printed for a red round's finding, kept in the build's folder as `red-R.jsonl` by `conduct.py red`, in a line; '' for any
-    other finding, or where no such file is kept."""
+    """What the code host's check printed for a red round's finding, kept in the build's folder as `red-R.jsonl` by `conduct.py red`, or what a check of
+    the end's own said before the pull request, kept as `mend-N.jsonl` by `conduct.py end`, in a line; '' for any other finding, or where no such file
+    is kept."""
     reader, _sep, line = finding.rpartition(":")
     path = read["made"] / f"{reader}.jsonl"
-    if not RED_ROUND.fullmatch(reader) or not path.is_file():
+    if not (RED_ROUND.fullmatch(reader) or MEND_ROUND.fullmatch(reader)) or not path.is_file():
         return ""
     try:
         held = [json.loads(each) for each in path.read_text(encoding="utf-8").splitlines() if each.strip()][int(line) - 1]
@@ -1597,6 +1607,13 @@ def red_check(read, machine, kept, words, out):
     now = tree(read, machine)
     code, said = machine.vm(command, timeout=WAIT)
     host = host_red(read, finding) if code == 0 else ""
+    if host and is_mend(finding):       # a check of the end's own said no, on what the stack's check does not run (a journey's frame, a file the branch lacks)
+        stamp(kept, finding, "red", kind=BY_CHECK, check=command, step=number, tree=now, said=host, shown=BY_END)
+        register.save(read["register"], kept)
+        print(f"red: `{command}` passes here, and a check of the end's own said no before the pull request ({host[:200]}): its words are recorded as the red "
+              f"of {finding}. Next: the least change that mends what it says (no test or check weakened), then `green SLICE {CHECKED} {finding}`; the end runs "
+              "its check again after the commit.", file=out)
+        return 0
     if host:            # the one allowance: the pull request's check was red on the code host, on what no run here shows (met on 2026-12-14: a step of the workflow)
         stamp(kept, finding, "red", kind=BY_CHECK, check=command, step=number, tree=now, said=host, shown=BY_HOST)
         register.save(read["register"], kept)

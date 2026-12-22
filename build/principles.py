@@ -37,6 +37,13 @@ The trace (`[[trace]]`): `building/SLICE-NAME/trace.json`, written by the builde
 each test a file from the project's folder, or a file and a test's name after `::`. At the commit, every row of the step is there or waits on a gap,
 each test file named is there and passed at the step's last check, and each criterion of the slice's own document (`from: the slice`) names at least
 one integration test (`builder.integration_tests`); a row an answer adds is proved at the cheapest level that reaches it. The audit and the pull request read the rows' tests from it (`builder.trace_tests`).
+A mend of the end's own checks (`mend-N:K`, `builder.is_mend`) is held by the check that said no, which the end runs again after the commit: the
+trace names no test for it.
+
+The journeys (`journeys_run`): in the journeys' step every journey, and in a fix step each journey file it changes, run alone by `journey-one`; each
+row the file names as a step has, in the trace that run wrote, a step whose title opens with the row's name and a colon and a frame at or before its
+end, or `check` says which file, row and title (met in a real build, 2026-12-21: a step named `A3: ${said}` was first found framed by nothing at the
+slice's end).
 
 Which of the gate's checks hold here, and why (the outcomes alone; `OUTCOMES`):
     kept: the tests and the stack's check pass (`check`); the design's import rule (`gate_imports`); no secret in the tree (`gate_secrets`); the
@@ -258,37 +265,72 @@ def floor_wrong(held, missed):
             "imports the code and starts nothing; or, where only the product whole reaches them, `principles.py exception SLICE whole FILE WHY`")
 
 
-def journeys_run(read, machine, kept, held):
+def journeys_run(read, machine, kept, held, moved=None):
     """The journeys step's outcome, by script (the owner's choice of 2026-12-19: no red asked of a journey): every journey `.kd/journeys.json` draws
     has its file and every row a state shows is a named step of one (`builder.gate_journeys`), and each journey file, run alone by `journey-one` with
-    the made-up settings, passes and leaves its video and its trace. [what does not hold, a line each]; each run kept in the step's record."""
-    if builder.way_of(held) != "journeys":
+    the made-up settings, passes and leaves its video and its trace, and that trace holds a frame of each row the file names as a step (`unframed`).
+    In a fix step, the journey files it changes (`moved`) are run and held so too, and nothing else of the journeys. [what does not hold, a line each];
+    each run kept in the step's record."""
+    if builder.way_of(held) == "journeys":
+        now = builder.tree(read, machine)
+        wrong = builder.gate_journeys(read, machine, kept, open_step(kept)[0], held, builder.changed(machine, held["base"], now), now)[0]
+        only = None
+    elif builder.way_of(held) == "fix" and moved:
+        wrong, only = [], set(moved)
+    else:
         return []
-    now = builder.tree(read, machine)
-    wrong = builder.gate_journeys(read, machine, kept, open_step(kept)[0], held, builder.changed(machine, held["base"], now), now)[0]
     value = (kept["entries"].get(start.JOURNEY_ONE) or {}).get("value", "")
+    names = list(builder.drawn_journeys(read)) if only is None or (read["project"] / start.JOURNEYS).is_file() else []
+    files = {path: text for path, text in sorted(builder.journey_files(read, machine, kept).items()) if only is None or path in only}
+    if only is not None and not files:
+        return []
     if "{file}" not in value or "{out}" not in value:
         return wrong + [f"the register's `{start.JOURNEY_ONE}` does not run one journey with its video and trace ({{file}} and {{out}}): step 0 writes and proves it"]
-    names = list(builder.drawn_journeys(read))
+    rows = [row["name"] for row in register.criteria(kept)]
     runs, environ = {}, machine.environ
     machine.environ = {**environ, **(start.made_up_settings(kept) or {})}
     try:
-        for path, text in sorted(builder.journey_files(read, machine, kept).items()):
-            name = next((mark["row"] for mark in builder.marks(text, names) if mark["kind"] == "journey"), None)
-            if name is None:
+        for path, text in files.items():
+            name = next((mark["row"] for mark in builder.marks(text, names) if mark["kind"] == "journey"), None) if names else None
+            if name is None and only is None:
                 continue
+            name = name or path
             with tempfile.TemporaryDirectory(prefix="kd-journey-") as folder:
                 code, said = machine.vm(builder.placed(value, path, folder), timeout=builder.WAIT)
                 videos, traces = start.journeys.recorded(folder)
+                unframed_ = unframed(path, text, rows, traces[0]) if code == 0 and traces else []
             runs[name] = {"file": path, "passed": code == 0, "video": bool(videos), "trace": bool(traces), "at": start.now()}
             if code != 0:
                 wrong.append(f"the journey {name} ({path}) fails run alone by `{start.JOURNEY_ONE}`: {last(said)}")
             elif not videos or not traces:
                 wrong.append(f"the journey {name} ({path}) passes and leaves no " + " and no ".join(each for each, there in (("video", videos), ("trace", traces)) if not there)
                              + ": the journey tool's settings record both, as step 0 left them")
+            wrong += unframed_
     finally:
         machine.environ = environ
-    held["journeys run"] = runs
+    held["journeys run"] = {**(held.get("journeys run") or {}), **runs} if only is not None else runs
+    return wrong
+
+
+def unframed(path, text, rows, trace_path):
+    """Each row a journey file names as a step whose trace, as this run of it wrote it, holds no frame of that step, a line each, naming the file, the
+    row and what was looked for: read here from the trace the step's own run left, so that the step's builder mends it, never first at the slice's end
+    (met in a real build, 2026-12-21: a step named `A3: ${said}` was found by no frame at the end, and nothing could mend it there)."""
+    try:
+        trace = start.journeys.read_trace(trace_path)
+    except ValueError as error:
+        return [f"the trace of {path}'s run cannot be read ({error}): the end takes each row's frame from it"]
+    wrong = []
+    for row, title in start.journeys.step_marks(text, rows):
+        step = start.journeys.step_of(trace, row)
+        if step is None:
+            wrong.append(f"{path} names {row}'s step `{title}`, and the trace of its run holds no step whose title opens with `{row}:` ("
+                         + (f"its steps: {', '.join(each['title'][:60] for each in trace['steps'][:4])}" if trace["steps"] else "it holds no step")
+                         + f"): the step is named with its row's name and a colon at the front, as it runs (`test.step('{row}: what she sees', ...)`), so "
+                         "that the end finds its frame")
+        elif not start.journeys.is_jpeg(start.journeys.frame_of(trace, row)):
+            wrong.append(f"{path} names {row}'s step, and the trace of its run holds the step `{step['title'][:80]}` and no frame of the page at or before its "
+                         "end: the page is shown while the step runs, so that the end finds its frame")
     return wrong
 
 
@@ -340,7 +382,7 @@ def check(read, machine, kept, out, record=True):
     wrong = ([f"`{command}` fails"] if code != 0 else []) + [f"{test} fails" for test, ok in passed.items() if not ok] + imports + ([left] if left else [])
     elsewhere = started_elsewhere(read, machine, kept) if kept["entries"].get("start", {}).get("value") else ""
     wrong += [f"the product cannot be started elsewhere: {elsewhere}"] if elsewhere else []
-    wrong += journeys_run(read, machine, kept, held)
+    wrong += journeys_run(read, machine, kept, held, moved)
     wrong += builder.gate_outside(read, machine, kept, number, held, moved, now)[0]
     wrong += fixed_here(read, moved)
     wrong += browsing(read, kept, moved)
@@ -371,7 +413,10 @@ def check(read, machine, kept, out, record=True):
 
 
 def trace_wrong(read, machine, kept, number, held, passed):
-    """What does not hold of the trace for the step's rows, a line each."""
+    """What does not hold of the trace for the step's rows, a line each. A mend of the end's own checks (`builder.is_mend`) is held by the check
+    that said no, run again after the commit: a step of mends alone asks no trace."""
+    if held["rows"] and all(builder.is_mend(row) for row in held["rows"]):
+        return []
     path = read["made"] / TRACE
     try:
         rows = json.loads(path.read_text(encoding="utf-8")).get("rows") or {}
@@ -382,7 +427,7 @@ def trace_wrong(read, machine, kept, number, held, passed):
     files = list(test_files(read, machine, kept))
     through = builder.integration_tests(read, machine, kept, read, builder.tree(read, machine), files)
     for row in held["rows"]:
-        if row in waits:
+        if row in waits or builder.is_mend(row):        # a check of the end's own that said no: held by that check, run again after the commit
             continue
         named = [each.split("::")[0] for each in rows.get(row) or []]
         if not named:

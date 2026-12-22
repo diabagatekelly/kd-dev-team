@@ -508,6 +508,108 @@ class TheRedCheck(Ending):
         self.assertEqual(conduct.main(["red", str(self.folder), str(path)], io.StringIO(), self.machine), 2)
 
 
+class TheMend(Ending):
+    """A check of the end's own that says no before the pull request for what a builder can mend: a mend follows, one fixer handed the check's words,
+    committed through the gate as a mend of what it names, and the check run again; two at most, then the owner's. Met in a real build, 2026-12-21: a
+    row with no frame stopped the end, no script named a next thing, and the session edited a test and the build's register by hand."""
+
+    def lacks_assumed(self):
+        self.git("rm", "-q", "assumed.md")
+        self.git("commit", "-q", "-m", "assumed.md taken out")
+
+    def mends(self, lays=None, principled=False):
+        """A mending session: the mend's step opened (by the conductor on the principles way), what the check said mended, and the step's commit."""
+        def session(command, project, environ, folder=None, given=None, minutes=None):
+            step, names = environ["KD_STEP"], environ["KD_ROWS"].split("\n")
+            self.fixers.append((step, names, environ["KD_MODEL"], given, minutes))
+            pathlib.Path(folder).mkdir(parents=True, exist_ok=True)
+            (pathlib.Path(folder) / "record.jsonl").write_text(lines(RESULT), encoding="utf-8")
+            laid = lays(step) if lays else {"assumed.md": tq.ASSUMED}
+            if principled:
+                PRINCIPLES.started_elsewhere = lambda read, machine, kept: ""
+                self.lay(laid)
+                said = io.StringIO()
+                self.principled_said.append((PRINCIPLES.main(["commit", str(self.folder), "The branch holds what it lacked"], said, self.machine), said.getvalue()))
+                return 0, 10.0
+            self.ok("step", step, "--fix", *names)
+            for name in names:
+                self.ok("red", "--check", name)
+            self.lay(laid)
+            for name in names:
+                self.ok("green", "--check", name)
+            self.build("gate", "The branch holds what it lacked")
+            return 0, 10.0
+        return session
+
+    def never_holds(self):
+        """`what it holds` says no whatever is done, for what a builder could mend."""
+        checks = tuple(("what it holds", lambda read, machine, kept: (tq.rq.NO, "the branch holds no `made-up.md`: it is written and committed in a step"))
+                       if name == "what it holds" else (name, check) for name, check in tq.rq.SLICE_CHECKS)
+        self.addCleanup(setattr, tq.rq, "SLICE_CHECKS", tq.rq.SLICE_CHECKS)
+        tq.rq.SLICE_CHECKS = checks
+
+    def test_a_check_that_says_no_for_what_a_builder_can_mend_is_mended_by_a_fixer_and_run_again(self):
+        self.lacks_assumed()
+        conduct.session = self.mends()
+        code, said = self.end()
+        self.assertEqual(code, 0, said)
+        self.assertIn("- NO: what it holds: the branch holds no `assumed.md`", said)
+        self.assertIn("a mend of the checks that said no (what it holds), try 1 of 2", said)
+        self.assertIn("The end is conducted, and every check holds", said)
+        (step, names, _model, text, _minutes), = self.fixers
+        self.assertEqual(names, ["mend-1:1"])
+        held = json.loads((self.made / "mend-1.jsonl").read_text(encoding="utf-8"))
+        self.assertEqual((held["place"], held["grave"]), ("the check before the pull request: what it holds", False))
+        self.assertIn("the branch holds no `assumed.md`", held["meets"])
+        self.assertIn("the branch holds no `assumed.md`", text, "the check's own words are its task")
+        self.assertIn("A finding named `mend-N:K` is no reader's", text)
+        self.assertIn("builder.py red SLICE --check mend-1:1` records its words as the red", text)
+        kept = self.register()
+        self.assertTrue(kept["steps"][step]["commit"], "committed through the gate")
+        self.assertEqual(conduct.builder.register.row(kept, "mend-1:1")["stamps"][0]["shown"], conduct.builder.BY_END)
+        self.assertEqual([(each["mend"], each["try"], each["checks"], each["committed"]) for each in self.record()["mends"]], [(1, 1, ["what it holds"], True)])
+        self.assertTrue(self.record()["ready"]["holds"])
+
+    def test_a_mend_on_the_principles_way_is_held_by_the_check_and_asks_no_test_of_its_own(self):
+        (self.made / conduct.CONDUCTED).write_text(json.dumps({"conducted": 1, "steps": {}, "way": "principles"}), encoding="utf-8")
+        self.lacks_assumed()
+        conduct.session = self.mends(principled=True)
+        code, said = self.end()
+        self.assertEqual(code, 0, said + "".join(each for _code, each in self.principled_said))
+        (step, names, _model, text, _minutes), = self.fixers
+        self.assertEqual(self.principled_said[-1][0], 0, self.principled_said[-1][1])
+        held = self.register()["steps"][step]
+        self.assertEqual((held["way"], held.get("principles"), held["rows"]), ("fix", True, ["mend-1:1"]))
+        self.assertTrue(held["commit"])
+        self.assertIn("no test is written for it: the end runs that check again after the commit", text)
+        self.assertNotIn("records its words as the red", text, "the principles way records no red")
+
+    def test_two_mends_that_do_not_hold_stop_for_the_owner_with_the_checks_words_and_their_word_tries_two_more(self):
+        self.never_holds()
+        conduct.session = self.mends(lays=lambda step: {f"docs/tried-{step}.md": "a try\n"})
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertEqual(len(self.fixers), 2, "two mends, then it stops")
+        self.assertIn("The end stops: the checks before the pull request still say no after 2 mends: what it holds: the branch holds no `made-up.md`", said)
+        self.assertIn("nothing is mended by hand", said)
+        self.assertTrue(self.record()["stopped"]["unmended"])
+        code, said = self.end()
+        self.assertEqual((code, len(self.fixers)), (1, 2), "no mend more without the owner's word")
+        code, said = self.end("--again")
+        self.assertEqual((code, len(self.fixers)), (1, 4), said)
+        self.assertEqual([each["try"] for each in self.record()["mends"]], [1, 2, 1, 2])
+
+    def test_a_check_no_builder_can_mend_is_said_as_before_and_starts_no_mend(self):
+        self.lay({"loose.md": "in no commit\n"})
+        code, said = self.end()
+        self.assertEqual(code, 1, said)
+        self.assertIn("- NO: the tree: 1 files are changed and in no commit", said)
+        self.assertEqual(self.fixers, [])
+        self.assertNotIn("mends", self.record())
+        failed = tq.rq.ready_failed(start.load(self.folder))
+        self.assertEqual([(each["check"], each["mend"]) for each in failed], [("the tree", False)])
+
+
 class TheStops(Ending):
     def test_a_grave_finding_of_the_scripts_stops_before_any_reader_and_once_it_is_gone_the_end_goes_on(self):
         self.grave = True

@@ -846,6 +846,20 @@ class HoldAndFix(Steering):
         self.assertIn("Next (yours): 2 grave defects still stand", out, "a defect the pages show stopped is the owner's all the same")
         self.assertIn("     The plan's pages do not say what the outside system does here (research did not look).\n", out)
 
+    def test_a_check_still_saying_no_after_two_mends_is_the_owners_with_its_words_and_their_word_runs_the_end_again_with_two_more(self):
+        # Met in a real build, 2026-12-21: the end's check failed on a row with no frame and `next` named nothing a session could run.
+        words = ("the checks before the pull request still say no after 2 mends: the journeys: 1 rows a state shows have no frame of a journey. Whether "
+                 "to try two more mends is the owner's word (`steer.py next --again`); nothing is mended by hand")
+        self.at_the_state(inside=True, stands=[["the steps", "done", ""], ["the end", "next", f"it stopped: {words}"]], stopped=words, unmended=True)
+        out = self.says("next")
+        self.assertIn("Next (yours): a check before the pull request still says no after two mends", out)
+        self.assertIn("1 rows a state shows have no frame of a journey", out)
+        self.assertIn(f"python3 -I \"{(HERE / 'steer.py').as_posix()}\" next planning/slice-001 --again", out)
+        self.assertEqual(self.says("next", "--do", code=1).count("Next (yours)"), 1, "nothing runs without their word")
+        self.assertEqual(self.machine.streamed, [])
+        self.steer("next", "--again")
+        self.assertIn('conduct.py" end planning/slice-001 --again --command ', self.machine.streamed[-1])
+
     def test_where_no_standing_defect_goes_to_the_fix_the_fix_command_is_not_offered(self):
         self.at_the_state(inside=True, stands=self.STOPPED, stopped="1 grave defect still stands", owners=self.OWNERS[2:])
         keeps = self.says("next").split("the command that keeps your word: ")[1]

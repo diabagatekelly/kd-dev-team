@@ -31,7 +31,10 @@ date. Write each act down as you do it, `did SLICE "WHAT" "WHY"` (why
 the scripts did not cover it), then run `next` again. Never say a
 step, a check or the end passed: only the scripts do. Never edit a
 test, a check's settings or the build's records of what passed to
-get something through, and never touch a token or sign-in. The yes,
+get something through, and never touch a token or sign-in. Where a
+check says no, run what `next` names for it (the end mends its own
+checks with a fixer, and says when one is the owner's): never edit a
+test, open a step or touch the register by hand to get past it. The yes,
 merging, and anything that deletes or reaches outside the project
 stay the owner's. Where you cannot tell whether an act is safe, ask
 the owner once, saying what you would do.

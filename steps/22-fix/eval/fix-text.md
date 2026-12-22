@@ -8,6 +8,8 @@ What showed each one happen:
 
 [[reproductions]]
 
+[[end check]]
+
 No way to mend them is handed: what a finding says a person meets, and the run that showed it, are what you have. `[[made]]/handover.md` lists every document of the plan by its path and the stack's commands; `[[made]]/register.md` holds the plan's rows and answers; `[[made]]/exists.md` the code and test helpers already there.
 
 1. `python3 -I [[scripts]]/builder.py step [[slice]] [[step arguments]]` opens the step.

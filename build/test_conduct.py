@@ -1242,7 +1242,8 @@ class TheJourneysStep(Conducted):
 class EachTextBothWays(RunningStack):
     """One text a kind, read right for a build whose stack picks the client and for one planned before it: each place the method changes is filled with
     the sentence that applies, and no `(none: ...)` stands in a sentence of the builder's, step 0's or the fixer's text."""
-    FIX = {"step": "4", "step arguments": "4 --fix cold-1:3", "confirmed": "- cold-1:3", "reproductions": "- ran", "outside": "- PayRight"}
+    FIX = {"step": "4", "step arguments": "4 --fix cold-1:3", "confirmed": "- cold-1:3", "reproductions": "- ran", "outside": "- PayRight",
+           "end check": ""}
 
     def texts(self, read, kept):
         common = conduct.common_values(read, kept)

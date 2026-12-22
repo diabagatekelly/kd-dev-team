@@ -6,6 +6,8 @@ What showed each one happen:
 
 [[reproductions]]
 
+[[end check]]
+
 `[[handover]]` lists every document of the plan and the stack's commands, and `[[made]]/register.md` holds the plan's rows and answers.
 
 For each finding, before any code changes: a test that goes the way its run went and asserts what a person should meet instead, run with [[test]] and seen failing for that reason. Then the least change that mends the cause, leaving the parts of the code as the design drew them, and the test passing. That test is the only one the fix adds. Name each finding's test in [[trace]], under the finding's name. Where the only mend needs something the plan does not say, ask it with [[gap]].

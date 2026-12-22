@@ -1160,7 +1160,8 @@ def fix_values(arm, read, project, given, tried, patched_, folder=None):
                 else:
                     raise Fault(f"{name} is handed to the fixer with no reproduction: a lead reproduced in --leads, or a reader's own command it ran")
             kept = register.load(read["register"]) or {}
-            values.update({"reproductions": "\n".join(shown), "step": next_step(kept), "step arguments": f"{next_step(kept)} {builder.FIX} " + " ".join(found)})
+            values.update({"reproductions": "\n".join(shown), "step": next_step(kept), "step arguments": f"{next_step(kept)} {builder.FIX} " + " ".join(found),
+                           "end check": ""})        # the readers' findings handed here are never a mend of the end's own checks (`conduct.END_CHECK`)
     except (fixing.Refused, reading.Refused) as error:
         raise Fault(f"what the session is handed could not be read: {error}") from None
     if arm == "fix-read":

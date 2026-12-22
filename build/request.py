@@ -13,7 +13,9 @@ Inside the project's VM, in its copy of the project (what a builder wrote is run
                                                    as the default branch holds it where the branch last took it in; what it
                                                    holds. For the small lane (a branch `fix/NAME` with its `lane.json`),
                                                    the lane's one commit in place of the stages. Then the sessions' cost and time,
-                                                   as their records hold them, or not recorded
+                                                   as their records hold them, or not recorded. What it said is kept as
+                                                   building/SLICE-NAME/ready.json, each no with whether a builder mends it
+                                                   (`mendable`), which `conduct.py end` reads to start the mend
     python3 -I request.py write SLICE              refused on any no; else what is to be opened, in building/SLICE-NAME/: its text, drawn from
                                                    the scripts' lines (`request.md`), what it is (`request.json`: the branch, the branch it goes
                                                    into, its head, its title), the follow-up issues (`issues.json`: one for each defect that still
@@ -685,7 +687,8 @@ def check_journeys(read, machine, kept):
     framed = {row for held in run.values() for row, each in (held.get("rows") or {}).items() if each.get("frame")}
     shown = [row["name"] for row in register_rows_shown(kept) if row["name"] not in framed]
     if shown:
-        return NO, f"{len(shown)} rows a state shows have no frame of a journey ({', '.join(shown[:5])}): each is a named step of a journey, and `end.py all SLICE` run again"
+        return NO, (f"{len(shown)} rows a state shows have no frame of a journey: " + "; ".join(f"{row}{end.unframed_why(record, row)}" for row in shown[:5])
+                    + ". Each is a named step of a journey, its title opening with its row's name and a colon, and `end.py all SLICE` run again")
     return YES, f"{len(run)} journeys passed on {head[:7]}, each with its video and trace, and every row a state shows has its frame"
 
 
@@ -949,6 +952,47 @@ def check_lane(read, machine, kept):
 SLICE_CHECKS = (("the tree", check_tree), ("a clean clone", check_clone), ("the register", check_register), ("the end's scripts", check_scripts),
                 ("the journeys", check_journeys), ("the screens", check_screens), ("the readers", check_readers), ("the findings", check_findings), ("the plan", check_plan), ("what it holds", check_holds))
 LANE_CHECKS = (("the tree", check_tree), ("a clean clone", check_clone), ("the lane", check_lane), ("the plan", check_plan), ("what it holds", check_holds))
+
+
+READY = "ready.json"     # in the build's folder: the checks before the pull request as `ready` last said them, each that says no with whether it is mended
+
+
+def mendable(read, name, says):
+    """Whether a check before the pull request that says no is a builder's to mend in a step of its own (`conduct.py end` starts the mend, its words the
+    task): the product's install, check or tests failing on a clean clone; a journey that fails, or a row a state shows with no frame; a screen that
+    fails to capture or changed where no row names it; a README, the workflow or `assumed.md` the branch lacks; a grave finding of the end's scripts
+    but a secret or the owner's own data in a commit (taken out of history, the owner's). Not: what the scripts that conduct put right themselves (a
+    record not of the head, the readers' files, the findings' rounds), the tree, the register and the plan (another stage's or the owner's), a check
+    that could not be answered."""
+    if says.startswith("cannot be answered"):
+        return False
+    if name == "a clean clone":
+        return True
+    if name == "the journeys":
+        return not says.startswith("the journeys were not run on the head")
+    if name == "the screens":
+        return not says.startswith(("the compare of the screens refused", "the end's record holds no screens"))
+    if name == "what it holds":
+        return says.startswith("the branch holds no")
+    if name == "the end's scripts":
+        record = end_record(read) or {}
+        every = [*record.get("checks", []), *(record.get("after review") or {}).get("checks", [])]
+        grave = {each.get("check") for each in every for one in each.get("findings", []) if one.get("grave")}
+        return " grave " in f" {says} " and bool(grave) and "scans" not in grave and not any(each.get("refused") for each in every)
+    return False
+
+
+def keep_ready(read, machine, found):
+    """What `ready` said, kept in the build's folder (`READY`): the head, and each check with its yes or no, its line and, for a no, whether it is mended."""
+    start.write(read["made"] / READY, json.dumps({"at": now(), "head": machine.git("rev-parse", "HEAD")[1].strip(), "checks": [
+        {"check": name, "holds": answer != NO, "says": said, **({"mend": mendable(read, name, said)} if answer == NO else {})} for name, answer, said in found]},
+        indent=2, ensure_ascii=False) + "\n")
+
+
+def ready_failed(read):
+    """[{check, says, mend}] of each check the last `ready` said no to, from what it kept; [] where it kept nothing."""
+    held = load_json(read["made"] / READY) or {}
+    return [each for each in held.get("checks") or [] if isinstance(each, dict) and not each.get("holds")]
 
 
 def one_check(check, read, machine, kept):
@@ -1830,6 +1874,7 @@ def main(arguments, out=sys.stdout, machine=None, gh=GH, destroying=None):
             say_checks(found, out)
             failing = [name for name, answer, _said in found if answer == NO]
             if command == "ready":
+                keep_ready(read, machine, found)
                 for name, value in measures(read, kept).items():
                     print(f"- measure: {name}: {said_measure(value)}", file=out)
                 print(f"{len(found) - len(failing)} of {len(found)} hold." + (" `write` makes what is to be opened." if not failing else ""), file=out)
