@@ -893,7 +893,7 @@ class TheJourneys(Ending):
         out = pathlib.Path(command.split()[-1].strip("'")) / "test-j1-chromium"
         out.mkdir(parents=True, exist_ok=True)
         (out / "video.webm").write_bytes(b"\x1aE\xdf\xa3 a video")
-        journey_trace(out / "trace.zip", ["renew-and-pay / 1: her renewal is recorded"])
+        journey_trace(out / "trace.zip", getattr(self, "titles", ["renew-and-pay / 1: her renewal is recorded"]))
         return (0, "1 passed") if self.passing else (1, "FAILED tests/journeys/test_j1.py::test_j1 - AssertionError: 'Renewal failed' != 'Renewed'")
 
     def test_where_the_stack_picks_none_it_is_not_run_and_says_why(self):
@@ -917,8 +917,30 @@ class TheJourneys(Ending):
                                                                      "building/slice-001/journeys/J1/frames/renew-and-pay-1.jpg"))
         self.assertTrue((self.project / row["frame"]).read_bytes().startswith(b"\xff\xd8\xff"))
         self.assertFalse((self.made / "journeys" / "J1" / "run").exists(), "what the tool wrote is kept by name, and its own folder taken away")
-        self.assertEqual(self.says(each), [f"{ROW2} is shown at S3 and no journey kept a frame of it"])
+        self.assertEqual(self.says(each), [f"{ROW2} is shown at S3 and no journey kept a frame of it: no journey file names it as a step "
+                                           f"(`test.step('{ROW2}: what she sees', ...)`)"])
         self.assertEqual(record["commit"], self.git("rev-parse", "HEAD"))
+
+    def test_a_row_whose_only_step_is_named_at_run_time_gets_its_frame(self):
+        # Met in a real build, 2026-12-21: a journey's step was `test.step(`A3: ${said}`, ...)`, the trace held it expanded, and its row had no frame.
+        self.two_rows()
+        self.picked()
+        self.committed({"tests/journeys/test_j1.py": JOURNEY_FILE.replace('group("renew-and-pay / 1: her renewal is recorded")',
+                                                                          'group(f"renew-and-pay / 1: {said} is recorded")')}, "The step's title built at run time")
+        self.titles = ["renew-and-pay / 1: her renewal is recorded"]
+        each = self.check("journeys")
+        row = json.loads((self.made / "journeys.json").read_text(encoding="utf-8"))["journeys run"]["J1"]["rows"][ROW1]
+        self.assertEqual((row["title"], row["at"]), ("renew-and-pay / 1: her renewal is recorded", 2), "the title the trace holds, expanded")
+        self.assertTrue((self.project / row["frame"]).is_file())
+        self.assertNotIn(ROW1, " ".join(self.says(each)))
+
+    def test_a_step_the_file_names_and_the_trace_does_not_hold_is_said_with_what_was_looked_for(self):
+        self.two_rows()
+        self.picked()
+        self.titles = ["renew-and-pay / one: her renewal is recorded"]
+        each = self.check("journeys")
+        self.assertIn(f"{ROW1} is shown at S2 and no journey kept a frame of it: tests/journeys/test_j1.py (J1) names its step `renew-and-pay / 1: her "
+                      f"renewal is recorded`, and the trace holds no step whose title opens with `{ROW1}:`", " ".join(self.says(each)))
 
     def test_a_journey_that_fails_is_a_finding_and_its_video_is_kept(self):
         self.two_rows()

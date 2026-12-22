@@ -99,6 +99,17 @@ class Marks(unittest.TestCase):
         self.assertEqual(journeys.step_marks(java, NAMES), [("A943", "A943: the renewals listed")])
         self.assertEqual(journeys.step_marks(dotnet, NAMES), [("refund-a-renewal / 1", "refund-a-renewal / 1: refunded")])
 
+    def test_a_title_built_at_run_time_names_its_row_by_its_literal_opening(self):
+        # Met in a real build, 2026-12-21: `test.step(`A3: ${said}`, ...)`. Each binding's way of building a title: its row is its literal opening.
+        node = "await test.step(`A944: ${said}`, f)\nawait test.step('A913: ' + who, g)\n"
+        python = 'with page.context.tracing.group(f"A943: {said}"):\ncontext.tracing.group(name=f\'A913: {who}\')\n'
+        java = 'context.tracing().group("A944: " + said);\n'
+        dotnet = 'await Context.Tracing.GroupAsync($"refund-a-renewal / 1: {said}");\nawait Context.Tracing.GroupAsync($@"A913: {who}");\n'
+        self.assertEqual(journeys.step_marks(node, NAMES), [("A944", "A944: ${said}"), ("A913", "A913: ")])
+        self.assertEqual(journeys.step_marks(python, NAMES), [("A943", "A943: {said}"), ("A913", "A913: {who}")])
+        self.assertEqual(journeys.step_marks(java, NAMES), [("A944", "A944: ")])
+        self.assertEqual(journeys.step_marks(dotnet, NAMES), [("refund-a-renewal / 1", "refund-a-renewal / 1: {said}"), ("A913", "A913: {who}")])
+
     def test_a_step_that_names_no_row_is_none(self):
         self.assertEqual(journeys.step_marks("test.step('opens the page', f); test.step('A9999: nothing', g)", NAMES), [])
 
@@ -127,6 +138,26 @@ class Traces(unittest.TestCase):
         self.assertEqual(journeys.at_clock(41), "0:41")
         self.assertIsNone(journeys.frame_of(held, "A944: not there"))
         self.assertIsNone(journeys.moment(held, "A944: not there"))
+        self.assertEqual(journeys.frame_of(held, "renew-and-pay / 1"), JPEG + b"2", "a row's step by its name and a colon")
+        self.assertEqual(journeys.moment(held, "renew-and-pay / 1"), 41)
+        self.assertIsNone(journeys.frame_of(held, "renew-and-pay / 2"))
+        self.assertIsNone(journeys.step_of(held, "renew-and-pay"), "a name that only opens the row's name is not it")
+
+    def test_a_row_whose_step_was_named_at_run_time_is_found_expanded_the_last_of_several(self):
+        path = trace(self.folder / "trace.zip", [
+            {"type": "context-options", "monotonicTime": 0},
+            {"type": "before", "callId": "a", "startTime": 100, "title": "A3: she says yes"}, {"type": "screencast-frame", "sha1": "1", "timestamp": 200},
+            {"type": "after", "callId": "a", "endTime": 300},
+            {"type": "before", "callId": "b", "startTime": 400, "title": "A3: she says no"}, {"type": "screencast-frame", "sha1": "2", "timestamp": 3500},
+            {"type": "after", "callId": "b", "endTime": 3600}], {"1": JPEG + b"1", "2": JPEG + b"2"})
+        held = journeys.read_trace(path)
+        row, title = journeys.step_marks("await test.step(`A3: ${said}`, f)", ["A3", "A30"])[0]
+        self.assertEqual((row, title), ("A3", "A3: ${said}"))
+        self.assertIsNone(journeys.step_of(held, title), "the source's title is not the trace's")
+        self.assertEqual(journeys.step_of(held, row)["title"], "A3: she says no", "the last, as for a title used twice")
+        self.assertEqual(journeys.frame_of(held, row), JPEG + b"2")
+        self.assertEqual(journeys.moment(held, row), 4)
+        self.assertIsNone(journeys.step_of(held, "A30"))
 
     def test_a_group_of_another_binding_and_the_older_form_of_one_action(self):
         path = trace(self.folder / "trace.zip", [
