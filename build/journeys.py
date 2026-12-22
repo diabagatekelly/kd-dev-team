@@ -24,7 +24,8 @@ end runs each once and keeps its video, its trace and a still frame of each row.
 How a trace is read, and what is not known. A trace is a zip of lines of JSON (`*.trace`) and of the pictures they name (`resources/SHA1`). Each
 action and each test step is a `before` event (its `callId`, `startTime`, and its `title` or `apiName`, or for a group of another binding its
 `params.name`) and an `after` event (its `endTime`); an older form keeps both in one `action` event's `metadata`. A `screencast-frame` event names
-its picture (`sha1`) and its `timestamp`, on the same clock. That form is Playwright's own and not a published contract: it is read here as it is
+its picture (`sha1`, a file under `resources/`; or, as newer versions write it, `file`, its own path in the zip, `screencast/page@...jpeg`: met in
+a real build, 2026-12-21, whose step 0 stopped on a trace it could have read) and its `timestamp`, on the same clock. That form is Playwright's own and not a published contract: it is read here as it is
 documented and seen, and step 0 proves it on the stack's own version (`start.py step0`, the trivial journey's step found and its frame read)
 before any journey is written. A version that writes it otherwise is refused there with a plain sentence for the owner, never at the slice's end.
 
@@ -157,6 +158,8 @@ def read_trace(path):
             elif kind == "action" and isinstance(event.get("metadata"), dict):
                 held = event["metadata"]
                 steps.append({"title": _title(held), "start": held.get("startTime"), "end": held.get("endTime")})
+            elif kind == "screencast-frame" and isinstance(event.get("file"), str) and event["file"]:
+                frames.append({"at": event.get("timestamp"), "picture": event["file"]})
             elif kind == "screencast-frame" and event.get("sha1"):
                 frames.append({"at": event.get("timestamp"), "picture": f"resources/{event['sha1']}"})
         held = set(archive.namelist())
