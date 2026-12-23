@@ -1,0 +1,594 @@
+"""The builder's script: `begin` on a machine in order, without the owner's yes, with it, and under another name; the notes as drawn; the check on
+a clean copy with a bare environment, the gate's line it prints from the shared page, and what it names of settings changed and checks silenced;
+what holds each criterion and part; the changes no test noticed and the test files that notice nothing another does not; each screen beside its
+approved page; `ready` kept with its commit; the one reader's findings, shown by running or not kept; and `deliver`, refused without a ready that
+said yes, its issues opened though a label is refused. Real git and the playhouse's real plan; the stack's commands, the code host's tool, the
+browser and the reader's session are stood in for at the scripts' own seams. No model, no cost.
+
+    python3 -I -m unittest -q
+"""
+import importlib.util
+import io
+import json
+import os
+import pathlib
+import re
+import struct
+import unittest
+import zlib
+from unittest import mock
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name, HERE / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+ts = _load("test_start")           # the playhouse's plan as a project, and a machine in order
+build = _load("build")
+RIGHTS = {"nameWithOwner": "someone/something", "viewerPermission": "WRITE", "hasIssuesEnabled": True}
+ONE = "kd-one {file}"              # the made-up command that runs one test file alone
+PRICE = "def price(seats):\n    if seats > 4:\n        return seats * 9\n    return seats * 10\n"
+A_TEST = "# renew-and-pay / 1\nimport unittest\n\n\nclass Price(unittest.TestCase):\n    def test_it(self):\n        self.assertEqual(1, 1)\n"
+
+
+def setUpModule():
+    ts.setUpModule()
+
+
+def tearDownModule():
+    ts.tearDownModule()
+
+
+def png(width, height, colour):
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    rows = b"".join(b"\0" + bytes(colour) * width for _ in range(height))
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+
+
+class Owner(ts.Fake):
+    """The owner's machine in order: the code host's tool signed in, the repository reached, a push taken. `one` says which test file notices
+    what, by the words of the changed copy; `hosted` keeps every word asked of the code host."""
+
+    def __init__(self, owner, copy):
+        super().__init__(owner, copy)
+        self.hosted, self.pushed, self.label_taken, self.notices, self.ran_in = [], [], True, {}, []
+        self.checks = [{"name": "check", "bucket": "pass", "link": "https://example.org/runs/1/job/2"}]
+
+    def within(self, folder):
+        twin = self.__class__.__new__(self.__class__)
+        twin.__dict__.update(self.__dict__)
+        twin.project = pathlib.Path(folder)
+        return twin
+
+    def here(self, command, timeout=120, shell=False, given=None, at=None):
+        if not shell and pathlib.Path(command[0]).name in ("gh", "gh.exe"):
+            words = command[1:]
+            self.hosted.append(words)
+            if words[:1] == ["--version"]:
+                return 0, "gh version 2.80.0"
+            if words[:2] == ["auth", "status"]:
+                return 0, "Logged in to github.com"
+            if words[:2] == ["repo", "view"]:
+                return 0, json.dumps(RIGHTS)
+            if words[:2] == ["label", "create"]:
+                return (0, "") if self.label_taken else (1, "HTTP 403: Resource not accessible")
+            if words[:2] == ["issue", "list"] or words[:2] == ["pr", "list"]:
+                return 0, "[]"
+            if words[:2] == ["issue", "create"]:
+                return (1, "could not add label: 'for a later slice' not found") if "--label" in words and not self.label_taken else (0, f"https://example.org/issues/{len(self.hosted)}")
+            if words[:2] == ["pr", "create"]:
+                return 0, "https://example.org/pull/7"
+            if words[:2] == ["pr", "checks"]:
+                return 0, json.dumps(self.checks)
+            return 1, "made-up gh: no answer"
+        if not shell and command[:2] == ["git", "ls-remote"]:
+            return 0, "a1b2c3\tHEAD"
+        if not shell and command[:2] == ["git", "push"]:
+            self.pushed.append(command[2:])
+            return 0, ""
+        return super().here(command, timeout, shell, given, at)
+
+    def shell(self, command, timeout=1800, at=None):
+        if command.startswith("kd-one "):
+            test = command.split(" ", 1)[1].strip("'\"")
+            self.ran_in.append((test, dict(self.environ)))
+            notices = self.notices.get(test)
+            return (1, "a test failed") if notices and notices(pathlib.Path(at)) else (0, "ok")
+        return super().shell(command, timeout, at)
+
+
+class Building(ts.Project):
+    """The playhouse's plan merged, in the owner's folder; this plugin's data folder one of the test's own."""
+    machine_ = Owner
+
+    def setUp(self):
+        super().setUp()
+        patched = mock.patch.dict(os.environ, {"CLAUDE_PLUGIN_DATA": (self.top / "data").as_posix()})
+        patched.start()
+        self.addCleanup(patched.stop)
+
+    def run_(self, *arguments):
+        said = io.StringIO()
+        code = build.main([arguments[0], str(self.owner / "planning" / self.name), *arguments[1:]], said, self.machine)
+        return code, said.getvalue()
+
+    def says(self, *arguments, code=0):
+        found, said = self.run_(*arguments)
+        self.assertEqual(found, code, said)
+        return said
+
+    def begun(self):
+        self.says("begin", "--yes")
+        return self.copy / "building" / self.name
+
+    def built(self, files, said="A step of the build"):
+        """Files written in the worktree and committed there."""
+        self.lay(files, self.copy)
+        self.git("add", "--", ".", where=self.copy)
+        self.git("commit", "-q", "-m", said, where=self.copy)
+        return self.git("rev-parse", "HEAD", where=self.copy)
+
+
+class Begin(Building):
+    def test_without_the_owners_yes_nothing_is_made_and_what_it_covers_is_said(self):
+        said = self.says("begin", code=1)
+        self.assertIn("- yes: the plan:", said)
+        self.assertIn("The owner's one yes covers all of this", said)
+        self.assertIn("one reader's session", said)
+        self.assertRegex(said.strip().splitlines()[-1], r"^No: nothing is made before the owner's yes\. Next: ask them once.*build\.py\" begin planning/slice-001 --yes$")
+        self.nothing_made()
+        self.assertFalse((self.top / "data").exists())
+
+    def test_with_the_yes_the_worktree_is_made_and_everything_to_read_is_said(self):
+        said = self.says("begin", "--yes")
+        self.assertEqual(self.git("rev-parse", "--abbrev-ref", "HEAD", where=self.copy), "build/slice-001")
+        self.untouched()
+        self.assertIn(f"Yes. Work in: {self.copy.as_posix()}  (branch build/slice-001)", said)
+        for page in build.PAGES:
+            self.assertIn(f"- {(build.SHARED / page).as_posix()}", said)
+            self.assertTrue((build.SHARED / page).is_file(), page)
+        slice_ = (self.copy / "planning" / "slice-001").as_posix()
+        documents = [line for line in said.splitlines() if line.startswith(f"- {slice_}/")]
+        self.assertEqual(documents[0], f"- {slice_}/004_slice.md")
+        self.assertLess(said.index("010_design.md"), said.index("012_stack.md"))
+        self.assertIn(f"- {slice_}/011_screens/ (", said)
+        self.assertIn("- check: sh check.sh", said)
+        self.assertIn("- the plan's open facts, each as it was read or tested: planning/slice-001/009_open-facts.md", said)
+        self.assertIn('build.py" deliver planning/slice-001', said)
+        self.assertIn("- C1 (Renewal): \n", (self.copy / "building" / "slice-001" / "parts.md").read_text(encoding="utf-8"))
+        self.assertEqual(self.git("status", "--porcelain", where=self.copy), "", "the build's records are in no commit")
+        kept = build.allow.yes_kept(build.allow.data_folder(), self.owner / "planning" / "slice-001")
+        self.assertEqual(kept["holds"]["install"], "uv sync --frozen")
+
+    def test_begun_already_it_says_the_same_again_and_makes_nothing_new(self):
+        self.says("begin", "--yes")
+        head = self.git("rev-parse", "HEAD", where=self.copy)
+        self.assertIn("Yes. Work in:", self.says("begin"))
+        self.assertEqual(self.git("rev-parse", "HEAD", where=self.copy), head)
+
+    def test_a_no_of_the_machine_stops_it_and_says_what_to_do_next(self):
+        self.machine.missing.add("uv")
+        said = self.says("begin", "--yes", code=1)
+        self.assertIn("- no: the stack's install tool:", said)
+        self.assertIn("No: the build does not begin until each line above says yes. Next: put right the first no", said)
+        self.nothing_made()
+
+    def test_a_second_build_of_a_slice_goes_by_its_own_name_beside_the_first(self):
+        said = self.says("begin", "--yes", "--as", "second")
+        second = self.copy.with_name("slice-001-second")
+        self.assertIn(f"Yes. Work in: {second.as_posix()}  (branch build/slice-001-second)", said)
+        self.assertEqual(self.git("rev-parse", "--abbrev-ref", "HEAD", where=second), "build/slice-001-second")
+        self.assertFalse(self.copy.exists())
+        self.assertIn("Noted under", self.says("note", "chose", "a name", "the plan gives none"))
+        self.assertTrue((second / "building" / "slice-001" / "notes.md").is_file(), "every later command finds the build by its name")
+        self.assertEqual(self.says("begin", "--as", "Not A Name", code=2).strip(), "`Not A Name` is no name for a build: small letters, figures and dashes.")
+
+    def test_an_earlier_build_of_the_slice_is_never_built_over(self):
+        self.git("worktree", "add", "-q", "-b", "build/slice-001", str(self.copy), "main")
+        self.lay({"building/slice-001/register.json": json.dumps({"steps": {"1": {}}})}, self.copy)
+        said = self.says("begin", "--yes", code=1)
+        self.assertRegex(said.strip().splitlines()[-1], r"^No: .*/project-builds/slice-001 holds an earlier build of this slice, on build/slice-001\. Next: build the slice "
+                                                        r"beside it under a name of its own, .*build\.py\" begin planning/slice-001 --as NAME$")
+        self.assertIn("Yes. Work in:", self.says("begin", "--as", "again"))
+
+    def test_what_the_stacks_proof_left_is_put_on_the_plan_as_merged(self):
+        # The proof's branch is made from the plan as it was laid before its merge (`refs/kd/plan`), which the default branch never holds.
+        laid = self.git("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "The plan, laid for the proof")
+        self.git("update-ref", "refs/kd/plan", laid)
+        self.git("worktree", "add", "-q", "-b", "build/slice-001", str(self.copy), laid)
+        self.lay({"check.sh": "true\n"}, self.copy)
+        self.git("add", "--", "check.sh", where=self.copy)
+        self.git("commit", "-q", "-m", "Step 0", where=self.copy)
+        self.lay({"README.md": "# The playhouse\n"})
+        self.commit("A commit of the default branch after the plan")
+        self.assertIn("Yes. Work in:", self.says("begin", "--yes"))
+        self.assertEqual(self.git("rev-list", "--count", "main..build/slice-001"), "1", "step 0's commit alone, now on the default branch")
+        self.assertEqual(self.git("merge-base", "main", "build/slice-001"), self.git("rev-parse", "main"))
+        self.assertTrue((self.copy / "check.sh").is_file() and (self.copy / "README.md").is_file())
+
+    def test_before_it_has_begun_no_other_command_runs_and_no_command_at_all_lists_them(self):
+        for verb in ("check", "holds", "mutation", "screens", "ready", "read", "deliver"):
+            self.assertRegex(self.says(verb, code=1), r"^Could not run: the build of slice-001 has not begun.*Next: .*build\.py\" begin planning/slice-001\n$")
+        said = io.StringIO()
+        self.assertEqual(build.main([], said), 0)
+        for verb in build.VERBS:
+            self.assertIn(f"build.py {verb} SLICE", said.getvalue())
+
+
+class Notes(Building):
+    def test_each_kind_is_kept_and_drawn_under_its_heading(self):
+        records = self.begun()
+        for kind, what, why in (("chose", "the region", "the plan names none"), ("disagreed", "the answers and the design on a wait", "the answer followed"),
+                                ("looked-up", "what the provider returns on a refusal", "planning/slice-001/pages/refusal.html"), ("set-aside", "whether a seat may be given away", "refunds wait on it"),
+                                ("saved", "a renewal by post", "no criterion of this slice asks it"), ("missed", "what counts as the same seat", ""),
+                                ("in-the-way", "the check ran twice", "four minutes"), ("not-built", "C7", "it needs the provider's account")):
+            self.says("note", kind, what, *([why] if why else []))
+        page = (records / "notes.md").read_text(encoding="utf-8")
+        for heading in build.KINDS.values():
+            self.assertIn(f"\n## {heading}\n", page)
+        self.assertIn("## Chosen where the plan was silent\n\n- the region: the plan names none\n", page)
+        self.assertIn("## Core questions the plan should have answered\n\n- what counts as the same seat\n", page)
+        self.assertIn("## Not built\n\n- C7: it needs the provider's account\n", page)
+        self.assertEqual(len(build.notes_of(records)), 8)
+
+    def test_a_kind_that_is_none_and_a_thing_not_built_without_its_why_are_not_kept(self):
+        records = self.begun()
+        self.assertIn("is no kind of note", self.says("note", "guessed", "something", code=2))
+        self.assertIn("says why", self.says("note", "not-built", "C7", code=2))
+        self.assertFalse((records / "notes.jsonl").exists())
+
+
+class TheCheck(Building):
+    def test_it_runs_the_stacks_check_on_a_clean_copy_of_the_head_and_says_it_passed(self):
+        self.begun()
+        head = self.built({"src/price.py": PRICE})
+        self.lay({"src/unsaved.py": "x = 1\n"}, self.copy)
+        said = self.says("check")
+        self.assertIn("1 files of the worktree are in no commit (the first: src/unsaved.py)", said)
+        self.assertIn(f"The check (`sh check.sh`) on a clean copy of {head[:7]}, with a bare environment: passed.", said)
+        self.assertIn("uv sync --frozen (in the clean copy)", self.machine.asked)
+        self.assertIn("sh check.sh (in the clean copy)", self.machine.asked)
+        self.assertNotIn("Next:", said)
+
+    def test_a_bare_environment_keeps_what_a_machine_needs_and_no_setting_given_by_hand(self):
+        self.machine.environ = {"PATH": "/bin", "HOME": "/home/someone", "HTTPS_PROXY": "http://proxy:3128", "PAYMENT_KEY": "made-up", "TEXT_UNCHECKED": "1"}
+        environ = build.bare(self.machine).environ
+        self.assertEqual({name: environ.get(name) for name in ("PATH", "HOME", "HTTPS_PROXY")}, {"PATH": "/bin", "HOME": "/home/someone", "HTTPS_PROXY": "http://proxy:3128"})
+        self.assertFalse({"PAYMENT_KEY", "TEXT_UNCHECKED"} & set(environ))
+        self.assertIn("PAYMENT_KEY", self.machine.environ, "the machine itself is left as it was")
+
+    def test_a_failing_check_prints_what_the_tool_said_and_the_gates_line_from_the_shared_page(self):
+        self.begun()
+        self.built({"src/price.py": PRICE})
+        self.machine.in_clean["sh check.sh"] = (1, "src/price.py:1:1: C901 `price` is too complex (12 > 10)")
+        said = self.says("check")
+        self.assertIn("FAILED, ended with 1.", said)
+        self.assertIn("C901 `price` is too complex", said)
+        page = (build.SHARED / "how-we-write-code.md").read_text(encoding="utf-8")
+        row = next(line for line in page.splitlines() if line.startswith("| A function too complex"))
+        gate, to_do = [cell.strip() for cell in row.strip("|").split("|")]
+        self.assertIn(f"- {gate}: {to_do}", said)
+        self.assertIn("Do not cut it at arbitrary lines", said)
+        self.assertRegex(said.strip().splitlines()[-1], r"^Next: mend the code in the worktree, commit, and .*build\.py\" check planning/slice-001$")
+
+    def test_a_failure_no_gate_explains_points_to_the_page(self):
+        self.begun()
+        self.built({"src/price.py": PRICE})
+        self.machine.in_clean["sh check.sh"] = (1, "AssertionError: 9 != 10")
+        self.assertIn(f"What to do when a check says no: {(build.SHARED / 'how-we-write-code.md').as_posix()}", self.says("check"))
+
+    def test_each_gate_of_the_shared_page_is_found_by_the_words_of_a_tool(self):
+        said = {"A function too complex": "max-depth exceeded", "Duplicated code": "jscpd found 2 clones", "A dependency pointing the wrong way": "not allowed to import",
+                "Unused code or dependency": "knip: unused export", "Types, lint": "error TS2322: Type", "A line no test runs, or a change no test notices": "coverage threshold not met"}
+        for gate, words in said.items():
+            self.assertIn(gate, [found for found, _to_do in build.gate_lines(words)], words)
+        self.assertEqual(build.gate_lines("everything passed"), [])
+
+    def test_it_names_each_setting_changed_since_the_first_commit_and_each_mark_that_silences_a_check(self):
+        self.begun()
+        self.built({"ruff.toml": "line-length = 100\n", "package.json": '{"scripts": {"check": "eslint . && tsc"}}\n', "pyproject.toml": "[project]\nname = \"x\"\n\n[tool.ruff]\nselect = [\"C901\"]\n",
+                    "src/price.py": PRICE}, "The foundation")
+        self.built({"ruff.toml": "line-length = 200\n", "package.json": '{"scripts": {"check": "eslint ."}}\n', "pyproject.toml": "[project]\nname = \"y\"\n\n[tool.ruff]\nselect = []\n",
+                    ".eslintignore": "src/\n", "src/price.py": PRICE + "x = compute()  # noqa: F821\n", "tests/test_price.py": "import unittest\n\n@unittest.skip('later')\nclass T(unittest.TestCase):\n    pass\n"})
+        said = self.says("check")
+        self.assertIn("Changed since the build's first commit, of a tool's settings, a limit or an ignore list: 4.", said)
+        for line in ("- .eslintignore: added", "- package.json: its scripts changed (check)", "- pyproject.toml: a tool's settings changed (`[tool...]`)", "- ruff.toml: changed"):
+            self.assertIn(line, said)
+        self.assertIn("Marks in the build's lines that silence a check or skip a test: 2.", said)
+        self.assertIn("- src/price.py:5: x = compute()  # noqa: F821", said)
+        self.assertIn("- tests/test_price.py:3: @unittest.skip('later')", said)
+        self.assertIn("A gate is never passed by changing the gate", said)
+
+    def test_a_first_commit_alone_changes_no_setting(self):
+        self.begun()
+        self.built({"ruff.toml": "line-length = 100\n"})
+        self.assertIn("ignore list: 0.", self.says("check"))
+
+
+class Holds(Building):
+    def test_a_criterion_is_held_by_the_test_that_names_it_and_a_part_by_the_files_written_beside_it(self):
+        records = self.begun()
+        self.built({"src/renewal.py": PRICE, "tests/test_renewal.py": A_TEST.replace("# renew-and-pay / 1", "# renew-and-pay/1 and A931"),
+                    "tests/test_other.py": "# renew-and-pay / 12 and A9310 are other things\n"})
+        (records / "parts.md").write_text("- C1 (Renewal): src/renewal.py, src/not-there.py\n- C2 (Refund): \n", encoding="utf-8")
+        self.says("note", "not-built", "C7", "it needs the provider's account")
+        self.says("note", "not-built", "renew-and-pay / 2: the second card", "no card is held yet")
+        said = self.says("holds")
+        self.assertIn("- renew-and-pay / 1: tests/test_renewal.py; built in C1 (src/renewal.py)", said)
+        self.assertIn("- A931: tests/test_renewal.py; built in", said)
+        self.assertIn("- renew-and-pay / 2: noted as not built; built in", said)
+        self.assertIn("- refund-a-renewal / 1: NO TEST NAMES IT; built in C2 (no file written beside it yet)", said)
+        self.assertIn("- C1 (Renewal): src/renewal.py\n", said)
+        self.assertIn("- C2 (Refund): NO CODE IS WRITTEN BESIDE IT", said)
+        self.assertIn("- C7 (Subscriber and office pages): noted as not built", said)
+        self.assertRegex(said, r"Held: 3\. Noted as not built: 2\. With neither: 20 \(refund-a-renewal / 1, ")
+        self.assertIn('build.py" note planning/slice-001 not-built NAME WHY', said)
+
+    def test_a_name_is_not_found_inside_a_longer_one(self):
+        for text, found in (("A7", True), ("A70", False), ("A7.1", False), ("(A7)", True), ("sA7", False)):
+            self.assertEqual(bool(build.naming("A7").search(text)), found, text)
+        for text, found in (("security / A1.1", True), ("security/A1.1", True), ("security / A1.11", False), ("security / A1.1 / 2", False)):
+            self.assertEqual(bool(build.naming("security / A1.1").search(text)), found, text)
+
+
+class Mutation(Building):
+    def laid(self):
+        records = self.begun()
+        self.built({"src/price.py": PRICE, "tests/test_price.py": A_TEST, "tests/test_again.py": A_TEST, "tests/test_page.py": "import subprocess\n" + A_TEST,
+                    "tests/helper.py": "x = 1\n"})
+        return records
+
+    def test_with_no_command_for_one_test_file_it_is_not_measured_and_says_where_to_write_it(self):
+        records = self.laid()
+        said = self.says("mutation")
+        self.assertIn("Not measured: no command runs one test file alone. Next: write it on one line in " + (records / "test-one").as_posix(), said)
+        self.assertRegex(said, r"Test lines for each line of the product's code: \d+\.\d\d \(\d+ to 4\)")
+        self.assertFalse((records / "mutation.json").exists())
+
+    def test_every_change_is_run_on_every_fast_test_file_and_what_none_noticed_is_listed(self):
+        records = self.laid()
+        (records / "test-one").write_text(ONE + "\n", encoding="utf-8")
+        text = lambda copy: (copy / "src" / "price.py").read_text(encoding="utf-8")       # noqa: E731
+        self.machine.notices = {"tests/test_price.py": lambda copy: any(words not in text(copy) for words in ("def price(seats):", "seats > 4", "seats * 9")),
+                                "tests/test_again.py": lambda copy: "seats > 4" not in text(copy)}
+        self.machine.environ["PAYMENT_KEY"] = "made-up"
+        said = self.says("mutation")
+        kept = json.loads((records / "mutation.json").read_text(encoding="utf-8"))
+        self.assertEqual(kept["fast"], ["tests/test_again.py", "tests/test_price.py"])
+        self.assertEqual(kept["not run against"], ["tests/test_page.py"], "a test file that starts something is no fast test, and a helper is no test")
+        self.assertIn("small changes to the lines the build added, against 2 fast test files run one at a time by `kd-one {file}`", said)
+        self.assertIn("Every file is run on every change.", said)
+        survived = [each for each in kept["survivors"]]
+        self.assertTrue(survived and all(each["path"] == "src/price.py" and each["line"] == 4 for each in survived), kept["survivors"])
+        self.assertIn(f"- {survived[0]['id']} src/price.py:4 (", said)
+        self.assertRegex(said, rf"Noticed by a test: {kept['changes'] - len(survived)} of {kept['changes']}\. No test noticed: {len(survived)}\.")
+        self.assertIn('note planning/slice-001 chose "ID: no person could observe it" "WHY"', said)
+        self.assertEqual(kept["repeats"], ["tests/test_again.py"])
+        self.assertIn("Test files that notice nothing another test file does not: 1 of 2.\n- tests/test_again.py: every change it noticed, another file noticed too", said)
+        self.assertIn("Measured by file, not by test", said)
+        self.assertEqual((self.copy / "src" / "price.py").read_text(encoding="utf-8"), PRICE, "nothing of the worktree is changed")
+        self.assertTrue(all("PAYMENT_KEY" not in environ for _test, environ in self.machine.ran_in), "each run has a bare environment")
+
+    def test_past_its_budget_each_change_is_run_until_one_file_notices_and_the_second_list_is_said_not_measured(self):
+        records = self.laid()
+        (records / "test-one").write_text(ONE + "\n", encoding="utf-8")
+        self.machine.notices = {"tests/test_price.py": lambda copy: (copy / "src" / "price.py").read_text(encoding="utf-8") != PRICE}
+        with mock.patch.object(build, "BUDGET", -1):
+            said = self.says("mutation")
+        self.assertIn("Each change is run until one file notices it", said)
+        self.assertIn("No test noticed: 0.", said)
+        self.assertIn("Test files that notice nothing another does not: not measured (each change was run only until one file noticed it).", said)
+        self.assertIsNone(json.loads((records / "mutation.json").read_text(encoding="utf-8"))["repeats"])
+        with mock.patch.object(build, "BUDGET", -1):
+            self.assertIn("Every file is run on every change.", self.says("mutation", "--every"))
+
+    def test_where_no_fast_test_passes_alone_it_is_not_measured(self):
+        records = self.laid()
+        (records / "test-one").write_text(ONE + "\n", encoding="utf-8")
+        self.machine.notices = {"tests/test_price.py": lambda copy: True, "tests/test_again.py": lambda copy: True}
+        self.assertIn("Not measured: no fast test file passes alone on a clean copy by `kd-one {file}` (2 failed or were slow, 1 start or reach something)", self.says("mutation"))
+
+
+class Screens(Building):
+    def setUp(self):
+        super().setUp()
+        self.shots = {}
+        patched = mock.patch.object(build.end, "capture", self.capture)
+        patched.start()
+        self.addCleanup(patched.stop)
+
+    def capture(self, page, into):
+        pathlib.Path(into).write_bytes(self.shots.get(pathlib.Path(page).name, png(6, 4, (255, 255, 255))))
+        return True, ""
+
+    def test_each_state_saved_is_set_beside_its_approved_page(self):
+        records = self.begun()
+        saved = records / "screens"
+        saved.mkdir()
+        (saved / "S1.png").write_bytes(png(6, 4, (255, 255, 255)))
+        (saved / "S2.png").write_bytes(png(6, 4, (0, 0, 0)))
+        (saved / "S3.png").write_bytes(png(12, 8, (255, 255, 255)))
+        (saved / "S4.html").write_text("<h1>Refused</h1>", encoding="utf-8")
+        self.says("note", "chose", "S5: taller lines", "the marks ran into each other")
+        said = self.says("screens")
+        kept = json.loads((records / "screens.json").read_text(encoding="utf-8"))["states"]
+        self.assertEqual(kept["S1"], "the same")
+        self.assertRegex(kept["S2"], r"^differs on 100\.0% of the picture, between rows 0 and 3: .*S2-approved\.png beside .*S2\.png$")
+        self.assertIn("sizes differ: the approved page is 6x4 and yours 12x8", kept["S3"])
+        self.assertEqual(kept["S4"], "the same", "a page saved as HTML is drawn by the same browser")
+        self.assertEqual(kept["S5"], "noted")
+        self.assertEqual(kept["S6"], "not saved")
+        self.assertIn("- S1 (renew.html): the same", said)
+        self.assertIn("an example's own words and figures differ rightly", said)
+        self.assertRegex(said, r"Next: save each of S6, .* as the product shows it, .*/screens/STATE\.png")
+
+    def test_a_picture_the_browser_did_not_draw_is_said_not_measured(self):
+        records = self.begun()
+        (records / "screens").mkdir()
+        (records / "screens" / "S1.png").write_bytes(png(6, 4, (255, 255, 255)))
+        with mock.patch.object(build.end, "capture", lambda page, into: (False, "no browser on this machine")):
+            self.assertIn("- S1 (renew.html): not measured: no browser on this machine", self.says("screens"))
+        self.assertFalse(json.loads((records / "screens.json").read_text(encoding="utf-8"))["measured"])
+
+
+class Ready(Screens):
+    def test_it_says_no_with_each_reason_and_keeps_it_with_the_commit(self):
+        records = self.begun()
+        head = self.built({"src/price.py": PRICE, "tests/test_price.py": A_TEST})
+        said = self.says("ready")
+        for part in ("== check", "== holds", "== mutation", "== screens", "== ready"):
+            self.assertIn(part, said)
+        last = said.strip().splitlines()[-1]
+        self.assertTrue(last.startswith(f"No, of {head[:7]}: "), last)
+        for why in ("criteria or parts have neither a test or code nor a note", "the mutation was not measured (no command runs one test file alone)", "states of a screen were not saved"):
+            self.assertIn(why, last)
+        self.assertRegex(last, r"Next: mend each, commit, and .*build\.py\" ready planning/slice-001$")
+        kept = json.loads((records / "ready.json").read_text(encoding="utf-8"))
+        self.assertEqual((kept["commit"], kept["yes"]), (head, False))
+
+    def all_held(self, records):
+        rows, _wrong = build.start.rows(self.read())
+        head = self.built({"src/price.py": PRICE, "tests/test_price.py": "# " + ", ".join(row["name"] for row in rows) + "\n" + A_TEST})
+        (records / "parts.md").write_text("".join(f"- {part}: src/price.py\n" for part in build.start.parts(self.read())), encoding="utf-8")
+        (records / "test-one").write_text(ONE + "\n", encoding="utf-8")
+        (records / "screens").mkdir(exist_ok=True)
+        for state in build.approved(self.read()):
+            (records / "screens" / f"{state}.png").write_bytes(png(6, 4, (255, 255, 255)))
+        return head
+
+    def test_a_change_no_test_noticed_holds_it_until_it_has_a_test_or_a_note(self):
+        records = self.begun()
+        head = self.all_held(records)
+        said = self.says("ready")
+        survivors = json.loads((records / "mutation.json").read_text(encoding="utf-8"))["survivors"]
+        self.assertTrue(survivors)
+        self.assertIn(f"No, of {head[:7]}: {len(survivors)} changes no test noticed have neither a test nor a note", said.strip().splitlines()[-1])
+        for each in survivors:
+            self.says("note", "chose", f"{each['id']}: no person could observe it", "the figure is only logged")
+        said = self.says("ready")
+        self.assertIn("Measured on this commit already", said, "a mutation is not run again on the commit it was measured on")
+        self.assertRegex(said.strip().splitlines()[-1], rf"^Yes, of {head[:7]}\. Next: .*build\.py\" read planning/slice-001, mend what the reader shows")
+        self.assertTrue(json.loads((records / "ready.json").read_text(encoding="utf-8"))["yes"])
+
+    def test_a_failing_check_and_a_file_in_no_commit_are_each_a_no(self):
+        records = self.begun()
+        self.all_held(records)
+        self.machine.notices = {"tests/test_price.py": lambda copy: (copy / "src" / "price.py").read_text(encoding="utf-8") != PRICE}
+        self.machine.in_clean["sh check.sh"] = (1, "1 test failed")
+        self.lay({"src/unsaved.py": "x = 1\n"}, self.copy)
+        last = self.says("ready").strip().splitlines()[-1]
+        self.assertIn("1 files are in no commit (the first: src/unsaved.py); the check fails on a clean copy", last)
+
+
+class TheReader(Building):
+    def session(self, findings):
+        def run(command, project, environ, folder=None, given=None, minutes=None):
+            self.sessions.append({"command": command, "project": pathlib.Path(project), "environ": environ, "given": given})
+            out = pathlib.Path(re.search(r"`([^`\n]+)/findings\.jsonl`", given).group(1))
+            (out / "findings.jsonl").write_text("".join(json.dumps(each) + "\n" for each in findings), encoding="utf-8")
+            return 0, 600.0
+        return run
+
+    def test_one_reader_on_the_most_capable_model_in_a_clean_copy_without_the_plan(self):
+        records = self.begun()
+        self.built({"src/price.py": PRICE, "README.md": "# The playhouse\n"})
+        self.sessions = []
+        found = [{"place": "src/price.py:2", "meets": "five seats cost less than four", "command": "python3 -c 'print(price(5))'", "ran": True, "grave": True},
+                 {"place": "src/price.py:4", "meets": "it might round wrongly", "command": "", "ran": False, "grave": False}]
+        with mock.patch.object(build.conduct, "session", self.session(found)):
+            said = self.says("read")
+        self.assertEqual(len(self.sessions), 1)
+        session = self.sessions[0]
+        self.assertEqual(session["environ"]["KD_MODEL"], build.sessions.OPUS)
+        self.assertTrue((session["project"] / "src" / "price.py").is_file())
+        self.assertFalse((session["project"] / "planning").exists(), "the reader is given no plan")
+        self.assertFalse((session["project"] / "building").exists())
+        self.assertNotIn("[[", session["given"])
+        self.assertIn("1 findings shown by running it, and 1 it did not run, which are not kept.", said)
+        self.assertIn("- GRAVE: src/price.py:2: five seats cost less than four\n    shown by: python3 -c 'print(price(5))'", said)
+        self.assertNotIn("round wrongly", said)
+        self.assertEqual(len((records / "read" / "findings.jsonl").read_text(encoding="utf-8").splitlines()), 1)
+        self.assertIn("what is inside the slice is mended in one batch", said)
+
+    def test_a_reader_who_shows_nothing_sends_the_builder_on_to_deliver(self):
+        self.begun()
+        self.built({"src/price.py": PRICE})
+        self.sessions = []
+        with mock.patch.object(build.conduct, "session", self.session([])):
+            self.assertRegex(self.says("read").strip().splitlines()[-1], r"^Next: .*build\.py\" deliver planning/slice-001$")
+
+
+class Deliver(Building):
+    def setUp(self):
+        super().setUp()
+        patched = mock.patch.object(build.requesting, "sleep", lambda seconds: None)
+        patched.start()
+        self.addCleanup(patched.stop)
+
+    def said_ready(self, records, head, yes=True):
+        (records / "ready.json").write_text(json.dumps({"commit": head, "yes": yes}), encoding="utf-8")
+
+    def test_it_is_refused_unless_ready_said_yes_of_the_head_commit(self):
+        records = self.begun()
+        first = self.built({"src/price.py": PRICE})
+        self.assertRegex(self.says("deliver", code=1), r"^REFUSED: `ready` has not said yes of \w{7}, the worktree's head\. Next: .*build\.py\" ready planning/slice-001\n$")
+        self.said_ready(records, first, yes=False)
+        self.assertIn("REFUSED", self.says("deliver", code=1))
+        self.said_ready(records, first)
+        self.built({"src/price.py": PRICE + "\n"})
+        self.assertIn("REFUSED", self.says("deliver", code=1), "a yes is of its own commit")
+        self.assertEqual(self.machine.pushed, [])
+
+    def test_without_its_text_it_is_refused_and_says_where_to_write_it(self):
+        records = self.begun()
+        self.said_ready(records, self.built({"src/price.py": PRICE}))
+        self.assertIn(f"REFUSED: the pull request has no text yet. Next: write it in {(records / 'pull-request.md').as_posix()}", self.says("deliver", code=1))
+
+    def test_the_branch_is_sent_the_saved_questions_filed_though_a_label_is_refused_and_the_checks_watched(self):
+        records = self.begun()
+        head = self.built({"src/price.py": PRICE})
+        self.said_ready(records, head)
+        (records / "pull-request.md").write_text("# Renew a season ticket\n\nA subscriber renews and pays.\n\n## How to see it running\n\n`sh start.sh`\n", encoding="utf-8")
+        self.says("note", "saved", "a renewal by post", "no criterion of this slice asks it")
+        self.says("note", "chose", "the region", "the plan names none")
+        self.machine.label_taken = False
+        said = self.says("deliver")
+        self.assertEqual(self.machine.pushed, [["-q", "origin", "refs/heads/build/slice-001:refs/heads/build/slice-001"]])
+        created = [words for words in self.machine.hosted if words[:2] == ["issue", "create"]]
+        self.assertEqual(len(created), 1, "the label refused, the issue is opened without one")
+        self.assertNotIn("--label", created[0])
+        self.assertEqual(created[0][created[0].index("--title") + 1], "a renewal by post")
+        opened = next(words for words in self.machine.hosted if words[:2] == ["pr", "create"])
+        self.assertEqual(opened[opened.index("--title") + 1], "Renew a season ticket")
+        body = (records / "body.md").read_text(encoding="utf-8")
+        self.assertTrue(body.startswith("A subscriber renews and pays."))
+        self.assertIn("## Filed for a later slice\n\n- https://example.org/issues/", body)
+        self.assertIn("## Notes from the build of slice-001", body)
+        self.assertIn("### Chosen where the plan was silent\n\n- the region: the plan names none", body)
+        self.assertIn("The pull request is opened: https://example.org/pull/7  (1 saved questions filed as issues)", said)
+        self.assertIn(f"Green on {head[:7]}: check passed. Merging is the owner's", said)
+        self.says("deliver")
+        self.assertEqual(len([words for words in self.machine.hosted if words[:2] == ["issue", "create"]]), 1, "no issue is opened twice")
+
+    def test_a_red_check_is_the_builders_to_mend_and_names_no_other_script(self):
+        records = self.begun()
+        self.said_ready(records, self.built({"src/price.py": PRICE}))
+        (records / "pull-request.md").write_text("Renew a season ticket\n\nA subscriber renews.\n", encoding="utf-8")
+        self.machine.checks = [{"name": "check", "bucket": "fail", "link": "https://example.org/runs/1/job/2"}]
+        with mock.patch.object(build.requesting, "steps_ran", lambda machine, gh, check: True), \
+                mock.patch.object(build.requesting, "failing_lines", lambda machine, gh, check: "1 test failed"):
+            said = self.says("deliver")
+        self.assertIn("Red on", said)
+        self.assertRegex(said.strip().splitlines()[-1], r"^Not green\. The failing lines are kept in .*red-1\.txt\. A red check is yours to mend, without asking: mend the code, commit, "
+                                                        r".*build\.py\" ready planning/slice-001, then .*build\.py\" deliver planning/slice-001$")
+        self.assertNotIn("conduct.py", said)
+
+
+if __name__ == "__main__":
+    unittest.main()

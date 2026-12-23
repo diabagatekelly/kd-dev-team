@@ -965,6 +965,17 @@ class Stage(unittest.TestCase):
                       f"  the build: {steer} preflight planning/slice-001 says what it needs and asks nothing; on the user's yes, {steer} yes planning/slice-001, "
                       f"then {steer} next planning/slice-001 takes it one thing at a time\n", out)
         self.assertNotIn("not built yet", out)
+        # 0.2.0: where the plugin has the builder's text and script too, a planned slice goes there, and the steering script's line is not said.
+        (plugin / "build" / "build.py").write_text("", encoding="utf-8")
+        self.assertIn(f"then {steer} next planning/slice-001", report(), "the builder's script without its text is not offered")
+        (plugin / "skills" / "build").mkdir(parents=True)
+        (plugin / "skills" / "build" / "SKILL.md").write_text("---\nname: build\n---\n", encoding="utf-8")
+        out = report()
+        build = f'python3 -I "{spelled}/../build/build.py"'
+        self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build\n"
+                      f"  the build: its text is the build skill; {build} begin planning/slice-001 checks this machine and says what the user's one yes covers, "
+                      f"changing nothing; on their yes, {build} begin planning/slice-001 --yes makes the worktree and says what to read\n", out)
+        self.assertNotIn("steer.py\" next", out)
 
     def test_a_plan_changed_after_its_merge_is_drawn_and_merged_again(self):
         folder = self.plan_drawn()

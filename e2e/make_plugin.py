@@ -38,11 +38,12 @@ SKILLS = {"start": "steps/00-startup/eval/start-skill.md",
           "stack": "steps/12-stack/eval/stack-skill.md",
           "readiness": "steps/13-readiness/eval/readiness-skill.md",
           "plan": "steps/14-plan/eval/plan-skill.md",
-          "conduct": "steps/24-conduct/eval/conduct-skill.md"}
+          "conduct": "steps/24-conduct/eval/conduct-skill.md",
+          "build": "steps/25-build/eval/build-skill.md"}
 # Texts on trial: loaded in the plugin built for the runs, never in the released one, until the owner says the stage holds. None now: the build's
 # text (stage 24) was adopted with the build's scripts and the texts its sessions read, which go with it.
 ON_TRIAL = {}
-RELEASE = {"name": "kd-dev-team", "version": "0.1.37",
+RELEASE = {"name": "kd-dev-team", "version": "0.2.0",
            "description": "Plans a product one slice at a time, from the problem to a plan its owner merges: "
                           "each stage's judgement is the session's, each drawing a script's.",
            "author": {"name": "Kelly Diabagate"}, "repository": "https://github.com/diabagatekelly/kd-dev-team",
@@ -156,6 +157,10 @@ def main(folder, trial=None, manifest=TRIAL):
         for name in carried():
             if name.startswith(("build/", "steps/")):
                 write(folder / name, (ROOT / name).read_text(encoding="utf-8"))
+    # The pages every session that writes or changes code is given: the builder's script names them by their full path (`build/build.py begin`).
+    if manifest != RELEASE or "build" in SKILLS:
+        for page in sorted((ROOT / "shared").glob("*.md")):
+            write(folder / "shared" / page.name, page.read_text(encoding="utf-8"))
     for name, source in {**SKILLS, **(trial or {})}.items():
         write(folder / "skills" / name / "SKILL.md", (ROOT / source).read_text(encoding="utf-8"))
     return folder

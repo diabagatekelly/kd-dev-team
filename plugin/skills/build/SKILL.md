@@ -94,8 +94,10 @@ machine: the check command passes on a clean copy with nothing set.
 Follow "How a question is handled". Record as you go, never at the end
 from memory: `build.py note SLICE KIND "WHAT" "WHY"`, where KIND is one
 of `chose`, `disagreed`, `looked-up`, `set-aside`, `saved`, `missed`,
-`in-the-way`. The last is for a script or a rule of these pages that got
-in your way: say what it cost you.
+`in-the-way`, `not-built`. `in-the-way` is for a script or a rule of
+these pages that got in your way: say what it cost you. `not-built`
+names, as the plan names it, a criterion, a part or a screen you did
+not build, and says why.
 
 ## Done means checked
 

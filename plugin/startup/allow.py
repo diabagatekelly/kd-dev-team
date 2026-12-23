@@ -40,7 +40,10 @@ The build's scripts (`build/`) are asked before each run, but two: `build/steer.
 and change nothing, go without a question. `next` with `--do` or `--again` does the build's next thing (its worktree made, a
 session started, a pull request opened): it goes without a question only once the user's one yes for that slice is
 kept (`steer.py yes SLICE`, itself always asked, writes it in the plugin's data folder: `yes_kept` reads it), and is
-asked before every run until then. Every other script of the build is asked, as `steer.py` runs them itself.
+asked before every run until then. The builder's own script (`build/build.py`, 0.2.0) is held the same way: `begin` looks and
+says what the user's yes covers, and goes without a question; `begin --yes`, which keeps that yes, is always asked; every other
+command of it goes without a question once the yes for that slice is kept. Every other script of the build is asked, as
+`steer.py` runs them itself.
 
 A second thing is refused, of the file tool itself: writing again whole an answers, open-facts or design
 document, or a slice's `kept.md`, that is there with something in it. Each of those texts says to change
@@ -63,7 +66,8 @@ ASKED = {("research/page.py", "fetch"), ("openfacts/openfacts.py", "run"), ("ope
 # What a session's shell may be told before a script of this plugin: where the plugin keeps its data, and which browser opens a page.
 TOLD = re.compile(r"^(CLAUDE_PLUGIN_DATA|KD_BROWSER|KD_SHOW_PORT)=[^$`;&|<>()\n]*$")
 # The build: its scripts are asked, but the one that steers it looking and changing nothing, and doing its next thing once the user's yes is kept.
-BUILD, STEER = "build/", "build/steer.py"
+BUILD, STEER, BUILDER = "build/", "build/steer.py", "build/build.py"
+BUILDS = ("note", "check", "holds", "mutation", "screens", "ready", "read", "deliver")      # the builder's commands that need the user's yes kept
 LOOKS, DOES = ("preflight", "next", "prove"), ("--do", "--again")          # `prove`: the stack's proof, the build's own way (0.1.34)
 YES = "yes.json"
 SEPARATORS = {";", "&&", "||", "|"}
@@ -505,6 +509,20 @@ def steered(words, where, told, environ):
     return yes_kept(data_folder(environ, told), folder) is not None
 
 
+def built(words, where, told, environ):
+    """Whether these words of the builder's script go without a question: `begin` looks, and makes the worktree only under a yes kept already
+    (`--yes`, which keeps one, is asked); its other commands go once the user's one yes for that slice is kept."""
+    if len(words) < 2 or words[0] not in ("begin", *BUILDS):
+        return False
+    if words[0] == "begin" and "--yes" not in words:
+        return True
+    if words[0] == "begin":
+        return False
+    folder = pathlib.Path(os.path.expanduser(words[1]))
+    folder = folder if folder.is_absolute() else pathlib.Path(where or os.getcwd()) / folder
+    return yes_kept(data_folder(environ, told), folder) is not None
+
+
 def own_script(words, root, where="", environ=None):
     """Whether these words run one script of this plugin, named by its full path, and not one a question is kept for."""
     told = None
@@ -530,7 +548,7 @@ def own_script(words, root, where="", environ=None):
     if not script.is_file() or script.suffix != (".sh" if words[0] == "sh" else ".py"):
         return False
     if inside.startswith(BUILD):
-        return inside == STEER and steered(rest[1:], where, told, environ)
+        return (inside == STEER and steered(rest[1:], where, told, environ)) or (inside == BUILDER and built(rest[1:], where, told, environ))
     first = rest[1] if len(rest) > 1 else None
     return (inside, None) not in ASKED and (inside, first) not in ASKED
 

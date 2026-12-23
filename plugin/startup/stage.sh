@@ -44,6 +44,9 @@ OPENPLAN="sh \"$(cd "$(dirname "$0")" && pwd)/../plan/open.sh\""
 # And the one that steers the build of a slice whose plan is merged, where this plugin has the build's text beside it (`skills/conduct`).
 BUILD="$(cd "$(dirname "$0")" && pwd)/../build/steer.py"
 [ -f "$(dirname "$0")/../skills/conduct/SKILL.md" ] && [ -f "$BUILD" ] || BUILD=""
+# And the one a slice's builder runs, where this plugin has the builder's text beside it (`skills/build`): a planned slice goes there (0.2.0).
+BUILDER="$(cd "$(dirname "$0")" && pwd)/../build/build.py"
+[ -f "$(dirname "$0")/../skills/build/SKILL.md" ] && [ -f "$BUILDER" ] || BUILDER=""
 # A hook is told where the plugin keeps its data and a session's own shell is not: a folder remembered by one is
 # found by the other (met in the owner's own session, 2026-12-03: the plugin was installed in a running session, the
 # folder was remembered under the home folder, and every hook looked in the data folder and did nothing). The data
@@ -951,7 +954,10 @@ STAGES
   kept_worktree
   say "- every planning document of slice ${chosen:-${slice#slice-}} exists"
   say "- next stage by the documents: none, slice ${chosen:-${slice#slice-}} is planned and ready to build"
-  if [ -n "$BUILD" ]; then
+  if [ -n "$BUILDER" ]; then
+    b="python3 -I \"$BUILDER\""; s="$folder/$slice"
+    say "  the build: its text is the build skill; $b begin $s checks this machine and says what the user's one yes covers, changing nothing; on their yes, $b begin $s --yes makes the worktree and says what to read"
+  elif [ -n "$BUILD" ]; then
     b="python3 -I \"$BUILD\""; s="$folder/$slice"
     say "  the build: $b preflight $s says what it needs and asks nothing; on the user's yes, $b yes $s, then $b next $s takes it one thing at a time"
   else

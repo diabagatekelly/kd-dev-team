@@ -6570,3 +6570,79 @@ asking is listed apart, so it can be overturned.
       should. The texts changed (the conduct text, the builder's and
       fixer's sentence, the stack's and readiness's) are stale for their
       evaluations; no evaluation was added.
+
+149. **One builder builds a slice, and one script records and checks
+    (2026-12-23, in 0.2.0).** The owner's decision, after three real
+    plans were each built more than one way and the builds measured
+    side by side. The stepped build gave stronger tests and a worse
+    product: design parts left unbuilt, screens unlike the approved
+    pages, a check red on the code host that passed locally, and five
+    to eight times the hours. One session holding the whole plan built
+    a product that worked and matched its screens, with weaker tests;
+    given the test rules in its text it closed half of that gap.
+    - **Who builds.** The owner's own session, with the `build` skill
+      (`steps/25-build/eval/build-skill.md`), in the build's worktree.
+      No headless builder: only that session can put a question to the
+      owner. It names the slice's core rules, builds a foundation in
+      one commit, then the core on real data, then the rest, and may
+      hand tracks to helpers after the foundation.
+    - **Rules written once.** `shared/how-we-write-code.md`,
+      `shared/how-we-write-tests.md` and
+      `shared/how-a-question-is-handled.md` are given to every session
+      that writes or changes code; no skill repeats them. A question
+      that is the owner's is never answered by a builder: where it
+      matters for the core it is set aside and the rest built; where it
+      does not it is saved for a later slice and filed.
+    - **The script.** `build/build.py`: `begin`, `note`, `check`,
+      `holds`, `mutation`, `screens`, `ready`, `read`, `deliver`
+      (`steps/25-build/README.md`). It refuses twice only: `begin` on a
+      no of the machine, the plan or the owner's yes, and `deliver`
+      without a `ready` that said yes of the head commit. Everything
+      else it reports, each no ending with what to do next. A quality
+      gate is still a gate: it is in the stack's one check command,
+      which `ready` runs on a clean copy with a bare environment, and
+      a red check is no delivery. A failing check prints its gate's
+      line from the shared page, read from the page and never copied.
+    - **What it reuses.** The machine's checks and the owner's one yes
+      (`steer.looked`, `startup/allow.py`), the worktree and the plan's
+      readers (`start.py`), the clean copy (`end.clean_copy`), the
+      small changes to a line (`builder.changes`), the picture reader
+      (`end.capture`, `end.pixels`), the cold copy, the cold reader's
+      text and the findings' form (`read.py`), the session seam
+      (`conduct.session`), and the watching of the code host's checks
+      (`request.watch`). It reads no register.
+    - **Mutation, both ways.** Each small change to a line the build
+      added is run against the test files that start nothing, each run
+      alone by a command the builder writes down (or the one the
+      stack's proof left). Where every file can be run on every change
+      inside a quarter of an hour it is, and the files that notice
+      nothing another does not are listed, to be folded or deleted;
+      past that, each change is run until one file notices it and the
+      second list is said to be not measured. It is by file and not by
+      test. A change no test noticed holds `ready` until it has a test
+      or a note saying why no person could observe it.
+    - **Screens.** The builder saves each state as the product shows it
+      and the script sets it beside the approved page, drawn by the
+      same browser: the same, or the share of the picture that differs
+      and the two files to look at. A script cannot tell an example's
+      own words from a real difference, so a difference is the
+      builder's to look at and never a refusal; a state not saved
+      holds `ready`.
+    - **Fixes and issues.** What the one reader shows by running it is
+      mended in one batch where it is inside the slice, each fix held
+      to what the finding names; a follow-up issue is opened only for a
+      question saved for a later slice. A label the code host refuses
+      no longer stops an issue: it is opened without one.
+    - **Routing.** The startup report sends a slice planned and ready
+      to build to `build.py` where the plugin has the build's text, and
+      the conduct text keeps the stack's proof and a build that
+      `steer.py` steers.
+    - **Still there.** The stepped build (`steer.py`, `conduct.py`,
+      `builder.py`, the register, the planner) is not removed: it goes
+      once this way has held on a real build.
+    - **Not proven without a real build:** that a builder follows the
+      text, that the mutation's command and its quarter of an hour fit
+      a real stack, that saved screens come out at the approved page's
+      size, and that the reader's session runs as started. No
+      evaluation was added; the conduct text's description changed and
+      is stale for its evaluation.

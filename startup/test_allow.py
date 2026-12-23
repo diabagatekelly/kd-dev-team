@@ -441,7 +441,7 @@ class TheBuild(unittest.TestCase):
     def setUp(self):
         self.root = pathlib.Path(tempfile.mkdtemp(prefix="allow-test-")).resolve()
         self.addCleanup(shutil.rmtree, self.root, True)
-        for name in ("build/steer.py", "build/start.py", "build/conduct.py", "build/request.py"):
+        for name in ("build/steer.py", "build/start.py", "build/conduct.py", "build/request.py", "build/build.py"):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             (self.root / name).write_text("", encoding="utf-8")
         self.project = pathlib.Path(tempfile.mkdtemp(prefix="allow-project-")).resolve()
@@ -500,6 +500,29 @@ class TheBuild(unittest.TestCase):
         (self.project / ".kd-dev-team").mkdir()
         (self.project / ".kd-dev-team" / "data-folder").write_text(other.as_posix() + "\n", encoding="utf-8")
         self.assertEqual(self.decided(f"{steer} next planning/slice-001 --do", {"HOME": self.project.as_posix()}), "allow")
+
+    def test_the_builders_script_begins_by_looking_unasked_and_keeps_the_yes_only_when_asked(self):
+        # 0.2.0: one builder builds the slice, and runs one script of its own.
+        build = f"python3 -I {self.p('build/build.py')}"
+        for command in (f"{build} begin planning/slice-001", f"{build} begin planning/slice-001 --as second", f"{build} begin planning/slice-001 | tail -60"):
+            self.assertEqual(self.decided(command), "allow", command)
+        for command in (f"{build} begin planning/slice-001 --yes", f"{build} begin planning/slice-001 --as second --yes"):
+            self.assertIsNone(self.decided(command), command)
+        self.say_yes()
+        self.assertIsNone(self.decided(f"{build} begin planning/slice-001 --yes"), "the yes is the user's word each time it is kept")
+
+    def test_the_builders_other_commands_go_unasked_only_once_the_yes_for_that_slice_is_kept(self):
+        build = f"python3 -I {self.p('build/build.py')}"
+        commands = [f'{build} note planning/slice-001 chose "a name" "the plan gives none"', *(f"{build} {verb} planning/slice-001" for verb in
+                    ("check", "holds", "mutation", "screens", "ready", "read", "deliver")), f"{build} mutation planning/slice-001 --every"]
+        for command in commands:
+            self.assertIsNone(self.decided(command), command)
+        self.say_yes()
+        for command in commands:
+            self.assertEqual(self.decided(command), "allow", command)
+        self.assertIsNone(self.decided(f"{build} check planning/slice-002"), "a yes is for its own slice")
+        self.assertIsNone(self.decided(f"{build} remove planning/slice-001"), "no such command")
+        self.assertIsNone(self.decided(f"{build}"))
 
     def test_the_yes_itself_the_owners_word_and_every_other_script_of_the_build_are_asked(self):
         self.say_yes()
