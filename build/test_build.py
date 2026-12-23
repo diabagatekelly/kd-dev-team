@@ -321,7 +321,7 @@ class Holds(Building):
         self.says("note", "not-built", "renew-and-pay / 2: the second card", "no card is held yet")
         said = self.says("holds")
         self.assertIn("- renew-and-pay / 1: tests/test_renewal.py; built in C1 (src/renewal.py)", said)
-        self.assertIn("- A931: tests/test_renewal.py; built in", said)
+        self.assertIn("- renew-and-pay / A931.1: tests/test_renewal.py; built in", said, "an answer's one criterion goes by the answer's name too")
         self.assertIn("- renew-and-pay / 2: noted as not built; built in", said)
         self.assertIn("- refund-a-renewal / 1: NO TEST NAMES IT; built in C2 (no file written beside it yet)", said)
         self.assertIn("- C1 (Renewal): src/renewal.py\n", said)
@@ -329,6 +329,26 @@ class Holds(Building):
         self.assertIn("- C7 (Subscriber and office pages): noted as not built", said)
         self.assertRegex(said, r"Held: 3\. Noted as not built: 2\. With neither: 20 \(refund-a-renewal / 1, ")
         self.assertIn('build.py" note planning/slice-001 not-built NAME WHY', said)
+
+    def test_an_answer_that_carries_several_criteria_has_each_listed_apart_and_none_held_by_the_answers_name(self):
+        # The plan's rows are one an answer: on two real plans the criteria came out short by one and by ten (2026-12-23).
+        self.begun()
+        rows = [{"name": "sign-in / 1", "from": "the slice", "homes": ["C1"]}, {"name": "A2", "from": "answer A2: A return", "homes": ["C1"]},
+                {"name": "A5", "from": "answer A5: A refusal", "homes": ["C2"]}, {"name": "A9", "from": "answer A9: Built as written", "homes": ["C2"]}]
+        drawn = ["- **sign-in / A2.1**: Given one browser, when it returns, then it is signed in.", "- **sign-in / A2.2**: Given another browser, when it returns, then it is not.",
+                 "- **security / A5.3**: Given a wrong name, when it is tried, then the refusal does not say so."]
+        self.built({"tests/test_in.py": "# A2 and A2.2\n# A5\n" + A_TEST})
+        with mock.patch.object(build.start, "rows", lambda read: (rows, [])), mock.patch.object(build.start.plan_, "criteria", lambda read: ([], drawn)):
+            found = build.criteria(self.read())
+            said = self.says("holds")
+        self.assertEqual([each["name"] for each in found], ["sign-in / 1", "sign-in / A2.1", "sign-in / A2.2", "security / A5.3", "A9"])
+        self.assertEqual(found[1]["names"], ["sign-in / A2.1", "A2.1"])
+        self.assertEqual(found[3]["names"], ["security / A5.3", "A5.3", "A5"])
+        self.assertIn("The criteria of the plan: 5.", said)
+        self.assertIn("- sign-in / A2.1: NO TEST NAMES IT", said, "the answer's name alone holds neither of its two criteria")
+        self.assertIn("- sign-in / A2.2: tests/test_in.py", said)
+        self.assertIn("- security / A5.3: tests/test_in.py", said)
+        self.assertIn("- A9: NO TEST NAMES IT", said)
 
     def test_a_name_is_not_found_inside_a_longer_one(self):
         for text, found in (("A7", True), ("A70", False), ("A7.1", False), ("(A7)", True), ("sA7", False)):
@@ -453,7 +473,7 @@ class Ready(Screens):
         self.assertEqual((kept["commit"], kept["yes"]), (head, False))
 
     def all_held(self, records):
-        rows, _wrong = build.start.rows(self.read())
+        rows = build.criteria(self.read())
         head = self.built({"src/price.py": PRICE, "tests/test_price.py": "# " + ", ".join(row["name"] for row in rows) + "\n" + A_TEST})
         (records / "parts.md").write_text("".join(f"- {part}: src/price.py\n" for part in build.start.parts(self.read())), encoding="utf-8")
         (records / "test-one").write_text(ONE + "\n", encoding="utf-8")

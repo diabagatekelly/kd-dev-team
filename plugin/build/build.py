@@ -512,6 +512,29 @@ def naming(name):
     return re.compile(r"(?<![\w.])" + r"\s*/\s*".join(re.escape(part.strip()) for part in name.split("/")) + r"(?![\w]|\.\d|\s*/\s*\w)")
 
 
+def criteria(read):
+    """Every criterion of the plan, one each: [{"name", "names": every name a test may give it, "homes"}]. The plan's rows are one an answer, and
+    an answer may carry several criteria, drawn each under a name of its own (`GROUP / A7.8`): each of those is listed apart, so that a test
+    naming the answer alone holds none of them. An answer's single criterion goes by its drawn name, its short form (`A7.8`) or the answer's own
+    (`A7`); an answer the design gives a home, with no criterion of its own, goes by the answer's."""
+    rows, _wrong = start.rows(read)
+    drawn = {}
+    for line in start.plan_.criteria(read)[1]:
+        hit = re.search(r"\*\*(.+?)\*\*", line)
+        answer = re.search(r"(?:^|/\s*)(\w+)\.\d+$", hit.group(1).strip()) if hit else None
+        if answer:
+            drawn.setdefault(answer.group(1), []).append(hit.group(1).strip())
+    found = []
+    for row in rows:
+        own_ = drawn.get(row["name"], []) if row["from"] != "the slice" else []
+        if len(own_) > 1:
+            found += [{"name": name, "names": [name, name.split("/")[-1].strip()], "homes": row["homes"]} for name in own_]
+        else:
+            found.append({"name": own_[0] if own_ else row["name"], "homes": row["homes"],
+                          "names": list(dict.fromkeys([*own_, *(each.split("/")[-1].strip() for each in own_), row["name"]]))})
+    return found
+
+
 def parts_table(records, build):
     """{a part of the design: the files written beside it that the worktree holds}, from the builder's own table."""
     found = {}
@@ -525,17 +548,16 @@ def parts_table(records, build):
 
 def held(read, build, records, out):
     """What holds each criterion and each part, said on `out`: {"missing": [each thing with neither a test or code nor a note]}."""
-    rows, _wrong = start.rows(read)
-    notes = notes_of(records)
+    rows, notes = criteria(read), notes_of(records)
     tests = [path for path in builder.files(build) if start.TESTS.search(path) and path.rsplit(".", 1)[-1].lower() in CODE
              and not path.startswith(start.BUILDING + "/")]
     texts = {path: start.text_of({"project": build.project}, path) or "" for path in tests}
     table, missing, apart = parts_table(records, build), [], []
     print(f"The criteria of the plan: {len(rows)}. Each with the test files that name it, and the parts that are its home.", file=out)
     for row in rows:
-        by = [path for path, text in texts.items() if naming(row["name"]).search(text)]
+        by = [path for path, text in texts.items() if any(naming(name).search(text) for name in row["names"])]
         homes = ", ".join(f"{home} ({', '.join(table.get(home) or []) or 'no file written beside it yet'})" for home in row["homes"]) or "no home in the design"
-        if said_in_notes(notes, row["name"], ("not-built",)):
+        if any(said_in_notes(notes, name, ("not-built",)) for name in row["names"]):
             apart.append(row["name"])
         elif not by:
             missing.append(row["name"])
@@ -552,7 +574,7 @@ def held(read, build, records, out):
     print(f"\nHeld: {len(rows) + len(parts) - len(missing) - len(apart)}. Noted as not built: {len(apart)}. With neither: {len(missing)}"
           + (f" ({', '.join(missing)})." if missing else "."), file=out)
     if missing:
-        print(f"Next: a criterion is named by its test as the plan names it (in the test's name or a comment beside it); a part's files are written beside it in "
+        print(f"Next: a criterion is named by its test as it is named above (in the test's name or a comment beside it; `A7.8` is enough for `GROUP / A7.8`); a part's files are written beside it in "
               f"{(records / PARTS).as_posix()}; and what is not built is said: {own('note', read, 'not-built', 'NAME', 'WHY')}", file=out)
     return {"missing": missing, "not built": apart}
 
