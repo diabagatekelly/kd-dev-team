@@ -331,6 +331,7 @@ END {
     else all_checked = 0
   }
   for (i = 1; i <= issues_n; i++) if (!(issues[i] in placed)) waiting = add(waiting, "#" issues[i] " \"" title[issues[i]] "\"", ", ")
+  other = due
   if (waiting != "") due_line("open issues not placed yet (each is placed, by its number, in " folder "/" set "): " waiting)
   if (later != "") due_line("answers placed for later, each written in " folder "/" set " on the line of the slice that takes it, or as a new row, with its name: " later)
   if (due != "") {
@@ -341,6 +342,8 @@ END {
     printf "- a coming-back to the slices is due:\n%s", due
   }
   print "@table 1"; print "@chosen " chosen; print "@open " open_n + 0; print "@due " (due != "")
+  # Whether the open issues not placed yet are all that is due: those wait for a slice that is planned and merged to be built (0.2.0).
+  print "@issuesonly " (waiting != "" && other == "" && later == "")
   print "@built " any_built + 0; print "@done " (all_marked && were_checked && items_n > 0); print "@unchecked " unchecked(); print "@questions " questions + 0
 }
 function unchecked(    i, n) { for (i = 1; i <= items_n; i++) if (!checked[items[i]]) n++; return n + 0 }
@@ -799,10 +802,12 @@ STAGES
   say "  (the place, never the value) is rewritten or shown to the user: $source scan FILE $folder"
   say "  a plan drawn again after it was committed is scanned in the lines it changed alone: $source scan FILE $folder --since HEAD"
   say "- found: ${found:-no planning document}"
+  # Open issues not placed yet never stand before a slice that is planned and merged: it is built first, and they are placed after (0.2.0).
+  after=""; { [ "$(told issuesonly)" = 1 ] && [ -z "$next" ] && [ -z "$missing" ] && [ -n "$chosen" ]; } && after=yes
   [ -z "$list" ] || count "$dir/$list" "$list"
   if [ -n "$ledger" ]; then
     own=""; [ -z "$slice" ] || own=$(numbered "$dir/$slice" "slice.md")
-    printf '%s\n' "$ledger" | grep -v '^@' | sed "s|@DOCUMENT@|$slice/$own|"
+    printf '%s\n' "$ledger" | grep -v '^@' | sed "s|@DOCUMENT@|$slice/$own|" | { [ -z "$after" ] && cat || sed 's|^- a coming-back to the slices is due:$|- a coming-back to the slices is due after the build, not before it:|'; }
     [ -z "$unread" ] || say "- whether a coming-back to the slices is due is not known: the tracker could not be read"
     if [ "$(told table)" = 1 ]; then
       if [ "$(told built)" = 1 ]; then
@@ -818,7 +823,7 @@ STAGES
     # Past the set, what comes next is the set's to say before the documents'.
     if [ "$(told table)" = 0 ]; then
       say "- next stage by the documents: slice (the set is to be written as that table, in $folder/$set)"; return 0
-    elif [ "$(told due)" = 1 ]; then
+    elif [ "$(told due)" = 1 ] && [ -z "$after" ]; then
       say "- next stage by the documents: slice, the coming-back (before anything else is planned)"; return 0
     elif [ "$(told done)" = 1 ] && [ "$(told questions)" != 0 ]; then
       say "- next stage by the documents: requirements (every slice cut so far is built, and $(told questions) questions of $folder/$list are not yet confirmed: their answers may add to the list, and the activity is not done before them)"; return 0
@@ -954,6 +959,7 @@ STAGES
   kept_worktree
   say "- every planning document of slice ${chosen:-${slice#slice-}} exists"
   say "- next stage by the documents: none, slice ${chosen:-${slice#slice-}} is planned and ready to build"
+  [ -z "$after" ] || say "  the open issues not placed yet do not stand before it: they are placed in the set after the build, at the coming-back"
   if [ -n "$BUILDER" ]; then
     b="python3 -I \"$BUILDER\""; s="$folder/$slice"
     say "  the build: its text is the build skill; $b begin $s checks this machine and says what the user's one yes covers, changing nothing; on their yes, $b begin $s --yes makes the worktree and says what to read"

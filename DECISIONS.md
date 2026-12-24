@@ -6646,3 +6646,73 @@ asking is listed apart, so it can be overturned.
       size, and that the reader's session runs as started. No
       evaluation was added; the conduct text's description changed and
       is stale for its evaluation.
+
+150. **The stack's own tools in place of home-made measures, and what
+    the first real build showed (2026-12-24, in 0.2.0).** The builder
+    built a real slice once. The product was written in about twenty
+    minutes; the checking round took two hours, most of them this
+    script's own doing. Mended in one batch, the version unchanged.
+    - **Mutation is the stack's tool's.** The home-made changes to a
+      line are gone from `build.py`. They broke every line the build
+      added (a linter's settings, a stylesheet, a page's markup), took
+      a test that called `exec()` on a pattern for one that starts a
+      program, and gave figures no audit shares. `mutation` now runs
+      the project's own mutation command on a clean copy of the head
+      commit and reads its report, JSON in the form the mutation
+      testing tools share (StrykerJS, Stryker.NET, Stryker4s,
+      Infection). The builder sets the tool up in the foundation, on
+      the files that hold rules, and writes its command and its
+      report's path in the records' `mutation` file. Said: the breaks
+      made, noticed, run and not noticed, on a line no test runs, the
+      score; those not noticed by file with line and kind; the files of
+      code the build added or changed that the run broke nothing in.
+      With no command it is not measured, and nothing stands in.
+    - **Repeats are by test, from the same report.** A test that ran a
+      broken line and noticed no break that another test did not
+      notice too is listed, where the report names every test that
+      noticed each break. A run
+      that stopped at the first says so, with the tool's setting that
+      runs them all.
+    - **No note for each break.** A real build was asked for a note for
+      each of 778 breaks, wrote them by a script of its own, and the
+      notes then made its pull request longer than the code host
+      takes. A break no test noticed no longer holds `ready`: each is
+      weighed in the one round of mending, a file at a time. `ready`
+      is held for mutation only where the project has a command and it
+      gave no report of the head commit.
+    - **Screens at the plan's width.** The machine's browser kept a
+      window wider than the 360 the pages are planned at, so every
+      picture differed and all were compared by eye. The approved
+      pages are now drawn by the project's own Playwright where it has
+      one (`screenshot --viewport-size 360,800 --full-page`), the whole
+      page; where it has none the machine's browser is used, and a
+      picture that did not come out 360 across is said to be not
+      measured, with no difference reported. Pages of different
+      lengths are compared over the rows both have.
+    - **A pull request's notes fit.** The notes after the builder's
+      text are whole notes in a fixed order (set aside, not built,
+      missed, disagreed, saved, in the way, chosen, looked up) up to
+      60,000 characters in all, then a line saying how many are left
+      out and where every one is kept. `deliver` never fails for
+      length.
+    - **Nothing of the script needs reading.** The builder read some
+      800 lines of `build.py` to learn what its commands change. The
+      script with no command, and `begin`, now say of each command
+      what it does, what it changes, how long it may take and what
+      makes it say no.
+    - **Unplaced issues wait behind a planned slice.** An earlier
+      build's follow-up issues sent a merged plan back to the slices,
+      and the report never offered the build. Open issues not placed
+      yet no longer stand before a slice that is planned and merged:
+      the report offers the build and says they are placed after it.
+      Every other reason for a coming-back stands as it did.
+    - **The text.** Three sentences of the build skill: the mutation
+      tool and the linter's own switch against silencing marks belong
+      to the foundation; each screen is looked at once more with the
+      text at twice its size; a break left alone is said in a sentence
+      for its file.
+    - **Not proven without a real build:** that a mutation tool runs
+      on a clean copy with a bare environment and writes its report
+      where the builder says, how long it takes on a real slice's
+      rules, and that the project's Playwright draws a saved page from
+      a `file:` address with the browsers the project installed.

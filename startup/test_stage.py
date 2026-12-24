@@ -988,6 +988,24 @@ class Stage(unittest.TestCase):
         self.plan_drawn(more="; no pull request")
         self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build", self.report())
 
+    def test_open_issues_not_placed_yet_do_not_stand_before_a_slice_planned_and_merged(self):
+        # A real project, 2026-12-24: an earlier build's follow-up issues sent a merged plan back to the slices, and the build was never offered.
+        self.machine.repository(REMOTE)
+        folder = self.plan_drawn(more="; no pull request")
+        self.machine.have("gh")
+        self.machine.set("gh/lines", "ok\t0\t0\nissue\t15\t-\tLoans show twice")
+        out = self.report()
+        self.assertIn('- a coming-back to the slices is due after the build, not before it:\n  - open issues not placed yet', out)
+        self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build\n"
+                      "  the open issues not placed yet do not stand before it: they are placed in the set after the build, at the coming-back\n", out)
+        self.assertNotIn("slice, the coming-back", out)
+        # Before the plan is whole, they stand where they stood.
+        (folder / "014_plan.md").unlink()
+        (folder / "014_owner-list.md").unlink()
+        out = self.report()
+        self.assertIn("- a coming-back to the slices is due:\n  - open issues not placed yet", out)
+        self.assertIn("- next stage by the documents: slice, the coming-back (before anything else is planned)", out)
+
     def test_readiness_to_draw_again_comes_before_the_plan(self):
         folder = self.plan_drawn()
         self.committed()

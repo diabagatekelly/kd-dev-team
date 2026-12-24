@@ -2,7 +2,7 @@
 
 ## What it is
 
-Since 0.2.0 (decision 149) a slice whose plan is merged is built by one
+Since 0.2.0 (decisions 149 and 150) a slice whose plan is merged is built by one
 builder: the owner's own session, holding the whole plan, at work in a
 git worktree beside the project. Its text is the `build` skill
 (`eval/build-skill.md`). Three pages hold the rules that apply wherever
@@ -24,15 +24,27 @@ One script records and checks, and never builds or decides,
   tool's settings and every mark that silences a check.
 - `holds SLICE` lists every criterion and part of the design with the
   test that names it and the code that builds it.
-- `mutation SLICE` changes the build's lines one at a time against the
-  fast tests: what no test noticed, and the test files that notice
-  nothing another does not.
+- `mutation SLICE` runs the project's own mutation command (the
+  stack's established tool, set up by the builder in the foundation,
+  its line and its report's path written in the records' `mutation`
+  file) on a clean copy, and reads the tool's report: the breaks no
+  test noticed by file, the tests that notice nothing another does
+  not, the files the run did not break. With no command it is not
+  measured; this script breaks no line itself.
 - `screens SLICE` sets each saved state of a screen beside its approved
-  page.
+  page, drawn 360 across by the project's own Playwright where it has
+  one. Where the width is not met it says so and reports no difference.
 - `ready SLICE` runs the four for the head commit and says yes or no.
+  A break no test noticed does not hold it; a mutation command that
+  gave no report of the commit does.
 - `read SLICE` starts the one reader, in a clean copy without the plan.
 - `deliver SLICE` sends the branch, files the saved questions, opens
-  the pull request with the builder's text and watches its checks.
+  the pull request with the builder's text and its notes (cut to what
+  the code host takes, the weightiest kinds first) and watches its
+  checks.
+
+The script with no command, and `begin`, say of each command what it
+does, what it changes, how long it may take and what makes it say no.
 
 Two commands refuse: `begin`, and `deliver` without a ready that said
 yes of the head commit. Every other reports and says what to do next.

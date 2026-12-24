@@ -2,37 +2,57 @@
 """What the builder of a slice runs: one script that records and checks, and never builds or decides.
 
 The builder is the owner's own session, holding the whole plan, at work in a git worktree beside the project (the build's text: the `build` skill).
-This script makes that worktree, keeps the builder's notes, and says what stands: the check on a clean copy, what holds each criterion and part,
-what no test noticed, each screen beside its approved page. It starts one session only, the reader. SLICE is the slice's folder in the planning
-folder, taken from the project's folder.
+SLICE is the slice's folder in the planning folder, taken from the project's folder. Each command, in the order it is used: what it does, what
+it changes, how long it may take, and what makes it say no. Nothing here needs this file read.
 
     python3 -I build.py begin SLICE [--yes] [--as NAME]
-                                       checks this machine and the plan, changing nothing, and says what the owner's one yes covers. With the yes
-                                       kept (`--yes`, on the owner's word, once), makes the build's worktree and branch and prints the folder to work
-                                       in, the plan's documents in the order to read them, the shared pages, the facts to check and the stack's
-                                       commands. `--as NAME` builds the slice a second time beside an earlier build (branch build/SLICE-NAME).
-                                       A no here stops the build.
+        Does: checks this machine and the plan, and says what the owner's one yes covers. With `--yes` (on the owner's word, once) makes the
+        build's worktree `PROJECT-builds/SLICE` beside the project on the branch `build/SLICE`, from the default branch, and prints the folder
+        to work in, what to read, the facts to check and the stack's commands. `--as NAME` builds the slice again beside an earlier build
+        (`PROJECT-builds/SLICE-NAME`, branch `build/SLICE-NAME`). Run again later, it prints the same and makes nothing.
+        Changes: nothing without `--yes`; with it, the worktree, the branch, and the build's records (`building/SLICE/` in the worktree, in no commit).
+        Takes: seconds. Says no when: the machine or the plan lacks something (each is named), the yes is not given, or the worktree holds an
+        earlier build. A no here stops the build.
     python3 -I build.py note SLICE KIND "WHAT" ["WHY"]
-                                       a note kept as it happens and drawn as notes.md: KIND is chose, disagreed, looked-up, set-aside, saved,
-                                       missed, in-the-way or not-built (WHAT is then the plan's own name of what is not built, and WHY is needed).
-    python3 -I build.py check SLICE    the stack's install and check on a clean copy of the head commit with a bare environment, as the code host
-                                       runs them; beside it every change since the build's first commit to a tool's settings, a limit or an ignore
-                                       list, and every mark in the build's lines that silences a check.
-    python3 -I build.py holds SLICE    every criterion and every part of the design, with the test that names it and the code that builds it.
-    python3 -I build.py mutation SLICE [--every]
-                                       each small change to a line the build added, run against the fast tests: the changes no test noticed, and
-                                       (where every test file is run on every change) the test files that notice nothing another does not.
-    python3 -I build.py screens SLICE  each state of a screen the build saved, beside its approved page.
-    python3 -I build.py ready SLICE    the four once more for the head commit: yes or no, kept with the commit.
-    python3 -I build.py read SLICE     one reader, on the most capable model, in a clean copy without the plan: what they showed by running it.
+        Does: keeps one note as it happens and draws them all as notes.md. KIND is chose, disagreed, looked-up, set-aside, saved, missed,
+        in-the-way or not-built (WHAT is then the plan's own name of what is not built, and WHY is needed).
+        Changes: the build's records. Takes: no time. Never says no to a note of a known kind.
+    python3 -I build.py check SLICE
+        Does: the stack's install and check on a clean copy of the head commit (a worktree of its own, in a temporary folder, removed after)
+        with a bare environment, as the code host runs them. Names every change since the build's first commit to a tool's settings, a limit
+        or an ignore list, and every mark in the build's lines that silences a check.
+        Changes: nothing of the worktree. Takes: an install and the check. Reports only; a failing check prints what to do.
+    python3 -I build.py holds SLICE
+        Does: lists every criterion with the test files that name it, and every part of the design with the files written beside it in
+        parts.md. Changes: nothing. Takes: seconds. Reports only.
+    python3 -I build.py mutation SLICE
+        Does: runs the project's own mutation command (the stack's established tool, set up in the foundation; its line and its report's
+        path are written in the records' `mutation` file) on a clean copy of the head commit, and reads the tool's report: the breaks made,
+        those a test noticed, those none did by file, the tests that notice nothing another does not, and the files the build added that
+        the run did not break. With no command it says "not measured", and nothing stands in for the tool.
+        Changes: the build's records. Takes: as long as the tool, from minutes to an hour or more. Reports only.
+    python3 -I build.py screens SLICE
+        Does: draws each approved page and sets it beside the state the builder saved in the records' `screens` folder, at the plan's width,
+        with the project's own Playwright where it has one, else this machine's browser. Changes: the build's records. Takes: a few
+        seconds a state. Reports only; a difference never stops anything.
+    python3 -I build.py ready SLICE
+        Does: the four above once more for the head commit, and says yes or no, kept with the commit. The mutation is run again only where
+        the head moved since it was measured. Changes: the build's records. Takes: the four together.
+        Says no when: a file is in no commit; the check fails; a criterion or a part has neither a test or code nor a `not-built` note; a
+        mutation command exists and gave no report of this commit; a state of a screen is neither saved nor noted.
+    python3 -I build.py read SLICE
+        Does: starts one reader, on the most capable model, in a clean copy without the plan, and prints what they showed by running it.
+        Changes: the build's records. Takes: about a quarter of an hour. Reports only.
     python3 -I build.py deliver SLICE [--minutes N]
-                                       refused unless `ready` said yes of the head commit. The branch sent, the saved questions filed as issues,
-                                       the pull request opened with the text the builder wrote, its checks watched.
+        Does: sends the branch, files the `saved` notes as issues (none twice), opens or brings up to date the pull request with the text
+        in pull-request.md and the notes after it (cut to what the code host takes), and watches its checks for N minutes (30).
+        Changes: the remote branch, the issues and the pull request. Says no when: `ready` has not said yes of the head commit, or the
+        pull request has no text.
 
 Two commands refuse: `begin`, and `deliver` without a ready that said yes. Every other reports what it found and what to do next, and ends with 0
 unless it could not run.
 """
-import concurrent.futures
+import collections
 import copy as copying
 import importlib.util
 import json
@@ -62,9 +82,11 @@ SHARED = ROOT / "shared"            # the pages every session that writes or cha
 PAGES = ("how-we-write-code.md", "how-we-write-tests.md", "how-a-question-is-handled.md")
 GATES_UNDER = "## When a check says no"
 BEGUN = "begun.json"                # beside the owner's yes, on their machine: the name this build goes by, where it has one
-NOTES, NOTES_PAGE, PARTS, TEST_ONE, TEXT = "notes.jsonl", "notes.md", "parts.md", "test-one", "pull-request.md"
+NOTES, NOTES_PAGE, PARTS, MUTATION, TEXT = "notes.jsonl", "notes.md", "parts.md", "mutation", "pull-request.md"
 READY, MUTATED, SCREENED, DELIVERED = "ready.json", "mutation.json", "screens.json", "delivered.json"
-SAVED_SCREENS = "screens"           # in the build's records: STATE.png (360 across, the window and not the whole page) or STATE.html, saved by the builder
+REPORT, REPORT_KEPT = "reports/mutation/mutation.json", "mutation-report.json"      # where the tool writes its report unless told, and its copy in the records
+WIDTH, HEIGHT = 360, 800           # the window a screen is drawn in: as wide as planning measures a page, the whole page long
+SAVED_SCREENS = "screens"           # in the build's records: STATE.png (the whole page, WIDTH across, at scale 1) or STATE.html, saved by the builder
 KINDS = {"chose": "Chosen where the plan was silent", "disagreed": "Where two documents of the plan disagreed", "looked-up": "Facts looked up",
          "set-aside": "Questions set aside for the owner", "saved": "Saved for a later slice",
          "missed": "Core questions the plan should have answered", "in-the-way": "Where a script or a rule got in the way", "not-built": "Not built"}
@@ -72,12 +94,12 @@ NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,30}$")
 MARKER = "kd-saved:"                # the last line of an issue this script opened, so that none is opened twice
 LABEL = "for a later slice"
 MINUTES = 30                        # how long `deliver` watches the checks
-BUDGET = 15 * 60                    # seconds: past this estimate, each change is run until one test file notices it, and not on every file
-SLOW = 60                           # seconds: a test file slower than this alone is no fast test
+HOURS = 3 * 3600                    # seconds a mutation tool is given
+MOST = 60000                        # characters of a pull request's text: the code host takes 65,536, and is never asked for more
+SHOWN = 12                          # how many of one file's breaks, or of one file's tests, a list names before it counts the rest
+# The order notes are kept in where a pull request's text has no room for all of them: what the owner must see first.
+WEIGHT = ("set-aside", "not-built", "missed", "disagreed", "saved", "in-the-way", "chose", "looked-up")
 CODE = builder.CODE_KINDS | {"vue", "svelte", "css", "scss", "html"}
-# What a test file names where it starts or reaches something: such a file is no fast test, and no change is run against it.
-STARTS = re.compile(end.STARTS.pattern + r"|\bchild_process\b|\bspawn\(|\bexec(?:File)?\(|\.listen\(|\bcreateServer\b|\bfetch\(|\bplaywright\b|\bpuppeteer\b"
-                    r"|\bsupertest\b|\bhttp\.request\b|\bnet\.connect\b|\bselenium\b|\bWebDriver\b")
 # A file that holds a tool's settings, a limit or an ignore list, by its own name.
 SETTINGS = re.compile(
     r"(^|/)(\.eslintrc[\w.]*|eslint\.config\.\w+|\.eslintignore|tsconfig[\w.-]*\.json|\.prettierrc[\w.]*|\.prettierignore|prettier\.config\.\w+"
@@ -218,6 +240,20 @@ def covers(read):
             "the branch sent, the pull request opened, the saved questions filed as issues, and its checks watched, with your own `gh` and `git`"]
 
 
+# What `begin` says of each later command: what it does, how long it may take, and what makes it say no.
+COMMANDS = (
+    ("note", ('KIND "WHAT" "WHY"',), "one note kept as it happens (chose, disagreed, looked-up, set-aside, saved, missed, in-the-way, not-built). No time."),
+    ("check", (), "the stack's install and check on a clean copy of the head commit, in a temporary folder, with nothing set; names settings changed and checks "
+                  "silenced. As long as the check; a failure prints what to do."),
+    ("holds", (), "each criterion with the test files that name it (`A7.8` in a test's name or a comment is enough), each part with the files written beside it in parts.md. Seconds."),
+    ("mutation", (), "the project's own mutation command on a clean copy, and its report read: breaks not noticed by file, tests that repeat another, files not broken. "
+                     "As long as the tool, minutes to an hour; not measured where the project has no command."),
+    ("screens", (), "each saved state beside its approved page. A few seconds a state; a difference is reported and never stops anything."),
+    ("ready", (), "the four again for the head commit, yes or no. No when: a file is in no commit, the check fails, a criterion or part has neither test or code nor a "
+                  "`not-built` note, a mutation command gave no report, a state is neither saved nor noted. Runs the mutation again only where the head moved."),
+    ("read", (), "one reader in a clean copy without the plan; prints what they showed by running it. About a quarter of an hour."),
+    ("deliver", (), "refused unless `ready` said yes of the head commit and pull-request.md has text: the branch sent, `saved` notes filed as issues, the pull request "
+                    "opened with its notes, its checks watched."))
 NOT_COVERED = "merging the pull request; anything deleted that the build did not make; anything outside the project; a question that is yours"
 
 
@@ -346,12 +382,17 @@ def begin(read, machine, out, yes=False, name=""):
             print(f"- {line.lstrip('-* ')}", file=out)
     print(f"\nThe build's records (in no commit): {records.as_posix()}", file=out)
     print(f"- {PARTS}: beside each part of the design, the files that build it, as you build them (`holds` reads it)", file=out)
-    print(f"- {TEST_ONE}: one line, the command that runs one test file alone, with {{file}} where its path goes (`mutation` reads it)", file=out)
-    print(f"- {SAVED_SCREENS}/STATE.png or STATE.html: each state of a screen as the product shows it, 360 across (`screens` reads them)", file=out)
+    print(f"- {MUTATION}: two lines, written once the foundation has the stack's mutation tool set up on the files that hold rules: its command, then the path of the "
+          f"report it writes, JSON in the form the mutation testing tools share (`{REPORT}` where left out). `mutation` runs and reads them; with no such "
+          "file it says not measured, and nothing stands in for the tool", file=out)
+    tool = playwright_of(machine.within(tree))
+    print(f"- {SAVED_SCREENS}/STATE.png or STATE.html: each state of a screen as the product shows it, the whole page {WIDTH} across at scale 1 (`screens` reads them, "
+          + ("and draws the approved pages with the project's Playwright" if tool else "and draws the approved pages with the project's Playwright once it is installed, else "
+             f"with this machine's browser, which may not go as narrow as {WIDTH}") + ")", file=out)
     print(f"- {TEXT}: the pull request's text, its title the first line (`deliver` reads it)", file=out)
-    print("\nThis script's commands, each run as written:", file=out)
-    for verb, more in (("note", ('KIND "WHAT" "WHY"',)), ("check", ()), ("holds", ()), ("mutation", ()), ("screens", ()), ("ready", ()), ("read", ()), ("deliver", ())):
-        print(f"  {own(verb, read, *more)}", file=out)
+    print("\nThis script's commands, each run as written. All but `deliver` only report and change nothing but the build's records; none needs this script read:", file=out)
+    for verb, more, says in COMMANDS:
+        print(f"  {own(verb, read, *more)}\n      {says}", file=out)
     return 0
 
 
@@ -581,14 +622,12 @@ def held(read, build, records, out):
 
 # --- mutation ------------------------------------------------------------------------------------------------------------------------
 
-def one_command(build, records):
-    """The command that runs one test file alone, with {file} for its path: the builder's own line, else what the stack's proof left in the commits."""
-    path = pathlib.Path(records) / TEST_ONE
-    if path.is_file() and path.read_text(encoding="utf-8").strip():
-        return path.read_text(encoding="utf-8").strip().splitlines()[0].strip()
-    entries = load_json(build.project / start.ENTRIES) or {}
-    entry = entries.get(start.TEST_ONE)
-    return (entry.get("value", "") if isinstance(entry, dict) else entry if isinstance(entry, str) else "").strip()
+def mutation_command(read, records):
+    """(the project's own mutation command, where its report is written from the project's folder): the two lines the builder wrote in the
+    records, else the stack's `mutation` command where it names one. ('', ...) where there is none."""
+    path = pathlib.Path(records) / MUTATION
+    lines = [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()] if path.is_file() else []
+    return (lines[0] if lines else start.command_of(read, "mutation")), (lines[1] if len(lines) > 1 else REPORT)
 
 
 def sizes(build, read):
@@ -601,29 +640,69 @@ def sizes(build, read):
     return counted[0], counted[1]
 
 
-def run_files(machine, copy, command, files, limits, workers, until_one=False):
-    """Each test file run alone in the copy, side by side: {file: (how it ended, its seconds)}. With `until_one`, a batch at a time, stopped at the
-    first batch in which a file failed."""
-    def run(test):
-        began = time.monotonic()
-        code, _said = machine.shell(builder.placed(command, test), timeout=limits.get(test, SLOW), at=copy)
-        return test, (code, time.monotonic() - began)
+def placed_in(path, roots):
+    """A file's path as the tool's report names it, from the project's folder: its report may name it from the folder it ran in."""
+    path = str(path).replace("\\", "/")
+    for root in roots:
+        root = str(root).replace("\\", "/").rstrip("/")
+        if root and path.lower().startswith(root.lower() + "/"):
+            return path[len(root) + 1:]
+    return path[2:] if path.startswith("./") else path
 
-    found = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-        for at in range(0, len(files), workers if until_one else len(files) or 1):
-            found.update(pool.map(run, files[at:at + (workers if until_one else len(files))]))
-            if until_one and any(code != 0 for code, _seconds in found.values()):
-                break
+
+def report_read(held, roots=()):
+    """What a mutation tool's report says, in the form the mutation testing tools share (StrykerJS, Stryker.NET, Stryker4s, Infection): the
+    count of each way a break ended, the breaks no test noticed by file, and the tests that notice nothing another test does not, where the
+    report tells tests apart and was run with every test on every break. None where it is no such report."""
+    files = held.get("files") if isinstance(held, dict) else None
+    if not isinstance(files, dict):
+        return None
+    roots = [held.get("projectRoot") or "", *roots]
+    counted, open_, mutants = collections.Counter(), {}, []
+    for path, file in files.items():
+        for mutant in (file or {}).get("mutants") or []:
+            ended = str(mutant.get("status", ""))
+            counted[ended] += 1
+            mutants.append(mutant)
+            if ended in ("Survived", "NoCoverage"):
+                line = ((mutant.get("location") or {}).get("start") or {}).get("line", 0)
+                open_.setdefault(placed_in(path, roots), []).append({"line": line, "mutator": str(mutant.get("mutatorName", "")), "ran": ended == "Survived"})
+    noticed = counted["Killed"] + counted["Timeout"]
+    valid = noticed + counted["Survived"] + counted["NoCoverage"]
+    found = {"mutants": valid, "killed": counted["Killed"], "timed out": counted["Timeout"], "survived": counted["Survived"], "no coverage": counted["NoCoverage"],
+             "left out": sum(counted.values()) - valid, "score": noticed / valid if valid else None, "files": sorted(placed_in(path, roots) for path in files),
+             "survivors": {path: sorted(each, key=lambda one: one["line"]) for path, each in sorted(open_.items())}}
+    tests = {str(test.get("id")): (placed_in(path, roots), str(test.get("name", ""))) for path, file in (held.get("testFiles") or {}).items()
+             for test in (file or {}).get("tests") or []}
+    kills = [[str(each) for each in mutant.get("killedBy") or []] for mutant in mutants]
+    every = bool((held.get("config") or {}).get("disableBail")) or any(len(each) > 1 for each in kills)
+    if len(tests) < 2 or not any(kills):
+        found["repeats"], found["why not"] = None, "the report does not say which test noticed which break: the tool ran the tests as one, or does not tell them apart"
+    elif not every:
+        found["repeats"], found["why not"] = None, ("each break names only the first test that noticed it: the tool stopped there. Run with every test on every "
+                                                    "break, it names them all (StrykerJS: `disableBail`)")
+    else:
+        ran = {str(each) for mutant in mutants for each in [*(mutant.get("coveredBy") or []), *(mutant.get("killedBy") or [])]}
+        alone = {each[0] for each in kills if len(each) == 1}
+        found["repeats"] = sorted([*tests[test]] for test in tests if test in ran and test not in alone)
+        found["not judged"] = sum(1 for test in tests if test not in ran)
     return found
 
 
-def mutated(read, build, records, out, every=False):
-    """The build's lines changed one at a time against the fast tests, said on `out` and kept: {"commit", "measured", "survivors", "repeats", ...}."""
+def not_broken(read, build, base, broken):
+    """The files of the product's code the build added or changed that the tool's run broke nothing in."""
+    code, said = build.git("diff", "--name-only", "--no-renames", "--diff-filter=AM", base, "HEAD") if base else (1, "")
+    return sorted(path for path in (said.splitlines() if code == 0 else [])
+                  if path.rsplit(".", 1)[-1].lower() in builder.CODE_KINDS and not start.TESTS.search(path) and not SETTINGS.search(path)
+                  and not builder.no_code(read, path) and not path.startswith(start.BUILDING + "/") and path not in broken)
+
+
+def mutated(read, build, records, out):
+    """The project's own mutation command run on a clean copy of the head, and its report read, said on `out` and kept: {"commit", "measured", ...}."""
     head, base = head_of(build), base_of(read, build)
     tests_, product = sizes(build, read)
     ratio = f"Test lines for each line of the product's code: {tests_ / product:.2f} ({tests_} to {product}). About the same is usual; half as much again is a sign to look for repeats." if product else ""
-    command = one_command(build, records)
+    command, report = mutation_command(read, records)
 
     def unmeasured(why, next_):
         print(f"Not measured: {why}. Next: {next_}", file=out)
@@ -631,72 +710,60 @@ def mutated(read, build, records, out, every=False):
             print(ratio, file=out)
         return {"commit": head, "measured": False, "why": why}
 
-    if not command or "{file}" not in command:
-        return unmeasured("no command runs one test file alone", f"write it on one line in {(records / TEST_ONE).as_posix()}, with {{file}} where the "
-                          f"test file's path goes, then {own('mutation', read)}")
+    if not command:
+        return unmeasured("the project has no mutation command", f"where the stack has an established mutation tool, set it up on the files that hold rules, and write in "
+                          f"{(records / MUTATION).as_posix()} its command on the first line and on the second the path of the report it writes (JSON, in the form the "
+                          f"mutation testing tools share; `{REPORT}` where the line is left out), then {own('mutation', read)}. Where the stack has none, this stays "
+                          "not measured: nothing stands in for the tool")
+    if pathlib.PurePosixPath(report.replace("\\", "/")).is_absolute() or ".." in pathlib.PurePosixPath(report.replace("\\", "/")).parts or re.match(r"[A-Za-z]:", report):
+        return unmeasured(f"the report's path (`{report}`) is not one inside the project", f"write it from the project's folder, on the second line of {(records / MUTATION).as_posix()}")
     install = start.command_of(read, "install")
-    workers = max(1, min(8, (os.cpu_count() or 2) - 2))
     clean = bare(build)
     with end.clean_copy(build, head) as copy:
-        there = {"project": copy, "planning": copy / start.relative(read, read["planning"])}
         if install and clean.shell(install, timeout=1800, at=copy)[0] != 0:
             return unmeasured(f"the install (`{install}`) failed on a clean copy", own("check", read))
-        named_ = [path for path in builder.among_tests_at(build, there, head) if builder.named_test(path)]
-        slow = [path for path in named_ if STARTS.search(start.text_of(there, path) or "")]
-        alone = run_files(clean, copy, command, [path for path in named_ if path not in slow], {}, workers)
-        fast = sorted(path for path, (code, seconds) in alone.items() if code == 0 and seconds < SLOW)
-        left = sorted(path for path in alone if path not in fast)
-        if not fast:
-            return unmeasured(f"no fast test file passes alone on a clean copy by `{command}` ({len(left)} failed or were slow, {len(slow)} start or reach something)",
-                              f"run one by hand in the worktree to see why, then {own('mutation', read)}")
-        typed = []
-        changes, _left, _unknown = builder.changes(there, build, base, head, typed)
-        limits = {path: max(20, 5 * alone[path][1]) for path in fast}
-        estimate = len(changes) * sum(alone[path][1] for path in fast) / workers
-        whole = every or estimate <= BUDGET
-        print(f"{len(changes)} small changes to the lines the build added, against {len(fast)} fast test files run one at a time by `{command}`"
-              + (f" ({len(slow)} test files start or reach something and {len(left)} failed or were slow alone: no change is run against them)" if slow or left else "")
-              + (". Every file is run on every change." if whole else f". Each change is run until one file notices it: every file on every change would take about "
-                 f"{estimate / 60:.0f} minutes (`--every` does it)."), file=out, flush=True)
-        notices, survivors, late, order, began = {}, [], 0, list(fast), time.monotonic()
-        for change in changes:
-            path = copy / change["path"]
-            was = path.read_bytes()
-            try:
-                with open(path, "w", encoding="utf-8", newline="") as changed_:
-                    changed_.write(change["text"])
-                ran = run_files(clean, copy, command, order, limits, workers, until_one=not whole)
-            finally:
-                path.write_bytes(was)
-            noticed = sorted(test for test, (code, _seconds) in ran.items() if code != 0)
-            late += any(code == 124 for code, _seconds in ran.values())
-            notices[change["id"]] = noticed
-            if not noticed:
-                survivors.append({key: change[key] for key in ("id", "path", "line", "kind", "was", "becomes")})
-            elif not whole:
-                order.sort(key=lambda test: -sum(test in each for each in notices.values()))
-    print(f"Noticed by a test: {len(changes) - len(survivors)} of {len(changes)}" + (f" ({late} of them only by a test that ran out of time)" if late else "")
-          + f". No test noticed: {len(survivors)}. It took {(time.monotonic() - began) / 60:.1f} minutes.", file=out)
-    for each in survivors:
-        print(f"- {each['id']} {each['path']}:{each['line']} ({each['kind']}): `{each['was']}`" + (f" became `{each['becomes']}`" if each["becomes"] is not None else " was removed"), file=out)
-    if survivors:
-        print("Each is a question about the tests: a rule no test holds gets its one test; a change no person could observe is said: "
-              + own("note", read, "chose", '"ID: no person could observe it"', '"WHY"'), file=out)
-    repeats = None
-    if whole:
-        repeats = sorted(test for test in fast if all(any(other != test for other in noticed) for noticed in notices.values() if test in noticed))
-        print(f"Test files that notice nothing another test file does not: {len(repeats)} of {len(fast)}.", file=out)
-        for test in repeats:
-            print(f"- {test}: " + ("noticed no change at all" if not any(test in noticed for noticed in notices.values()) else "every change it noticed, another file noticed too"), file=out)
-        if repeats:
-            print("Measured by file, not by test: look inside each for the tests that repeat another, and delete or fold them. A criterion's one test through "
-                  "the product is never among these (it starts the product, and no change is run against it), and is kept.", file=out)
+        written = copy / report
+        if written.is_file():
+            written.unlink()        # a report the commit holds is no report of this run
+        print(f"`{command}` on a clean copy of {head[:7]}, with a bare environment. It takes as long as the tool does.", file=out, flush=True)
+        began = time.monotonic()
+        code, said = clean.shell(command, timeout=HOURS, at=copy)
+        minutes = (time.monotonic() - began) / 60
+        held_ = load_json(written)
+        found = report_read(held_, [copy.as_posix(), str(copy)])
+        if found is None or not found["mutants"]:
+            return unmeasured(f"`{command}` ended with {code} after {minutes:.1f} minutes and " + ("its report holds no break that ran" if found else f"left no report this script reads at `{report}`")
+                              + f" ({start.last(said, 300)})", f"run it in the worktree to see why; its report is JSON in the form the mutation testing tools share. Then {own('mutation', read)}")
+        start.write(records / REPORT_KEPT, json.dumps(held_, ensure_ascii=False) + "\n")
+    print(f"Breaks made: {found['mutants']}. Noticed by a test: {found['killed'] + found['timed out']}" + (f" ({found['timed out']} of them by a test that ran out of time)" if found["timed out"] else "")
+          + f". Run by a test and not noticed: {found['survived']}. On a line no test runs: {found['no coverage']}. Score: {found['score']:.1%}. It took {minutes:.1f} minutes."
+          + (f" ({found['left out']} more could not be built or run, or are left out by the tool's own settings.)" if found["left out"] else ""), file=out)
+    for path, each in found["survivors"].items():
+        shown = "; ".join(f"{one['line']} {one['mutator']}" + ("" if one["ran"] else " (no test runs it)") for one in each[:SHOWN])
+        print(f"- {path} ({len(each)}): {shown}" + (f"; and {len(each) - SHOWN} more" if len(each) > SHOWN else ""), file=out)
+    if found["survivors"]:
+        print(f"Each is a question about the tests, taken a file at a time: a rule no test holds gets its one test; what no person could observe is left, and "
+              f"said in a sentence for its file. The tool's whole report: {(records / REPORT_KEPT).as_posix()}", file=out)
+    repeats = found["repeats"]
+    if repeats is None:
+        print(f"Tests that notice nothing another test does not: not in this report ({found['why not']}).", file=out)
     else:
-        print("Test files that notice nothing another does not: not measured (each change was run only until one file noticed it).", file=out)
+        print(f"Tests that notice nothing another test does not: {len(repeats)}" + (f" ({found['not judged']} more ran no line that was broken, and are not judged)" if found.get("not judged") else "") + ".", file=out)
+        by_file = {}
+        for path, name in repeats:
+            by_file.setdefault(path, []).append(name)
+        for path, names in by_file.items():
+            print(f"- {path} ({len(names)}): " + "; ".join(f'"{name}"' for name in names[:SHOWN]) + (f"; and {len(names) - SHOWN} more" if len(names) > SHOWN else ""), file=out)
+        if repeats:
+            print("Each is deleted or folded into the test it repeats, unless it is a criterion's one test through the product.", file=out)
+    left = not_broken(read, build, base, set(found["files"]))
+    if left:
+        print(f"Files of the product's code the build added or changed that this run broke nothing in: {len(left)} ({', '.join(left)}). That is right for a page, a style "
+              "or wiring, which the journeys and the screens hold; a file that holds rules is added to the tool's own list.", file=out)
     if ratio:
         print(ratio, file=out)
-    record = {"commit": head, "measured": True, "changes": len(changes), "survivors": survivors, "repeats": repeats, "every file on every change": whole,
-              "fast": fast, "not run against": sorted([*slow, *left]), "types left alone": len(typed), "test lines": tests_, "product lines": product, "at": start.now()}
+    record = {"commit": head, "measured": True, "command": command, "report": report, **{key: found[key] for key in ("mutants", "killed", "timed out", "survived", "no coverage", "left out", "score", "survivors")},
+              "repeats": repeats, "not broken": left, "test lines": tests_, "product lines": product, "minutes": round(minutes, 1), "at": start.now()}
     start.write(records / MUTATED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
     return record
 
@@ -723,6 +790,30 @@ def differing(one, other):
     return moved / (width * height or 1), (rows[0], rows[-1]) if rows else (0, 0)
 
 
+def playwright_of(build):
+    """The project's own Playwright, as its package manager laid it in the worktree, or None."""
+    for name in (("playwright.cmd", "playwright") if os.name == "nt" else ("playwright",)):
+        tool = build.project / "node_modules" / ".bin" / name
+        if tool.is_file():
+            return tool
+    return None
+
+
+def shot_by(tool, page, into):
+    """The words that have Playwright draw a page WIDTH across, the whole page long (`playwright screenshot --help`, 1.66)."""
+    return [str(tool), "screenshot", "--viewport-size", f"{WIDTH},{HEIGHT}", "--full-page", page, str(into)]
+
+
+def drawn_page(build, page, into):
+    """One saved page drawn WIDTH across and its picture written to `into`: (whether it was, the last words, what drew it). The project's own
+    Playwright where it has one; else this machine's browser, whose window may not go as narrow."""
+    tool = playwright_of(build)
+    if tool is None:
+        return (*end.capture(page, into), "this machine's browser")
+    code, said = build.here(shot_by(tool, pathlib.Path(page).resolve().as_uri(), into), timeout=180)
+    return code == 0 and pathlib.Path(into).is_file(), start.last(said), "the project's Playwright"
+
+
 def screened(read, build, records, out):
     """Each state's saved screen beside its approved page, said on `out` and kept: {"commit", "measured", "states": {state: what stands}}."""
     head, pages, notes = head_of(build), approved(read), notes_of(records)
@@ -731,16 +822,16 @@ def screened(read, build, records, out):
         return {"commit": head, "measured": True, "states": {}}
     saved, drawn = records / SAVED_SCREENS, records / SAVED_SCREENS / "compared"
     drawn.mkdir(parents=True, exist_ok=True)
-    states = {}
+    states, by, narrow = {}, "", ""
     for state, page in pages.items():
         ours = next((saved / f"{state}{ending}" for ending in (".png", ".html") if (saved / f"{state}{ending}").is_file()), None)
         if ours is None:
             states[state] = "noted" if said_in_notes(notes, state) else "not saved"
             continue
         theirs = drawn / f"{state}-approved.png"
-        ok, said = end.capture(page, theirs)
+        ok, said, by = drawn_page(build, page, theirs)
         if ok and ours.suffix == ".html":
-            ok, said = end.capture(ours, drawn / f"{state}-built.png")
+            ok, said, by = drawn_page(build, ours, drawn / f"{state}-built.png")
             ours = drawn / f"{state}-built.png"
         if not ok:
             states[state] = f"not measured: {said}"
@@ -750,24 +841,36 @@ def screened(read, build, records, out):
         except (OSError, ValueError) as error:
             states[state] = f"not measured: a picture could not be read ({error})"
             continue
-        if one[:2] != other[:2]:
-            states[state] = f"sizes differ: the approved page is {one[0]}x{one[1]} and yours {other[0]}x{other[1]} (save the window 360 across, at scale 1, not the whole page)"
-        elif end.no_difference(one, other):
-            states[state] = "the same"
+        if one[0] != WIDTH:
+            narrow = f"{by} drew the approved pages {one[0]} across and not {WIDTH}"
+            states[state] = f"not measured: {narrow}"
+        elif one[0] != other[0]:
+            states[state] = f"not measured: yours is {other[0]} across and the approved page {one[0]} (save the whole page {WIDTH} across, at scale 1)"
         else:
-            share, (top, bottom) = differing(one, other)
-            states[state] = f"differs on {share:.1%} of the picture, between rows {top} and {bottom}: {theirs.as_posix()} beside {ours.as_posix()}"
-    print(f"The states of a screen with an approved page: {len(pages)}.", file=out)
+            rows = min(one[1], other[1])
+            long = "" if one[1] == other[1] else f"; the approved page is {one[1]} long and yours {other[1]}, and the {rows} rows both have are compared"
+            one, other = (one[0], rows, one[2][:rows * one[0] * 4]), (other[0], rows, other[2][:rows * other[0] * 4])
+            if end.no_difference(one, other):
+                states[state] = "the same" + long
+            else:
+                share, (top, bottom) = differing(one, other)
+                states[state] = f"differs on {share:.1%} of the picture, between rows {top} and {bottom}{long}: {theirs.as_posix()} beside {ours.as_posix()}"
+    print(f"The states of a screen with an approved page: {len(pages)}" + (f", drawn {WIDTH} across by {by}." if by else "."), file=out)
     for state, stands in states.items():
         print(f"- {state} ({pages[state].name}): {stands}", file=out)
     unsaved = [state for state, stands in states.items() if stands == "not saved"]
+    if narrow:
+        print(f"Nothing is said of a difference where the width was not met: {narrow}. With Playwright among the project's own tools the pages are drawn at {WIDTH}; "
+              "until then each screen is looked at by eye beside its approved page, and that is said in the pull request's text.", file=out)
     if any(stands.startswith("differs") for stands in states.values()):
         print("A picture that differs is looked at, the two side by side: an example's own words and figures differ rightly; a colour, a space, a size or "
               "a part missing is mended, or said with its reason: " + own("note", read, "chose", '"STATE: what differs"', '"WHY"'), file=out)
     if unsaved:
-        print(f"Next: save each of {', '.join(unsaved)} as the product shows it, {(saved / 'STATE.png').as_posix()} (the window 360 across, at scale 1) or "
+        tool = playwright_of(build)
+        how = ("`" + " ".join(shot_by(tool.relative_to(build.project).as_posix(), "ADDRESS", "STATE.png")) + "`" if tool else f"the whole page {WIDTH} across, at scale 1")
+        print(f"Next: save each of {', '.join(unsaved)} as the product shows it, {(saved / 'STATE.png').as_posix()} ({how}) or "
               f"STATE.html, then {own('screens', read)}; a state not built is said: {own('note', read, 'not-built', 'STATE', 'WHY')}", file=out)
-    record = {"commit": head, "measured": not any(stands.startswith("not measured") for stands in states.values()), "states": states, "at": start.now()}
+    record = {"commit": head, "measured": not any(stands.startswith("not measured") for stands in states.values()), "states": states, "by": by, "at": start.now()}
     start.write(records / SCREENED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
     return record
 
@@ -775,22 +878,21 @@ def screened(read, build, records, out):
 # --- ready ---------------------------------------------------------------------------------------------------------------------------
 
 def ready(read, build, records, out):
-    """The four once more for the head commit, yes or no, kept with the commit. The mutation and the screens are measured again only where the
-    head moved since they were: a mutation takes minutes."""
-    head, notes, why = head_of(build), None, []
+    """The four once more for the head commit, yes or no, kept with the commit. The mutation is measured again only where the head moved since
+    it was: a mutation takes minutes."""
+    head, why = head_of(build), []
     print("== check", file=out)
     check = checked(read, build, out)
     print("\n== holds", file=out)
     holds_ = held(read, build, records, out)
     print("\n== mutation", file=out)
     mutation = load_json(records / MUTATED)
-    if not mutation or mutation.get("commit") != head:
+    if not mutation or mutation.get("commit") != head or not mutation.get("measured") or "mutants" not in mutation:
         mutation = mutated(read, build, records, out)
     else:
-        print(f"Measured on this commit already: {len(mutation['survivors'])} of {mutation['changes']} changes no test noticed.", file=out)
+        print(f"Measured on this commit already: {mutation['survived'] + mutation['no coverage']} of {mutation['mutants']} breaks no test noticed, score {mutation['score']:.1%}.", file=out)
     print("\n== screens", file=out)
     screens = screened(read, build, records, out)
-    notes = notes_of(records)
     loose = not_committed(build)
     if loose:
         why.append(f"{len(loose)} files are in no commit (the first: {loose[0]})")
@@ -798,12 +900,10 @@ def ready(read, build, records, out):
         why.append("the check fails on a clean copy")
     if holds_["missing"]:
         why.append(f"{len(holds_['missing'])} criteria or parts have neither a test or code nor a note")
-    if not mutation.get("measured"):
-        why.append(f"the mutation was not measured ({mutation.get('why', '')})")
-    else:
-        open_ = [each["id"] for each in mutation["survivors"] if not said_in_notes(notes, each["id"], ("chose",))]
-        if open_:
-            why.append(f"{len(open_)} changes no test noticed have neither a test nor a note ({', '.join(open_[:5])}{'...' if len(open_) > 5 else ''})")
+    # A break no test noticed never holds it: each is the builder's to weigh in the one round of mending. Only a claim not backed does: a
+    # mutation command the project has, and no report of this commit from it.
+    if not mutation.get("measured") and mutation_command(read, records)[0]:
+        why.append(f"the project's mutation command gave no report of this commit ({mutation.get('why', '')})")
     unsaved = [state for state, stands in screens["states"].items() if stands == "not saved"]
     if unsaved:
         why.append(f"{len(unsaved)} states of a screen were not saved ({', '.join(unsaved)})")
@@ -854,6 +954,31 @@ def read_slice(read, build, records, out):
 
 
 # --- delivery ------------------------------------------------------------------------------------------------------------------------
+
+def notes_within(read, notes, room):
+    """The notes as a part of a pull request's text, in at most `room` characters: whole notes, the kinds in the order of WEIGHT, and where some
+    do not fit, a line that says how many were left out and where every one is kept."""
+    def page(kept, left):
+        lines = [f"## Notes from the build of {read['folder'].name}", "", "Kept by the builder as each thing happened, and drawn by script. A record to learn from."]
+        for kind in WEIGHT:
+            held = [each for each in kept if each["kind"] == kind]
+            lines += ["", f"### {KINDS[kind]}", ""] + ([f"- {each['what']}" + (f": {each['why']}" if each.get("why") else "") for each in held] or ["None."])
+        if left:
+            kinds = collections.Counter(each["kind"] for each in left)
+            lines += ["", f"{len(left)} notes are left out of this text for its length (" + ", ".join(f"{kinds[kind]} under \"{KINDS[kind]}\"" for kind in WEIGHT if kinds[kind])
+                      + f"): every note is kept on the builder's machine, in the build's records ({start.BUILDING}/{read['folder'].name}/{NOTES_PAGE}, in no commit)."]
+        return "\n".join(lines) + "\n"
+
+    ordered = [each for kind in WEIGHT for each in notes if each["kind"] == kind]
+    kept = len(ordered)
+    while kept and len(page(ordered[:kept], ordered[kept:])) > room:
+        over = len(page(ordered[:kept], ordered[kept:])) - room
+        # As many notes off the end as the overrun is long, at the least one: few drawings, however many the notes.
+        while kept and over > 0:
+            kept -= 1
+            over -= len(ordered[kept]["what"]) + len(ordered[kept].get("why") or "") + 5
+    return page(ordered[:kept], ordered[kept:])
+
 
 def issues_of(read, notes):
     name = read["folder"].name + (f"-{read['as']}" if read.get("as") else "")
@@ -923,7 +1048,10 @@ def deliver(read, build, records, out, minutes=MINUTES):
     notes = notes_of(records)
     made = file_issues(build, records, issues_of(read, notes), out)
     filed = "".join(f"- {url}\n" for url in made.values() if url)
-    whole = body + ("\n\n## Filed for a later slice\n\n" + filed if filed else "") + "\n\n" + notes_page(read, notes).replace("# Notes from", "## Notes from", 1).replace("\n## ", "\n### ")
+    said_filed = "\n\n## Filed for a later slice\n\n" + filed if filed else ""
+    if len(body) + len(said_filed) > MOST - 4000:       # the builder's own text past what the code host takes: cut, and said, never refused
+        body = body[:MOST - 4000 - len(said_filed)].rsplit("\n", 1)[0] + f"\n\n(The text is cut here for its length: the whole of it is {TEXT} in the build's records.)"
+    whole = body + said_filed + "\n\n" + notes_within(read, notes, MOST - len(body) - len(said_filed) - 2)
     start.write(records / "body.md", whole)
     code, said = requesting.host(build, requesting.GH, "pr", "list", "--head", read["branch"], "--state", "open", "--json", "number,url")
     listed = load_list(said) if code == 0 else []
@@ -987,7 +1115,7 @@ def main(arguments, out=sys.stdout, machine=None):
             minutes = int(rest[1]) if len(rest) == 2 and rest[0] == "--minutes" and rest[1].isdigit() and int(rest[1]) > 0 else MINUTES
             return deliver(read, build, records, out, minutes)
         if verb == "mutation":
-            mutated(read, build, records, out, every=rest == ["--every"])
+            mutated(read, build, records, out)
         elif verb == "check":
             checked(read, build, out)
         elif verb == "holds":

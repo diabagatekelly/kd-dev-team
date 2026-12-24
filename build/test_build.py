@@ -1,7 +1,8 @@
 """The builder's script: `begin` on a machine in order, without the owner's yes, with it, and under another name; the notes as drawn; the check on
 a clean copy with a bare environment, the gate's line it prints from the shared page, and what it names of settings changed and checks silenced;
-what holds each criterion and part; the changes no test noticed and the test files that notice nothing another does not; each screen beside its
-approved page; `ready` kept with its commit; the one reader's findings, shown by running or not kept; and `deliver`, refused without a ready that
+what holds each criterion and part; the project's own mutation command run and its report read (the breaks no test noticed by file, the tests
+that notice nothing another does not, the files the run did not break), and not measured where there is none; each screen beside its approved
+page, drawn by the project's Playwright where it has one; `ready` kept with its commit; the one reader's findings, shown by running or not kept; and `deliver`, refused without a ready that
 said yes, its issues opened though a label is refused. Real git and the playhouse's real plan; the stack's commands, the code host's tool, the
 browser and the reader's session are stood in for at the scripts' own seams. No model, no cost.
 
@@ -31,7 +32,7 @@ def _load(name):
 ts = _load("test_start")           # the playhouse's plan as a project, and a machine in order
 build = _load("build")
 RIGHTS = {"nameWithOwner": "someone/something", "viewerPermission": "WRITE", "hasIssuesEnabled": True}
-ONE = "kd-one {file}"              # the made-up command that runs one test file alone
+MUTATE = "kd-mutate"               # the made-up command that runs the project's mutation tool
 PRICE = "def price(seats):\n    if seats > 4:\n        return seats * 9\n    return seats * 10\n"
 A_TEST = "# renew-and-pay / 1\nimport unittest\n\n\nclass Price(unittest.TestCase):\n    def test_it(self):\n        self.assertEqual(1, 1)\n"
 
@@ -52,12 +53,12 @@ def png(width, height, colour):
 
 
 class Owner(ts.Fake):
-    """The owner's machine in order: the code host's tool signed in, the repository reached, a push taken. `one` says which test file notices
-    what, by the words of the changed copy; `hosted` keeps every word asked of the code host."""
+    """The owner's machine in order: the code host's tool signed in, the repository reached, a push taken. `report` is what the mutation tool writes where
+    it is run; `hosted` keeps every word asked of the code host, and `drew` every page the project's Playwright was asked to draw."""
 
     def __init__(self, owner, copy):
         super().__init__(owner, copy)
-        self.hosted, self.pushed, self.label_taken, self.notices, self.ran_in = [], [], True, {}, []
+        self.hosted, self.pushed, self.label_taken, self.report, self.ran_in, self.drew = [], [], True, None, [], []
         self.checks = [{"name": "check", "bucket": "pass", "link": "https://example.org/runs/1/job/2"}]
 
     def within(self, folder):
@@ -89,17 +90,23 @@ class Owner(ts.Fake):
             return 1, "made-up gh: no answer"
         if not shell and command[:2] == ["git", "ls-remote"]:
             return 0, "a1b2c3\tHEAD"
+        if not shell and pathlib.Path(command[0]).name.startswith("playwright"):
+            self.drew.append(command[1:])
+            pathlib.Path(command[-1]).write_bytes(png(360, 4, (255, 255, 255)))
+            return 0, ""
         if not shell and command[:2] == ["git", "push"]:
             self.pushed.append(command[2:])
             return 0, ""
         return super().here(command, timeout, shell, given, at)
 
     def shell(self, command, timeout=1800, at=None):
-        if command.startswith("kd-one "):
-            test = command.split(" ", 1)[1].strip("'\"")
-            self.ran_in.append((test, dict(self.environ)))
-            notices = self.notices.get(test)
-            return (1, "a test failed") if notices and notices(pathlib.Path(at)) else (0, "ok")
+        if command.startswith(MUTATE):
+            self.ran_in.append((pathlib.Path(at), dict(self.environ)))
+            if self.report is not None:
+                written = pathlib.Path(at) / (command.split(" ", 1)[1] if " " in command else build.REPORT)
+                written.parent.mkdir(parents=True, exist_ok=True)
+                written.write_text(json.dumps(self.report), encoding="utf-8")
+            return 1, "the score is under the tool's own limit"
         return super().shell(command, timeout, at)
 
 
@@ -161,6 +168,11 @@ class Begin(Building):
         self.assertIn("- check: sh check.sh", said)
         self.assertIn("- the plan's open facts, each as it was read or tested: planning/slice-001/009_open-facts.md", said)
         self.assertIn('build.py" deliver planning/slice-001', said)
+        self.assertIn("- mutation: two lines, written once the foundation has the stack's mutation tool set up on the files that hold rules", said)
+        self.assertIn("the whole page 360 across at scale 1", said)
+        for verb, _more, says in build.COMMANDS:
+            self.assertIn(f'build.py" {verb} planning/slice-001', said)
+            self.assertIn(f"\n      {says}\n", said, "each command with what it does, how long it takes and what makes it say no")
         self.assertIn("- C1 (Renewal): \n", (self.copy / "building" / "slice-001" / "parts.md").read_text(encoding="utf-8"))
         self.assertEqual(self.git("status", "--porcelain", where=self.copy), "", "the build's records are in no commit")
         kept = build.allow.yes_kept(build.allow.data_folder(), self.owner / "planning" / "slice-001")
@@ -219,6 +231,8 @@ class Begin(Building):
         self.assertEqual(build.main([], said), 0)
         for verb in build.VERBS:
             self.assertIn(f"build.py {verb} SLICE", said.getvalue())
+        self.assertEqual(said.getvalue().count("Does: "), len(build.VERBS), "each with what it does, what it changes, how long it takes and what makes it say no")
+        self.assertEqual([verb for verb, _more, _says in build.COMMANDS], list(build.VERBS[1:]))
 
 
 class Notes(Building):
@@ -357,101 +371,183 @@ class Holds(Building):
             self.assertEqual(bool(build.naming("security / A1.1").search(text)), found, text)
 
 
+def mutant(line, status, mutator="ConditionalExpression", killed=(), covered=()):
+    return {"id": f"{line}-{mutator}", "mutatorName": mutator, "status": status, "location": {"start": {"line": line, "column": 1}, "end": {"line": line, "column": 9}},
+            "killedBy": list(killed), "coveredBy": list(covered or killed)}
+
+
+def tool_report(mutants, config=None, tests=True, root=""):
+    """A report in the form the mutation testing tools share, of one file of rules and two test files."""
+    held = {"schemaVersion": "1.7", "thresholds": {"high": 80, "low": 60}, "files": {f"{root}src/price.py": {"language": "python", "source": PRICE, "mutants": mutants}}}
+    if tests:
+        held["testFiles"] = {f"{root}tests/test_price.py": {"tests": [{"id": "1", "name": "five seats cost less each"}, {"id": "2", "name": "four seats cost ten each"}]},
+                             f"{root}tests/test_again.py": {"tests": [{"id": "3", "name": "five seats, again"}, {"id": "4", "name": "the page opens"}]}}
+    if config is not None:
+        held["config"] = config
+    return held
+
+
 class Mutation(Building):
     def laid(self):
         records = self.begun()
-        self.built({"src/price.py": PRICE, "tests/test_price.py": A_TEST, "tests/test_again.py": A_TEST, "tests/test_page.py": "import subprocess\n" + A_TEST,
-                    "tests/helper.py": "x = 1\n"})
+        self.built({"src/price.py": PRICE, "src/page.py": "def page():\n    return '<h1>Renew</h1>'\n", "tests/test_price.py": A_TEST, "tests/test_again.py": A_TEST,
+                    "ruff.toml": "line-length = 100\n", "README.md": "# The playhouse\n"})
         return records
 
-    def test_with_no_command_for_one_test_file_it_is_not_measured_and_says_where_to_write_it(self):
+    def test_with_no_mutation_command_it_is_not_measured_says_what_to_write_and_nothing_stands_in(self):
         records = self.laid()
         said = self.says("mutation")
-        self.assertIn("Not measured: no command runs one test file alone. Next: write it on one line in " + (records / "test-one").as_posix(), said)
-        self.assertRegex(said, r"Test lines for each line of the product's code: \d+\.\d\d \(\d+ to 4\)")
+        self.assertIn("Not measured: the project has no mutation command. Next: where the stack has an established mutation tool, set it up on the files that hold rules, "
+                      "and write in " + (records / "mutation").as_posix(), said)
+        self.assertIn("nothing stands in for the tool", said)
+        self.assertRegex(said, r"Test lines for each line of the product's code: \d+\.\d\d \(\d+ to 6\)")
         self.assertFalse((records / "mutation.json").exists())
+        self.assertEqual(self.machine.ran_in, [], "no test is run by this script itself")
 
-    def test_every_change_is_run_on_every_fast_test_file_and_what_none_noticed_is_listed(self):
+    def test_the_projects_command_is_run_on_a_clean_copy_and_its_report_read(self):
         records = self.laid()
-        (records / "test-one").write_text(ONE + "\n", encoding="utf-8")
-        text = lambda copy: (copy / "src" / "price.py").read_text(encoding="utf-8")       # noqa: E731
-        self.machine.notices = {"tests/test_price.py": lambda copy: any(words not in text(copy) for words in ("def price(seats):", "seats > 4", "seats * 9")),
-                                "tests/test_again.py": lambda copy: "seats > 4" not in text(copy)}
+        (records / "mutation").write_text(MUTATE + "\n", encoding="utf-8")
+        self.machine.report = tool_report([mutant(2, "Killed", killed=["1", "3"]), mutant(2, "Killed", "EqualityOperator", killed=["1"]), mutant(3, "Timeout", "ArithmeticOperator"),
+                                           mutant(3, "Survived", "ArithmeticOperator", covered=["1", "2"]), mutant(4, "Survived", covered=["2"]), mutant(4, "NoCoverage", "StringLiteral"),
+                                           mutant(1, "CompileError"), mutant(1, "Ignored")], root="/somewhere/else/")
+        self.machine.report["projectRoot"] = "/somewhere/else"
         self.machine.environ["PAYMENT_KEY"] = "made-up"
+        head = self.git("rev-parse", "HEAD", where=self.copy)
         said = self.says("mutation")
+        self.assertIn(f"`kd-mutate` on a clean copy of {head[:7]}, with a bare environment.", said)
+        self.assertIn("Breaks made: 6. Noticed by a test: 3 (1 of them by a test that ran out of time). Run by a test and not noticed: 2. On a line no test runs: 1. Score: 50.0%.", said)
+        self.assertIn("(2 more could not be built or run, or are left out by the tool's own settings.)", said)
+        self.assertIn("- src/price.py (3): 3 ArithmeticOperator; 4 ConditionalExpression; 4 StringLiteral (no test runs it)\n", said, "by file, with the line and the tool's name of the break")
+        self.assertIn("a rule no test holds gets its one test; what no person could observe is left, and said in a sentence for its file", said)
+        self.assertNotIn("note planning/slice-001 chose", said, "no note is asked for a break")
+        # Every test on every break: test 3 noticed only what test 1 noticed too, and test 2 ran and noticed nothing; test 4 ran no broken line.
+        self.assertIn("Tests that notice nothing another test does not: 2 (1 more ran no line that was broken, and are not judged).\n"
+                      '- tests/test_again.py (1): "five seats, again"\n- tests/test_price.py (1): "four seats cost ten each"\n', said)
+        self.assertIn("Files of the product's code the build added or changed that this run broke nothing in: 1 (src/page.py).", said)
         kept = json.loads((records / "mutation.json").read_text(encoding="utf-8"))
-        self.assertEqual(kept["fast"], ["tests/test_again.py", "tests/test_price.py"])
-        self.assertEqual(kept["not run against"], ["tests/test_page.py"], "a test file that starts something is no fast test, and a helper is no test")
-        self.assertIn("small changes to the lines the build added, against 2 fast test files run one at a time by `kd-one {file}`", said)
-        self.assertIn("Every file is run on every change.", said)
-        survived = [each for each in kept["survivors"]]
-        self.assertTrue(survived and all(each["path"] == "src/price.py" and each["line"] == 4 for each in survived), kept["survivors"])
-        self.assertIn(f"- {survived[0]['id']} src/price.py:4 (", said)
-        self.assertRegex(said, rf"Noticed by a test: {kept['changes'] - len(survived)} of {kept['changes']}\. No test noticed: {len(survived)}\.")
-        self.assertIn('note planning/slice-001 chose "ID: no person could observe it" "WHY"', said)
-        self.assertEqual(kept["repeats"], ["tests/test_again.py"])
-        self.assertIn("Test files that notice nothing another test file does not: 1 of 2.\n- tests/test_again.py: every change it noticed, another file noticed too", said)
-        self.assertIn("Measured by file, not by test", said)
-        self.assertEqual((self.copy / "src" / "price.py").read_text(encoding="utf-8"), PRICE, "nothing of the worktree is changed")
-        self.assertTrue(all("PAYMENT_KEY" not in environ for _test, environ in self.machine.ran_in), "each run has a bare environment")
+        self.assertEqual((kept["commit"], kept["measured"], kept["mutants"], kept["killed"], kept["timed out"], kept["survived"], kept["no coverage"], kept["score"]),
+                         (head, True, 6, 2, 1, 2, 1, 0.5))
+        self.assertEqual(kept["survivors"]["src/price.py"][0], {"line": 3, "mutator": "ArithmeticOperator", "ran": True})
+        self.assertEqual(kept["not broken"], ["src/page.py"], "a tool's settings, prose and tests are no code of the product's")
+        self.assertTrue((records / "mutation-report.json").is_file(), "the tool's whole report is kept beside it")
+        (copy, environ), = self.machine.ran_in
+        self.assertNotEqual(copy, self.copy, "a clean copy, not the worktree")
+        self.assertNotIn("PAYMENT_KEY", environ)
+        self.assertFalse((self.copy / "reports").exists(), "nothing of the worktree is changed")
 
-    def test_past_its_budget_each_change_is_run_until_one_file_notices_and_the_second_list_is_said_not_measured(self):
+    def test_a_run_that_stopped_at_the_first_test_does_not_say_which_tests_repeat(self):
         records = self.laid()
-        (records / "test-one").write_text(ONE + "\n", encoding="utf-8")
-        self.machine.notices = {"tests/test_price.py": lambda copy: (copy / "src" / "price.py").read_text(encoding="utf-8") != PRICE}
-        with mock.patch.object(build, "BUDGET", -1):
-            said = self.says("mutation")
-        self.assertIn("Each change is run until one file notices it", said)
-        self.assertIn("No test noticed: 0.", said)
-        self.assertIn("Test files that notice nothing another does not: not measured (each change was run only until one file noticed it).", said)
+        (records / "mutation").write_text(MUTATE + "\n", encoding="utf-8")
+        self.machine.report = tool_report([mutant(2, "Killed", killed=["1"]), mutant(3, "Killed", killed=["3"])])
+        said = self.says("mutation")
+        self.assertIn("Tests that notice nothing another test does not: not in this report (each break names only the first test that noticed it", said)
         self.assertIsNone(json.loads((records / "mutation.json").read_text(encoding="utf-8"))["repeats"])
-        with mock.patch.object(build, "BUDGET", -1):
-            self.assertIn("Every file is run on every change.", self.says("mutation", "--every"))
+        # Said by the tool's own settings to have run them all, one killer each is the whole truth: the two tests that noticed nothing repeat.
+        self.machine.report = tool_report([mutant(2, "Killed", killed=["1"], covered=["1", "2"]), mutant(3, "Killed", killed=["3"], covered=["3", "4"])], config={"disableBail": True})
+        self.assertIn("Tests that notice nothing another test does not: 2.\n", self.says("mutation"))
+        self.machine.report = tool_report([mutant(2, "Killed")], tests=False)
+        self.assertIn("not in this report (the report does not say which test noticed which break: the tool ran the tests as one, or does not tell them apart)", self.says("mutation"))
 
-    def test_where_no_fast_test_passes_alone_it_is_not_measured(self):
+    def test_the_reports_own_path_is_the_second_line_and_never_one_outside_the_project(self):
         records = self.laid()
-        (records / "test-one").write_text(ONE + "\n", encoding="utf-8")
-        self.machine.notices = {"tests/test_price.py": lambda copy: True, "tests/test_again.py": lambda copy: True}
-        self.assertIn("Not measured: no fast test file passes alone on a clean copy by `kd-one {file}` (2 failed or were slow, 1 start or reach something)", self.says("mutation"))
+        (records / "mutation").write_text(f"{MUTATE} out/report.json\nout/report.json\n", encoding="utf-8")
+        self.machine.report = tool_report([mutant(2, "Killed")])
+        self.assertIn("Breaks made: 1. Noticed by a test: 1.", self.says("mutation"))
+        for path in ("../report.json", "/tmp/report.json", "C:\\report.json"):
+            (records / "mutation").write_text(f"{MUTATE}\n{path}\n", encoding="utf-8")
+            self.assertIn(f"Not measured: the report's path (`{path}`) is not one inside the project.", self.says("mutation"))
+
+    def test_a_command_that_leaves_no_report_is_not_measured_and_says_how_it_ended(self):
+        records = self.laid()
+        (records / "mutation").write_text(MUTATE + "\n", encoding="utf-8")
+        said = self.says("mutation")
+        self.assertRegex(said, r"Not measured: `kd-mutate` ended with 1 after \d+\.\d minutes and left no report this script reads at `reports/mutation/mutation.json` "
+                               r"\(the score is under the tool's own limit\)\. Next: run it in the worktree to see why")
+        self.machine.report = {"files": {"src/price.py": {"mutants": [mutant(1, "CompileError")]}}}
+        self.assertIn("and its report holds no break that ran", self.says("mutation"))
+
+    def test_a_file_named_from_the_folder_the_tool_ran_in_is_named_from_the_projects(self):
+        self.assertEqual(build.placed_in("C:\\work\\copy\\src\\price.py", ["c:/work/copy"]), "src/price.py")
+        self.assertEqual(build.placed_in("./src/price.py", [""]), "src/price.py")
+        self.assertEqual(build.placed_in("/elsewhere/src/price.py", ["/work/copy"]), "/elsewhere/src/price.py")
+        self.assertIsNone(build.report_read({"no": "files"}))
+
+
+WHITE, BLACK = (255, 255, 255), (0, 0, 0)
 
 
 class Screens(Building):
+    """This machine's browser is stood in for at the end's own seam, and draws 360 across unless a test says otherwise."""
+
     def setUp(self):
         super().setUp()
-        self.shots = {}
+        self.shots, self.across = {}, 360
         patched = mock.patch.object(build.end, "capture", self.capture)
         patched.start()
         self.addCleanup(patched.stop)
 
     def capture(self, page, into):
-        pathlib.Path(into).write_bytes(self.shots.get(pathlib.Path(page).name, png(6, 4, (255, 255, 255))))
+        pathlib.Path(into).write_bytes(self.shots.get(pathlib.Path(page).name, png(self.across, 4, WHITE)))
         return True, ""
 
     def test_each_state_saved_is_set_beside_its_approved_page(self):
         records = self.begun()
         saved = records / "screens"
         saved.mkdir()
-        (saved / "S1.png").write_bytes(png(6, 4, (255, 255, 255)))
-        (saved / "S2.png").write_bytes(png(6, 4, (0, 0, 0)))
-        (saved / "S3.png").write_bytes(png(12, 8, (255, 255, 255)))
+        (saved / "S1.png").write_bytes(png(360, 4, WHITE))
+        (saved / "S2.png").write_bytes(png(360, 4, BLACK))
+        (saved / "S3.png").write_bytes(png(720, 8, WHITE))
         (saved / "S4.html").write_text("<h1>Refused</h1>", encoding="utf-8")
         self.says("note", "chose", "S5: taller lines", "the marks ran into each other")
+        (saved / "S6.png").write_bytes(png(360, 9, WHITE))
         said = self.says("screens")
         kept = json.loads((records / "screens.json").read_text(encoding="utf-8"))["states"]
         self.assertEqual(kept["S1"], "the same")
         self.assertRegex(kept["S2"], r"^differs on 100\.0% of the picture, between rows 0 and 3: .*S2-approved\.png beside .*S2\.png$")
-        self.assertIn("sizes differ: the approved page is 6x4 and yours 12x8", kept["S3"])
+        self.assertEqual(kept["S3"], "not measured: yours is 720 across and the approved page 360 (save the whole page 360 across, at scale 1)")
         self.assertEqual(kept["S4"], "the same", "a page saved as HTML is drawn by the same browser")
         self.assertEqual(kept["S5"], "noted")
-        self.assertEqual(kept["S6"], "not saved")
+        self.assertEqual(kept["S6"], "the same; the approved page is 4 long and yours 9, and the 4 rows both have are compared", "a whole page is as long as what it shows")
+        self.assertEqual(kept["S7"], "not saved")
+        self.assertIn("The states of a screen with an approved page: ", said)
+        self.assertIn(", drawn 360 across by this machine's browser.", said)
         self.assertIn("- S1 (renew.html): the same", said)
         self.assertIn("an example's own words and figures differ rightly", said)
-        self.assertRegex(said, r"Next: save each of S6, .* as the product shows it, .*/screens/STATE\.png")
+        self.assertRegex(said, r"Next: save each of S7, .* as the product shows it, .*/screens/STATE\.png \(the whole page 360 across, at scale 1\)")
+
+    def test_the_projects_own_playwright_draws_the_pages_at_the_plans_width(self):
+        records = self.begun()
+        self.lay({"node_modules/.bin/playwright": "#!/bin/sh\n", "node_modules/.bin/playwright.cmd": "@echo off\n", ".gitignore": "node_modules/\n"}, self.copy)
+        (records / "screens").mkdir()
+        (records / "screens" / "S1.png").write_bytes(png(360, 4, WHITE))
+        said = self.says("screens")
+        self.assertIn(", drawn 360 across by the project's Playwright.", said)
+        self.assertIn("- S1 (renew.html): the same", said)
+        words = self.machine.drew[0]
+        self.assertEqual(words[:4], ["screenshot", "--viewport-size", "360,800", "--full-page"])
+        self.assertTrue(words[4].startswith("file:") and words[4].endswith("/renew.html"), words[4])
+        self.assertTrue(words[5].endswith("S1-approved.png"))
+        self.assertIn("(`node_modules/.bin/playwright", said, "and the next state is saved by the same words")
+        self.assertIn(' screenshot --viewport-size 360,800 --full-page ADDRESS STATE.png`)', said)
+        self.assertIn("draws the approved pages with the project's Playwright)", self.says("begin"))
+
+    def test_a_browser_that_does_not_go_as_narrow_is_said_and_no_difference_is_reported(self):
+        # A real build, 2026-12-24: the machine's browser kept a window of about 500, every picture differed, and all ten were compared by eye.
+        records = self.begun()
+        self.across = 500
+        (records / "screens").mkdir()
+        (records / "screens" / "S1.png").write_bytes(png(360, 4, BLACK))
+        said = self.says("screens")
+        self.assertIn("- S1 (renew.html): not measured: this machine's browser drew the approved pages 500 across and not 360", said)
+        self.assertNotIn("differs", said)
+        self.assertIn("Nothing is said of a difference where the width was not met", said)
+        self.assertIn("With Playwright among the project's own tools the pages are drawn at 360", said)
+        self.assertFalse(json.loads((records / "screens.json").read_text(encoding="utf-8"))["measured"])
 
     def test_a_picture_the_browser_did_not_draw_is_said_not_measured(self):
         records = self.begun()
         (records / "screens").mkdir()
-        (records / "screens" / "S1.png").write_bytes(png(6, 4, (255, 255, 255)))
+        (records / "screens" / "S1.png").write_bytes(png(360, 4, WHITE))
         with mock.patch.object(build.end, "capture", lambda page, into: (False, "no browser on this machine")):
             self.assertIn("- S1 (renew.html): not measured: no browser on this machine", self.says("screens"))
         self.assertFalse(json.loads((records / "screens.json").read_text(encoding="utf-8"))["measured"])
@@ -466,8 +562,10 @@ class Ready(Screens):
             self.assertIn(part, said)
         last = said.strip().splitlines()[-1]
         self.assertTrue(last.startswith(f"No, of {head[:7]}: "), last)
-        for why in ("criteria or parts have neither a test or code nor a note", "the mutation was not measured (no command runs one test file alone)", "states of a screen were not saved"):
+        for why in ("criteria or parts have neither a test or code nor a note", "states of a screen were not saved"):
             self.assertIn(why, last)
+        self.assertIn("Not measured: the project has no mutation command.", said)
+        self.assertNotIn("mutation", last, "a project with no mutation command is not held for it")
         self.assertRegex(last, r"Next: mend each, commit, and .*build\.py\" ready planning/slice-001$")
         kept = json.loads((records / "ready.json").read_text(encoding="utf-8"))
         self.assertEqual((kept["commit"], kept["yes"]), (head, False))
@@ -476,34 +574,37 @@ class Ready(Screens):
         rows = build.criteria(self.read())
         head = self.built({"src/price.py": PRICE, "tests/test_price.py": "# " + ", ".join(row["name"] for row in rows) + "\n" + A_TEST})
         (records / "parts.md").write_text("".join(f"- {part}: src/price.py\n" for part in build.start.parts(self.read())), encoding="utf-8")
-        (records / "test-one").write_text(ONE + "\n", encoding="utf-8")
+        (records / "mutation").write_text(MUTATE + "\n", encoding="utf-8")
         (records / "screens").mkdir(exist_ok=True)
         for state in build.approved(self.read()):
-            (records / "screens" / f"{state}.png").write_bytes(png(6, 4, (255, 255, 255)))
+            (records / "screens" / f"{state}.png").write_bytes(png(360, 4, WHITE))
         return head
 
-    def test_a_change_no_test_noticed_holds_it_until_it_has_a_test_or_a_note(self):
+    def test_breaks_no_test_noticed_never_hold_it_and_a_command_with_no_report_does(self):
+        # A real build, 2026-12-24: a note was asked for each of 778 breaks, written by a script of the builder's own, and made the pull request too long.
         records = self.begun()
         head = self.all_held(records)
         said = self.says("ready")
-        survivors = json.loads((records / "mutation.json").read_text(encoding="utf-8"))["survivors"]
-        self.assertTrue(survivors)
-        self.assertIn(f"No, of {head[:7]}: {len(survivors)} changes no test noticed have neither a test nor a note", said.strip().splitlines()[-1])
-        for each in survivors:
-            self.says("note", "chose", f"{each['id']}: no person could observe it", "the figure is only logged")
+        self.assertIn(f"No, of {head[:7]}: the project's mutation command gave no report of this commit (`kd-mutate` ended with 1", said.strip().splitlines()[-1])
+        self.machine.report = tool_report([mutant(2, "Killed", killed=["1"]), mutant(3, "Survived", covered=["1"]), mutant(4, "NoCoverage")])
         said = self.says("ready")
-        self.assertIn("Measured on this commit already", said, "a mutation is not run again on the commit it was measured on")
+        self.assertIn("Run by a test and not noticed: 1. On a line no test runs: 1.", said)
         self.assertRegex(said.strip().splitlines()[-1], rf"^Yes, of {head[:7]}\. Next: .*build\.py\" read planning/slice-001, mend what the reader shows")
         self.assertTrue(json.loads((records / "ready.json").read_text(encoding="utf-8"))["yes"])
+        self.assertEqual(build.notes_of(records), [], "with no note of any break")
+        ran = len(self.machine.ran_in)
+        self.assertIn("Measured on this commit already: 2 of 3 breaks no test noticed, score 33.3%.", self.says("ready"))
+        self.assertEqual(len(self.machine.ran_in), ran, "a mutation is not run again on the commit it was measured on")
 
     def test_a_failing_check_and_a_file_in_no_commit_are_each_a_no(self):
         records = self.begun()
         self.all_held(records)
-        self.machine.notices = {"tests/test_price.py": lambda copy: (copy / "src" / "price.py").read_text(encoding="utf-8") != PRICE}
+        self.machine.report = tool_report([mutant(2, "Killed", killed=["1"])])
         self.machine.in_clean["sh check.sh"] = (1, "1 test failed")
         self.lay({"src/unsaved.py": "x = 1\n"}, self.copy)
         last = self.says("ready").strip().splitlines()[-1]
         self.assertIn("1 files are in no commit (the first: src/unsaved.py); the check fails on a clean copy", last)
+        self.assertNotIn("mutation", last)
 
 
 class TheReader(Building):
@@ -591,10 +692,43 @@ class Deliver(Building):
         self.assertIn("## Filed for a later slice\n\n- https://example.org/issues/", body)
         self.assertIn("## Notes from the build of slice-001", body)
         self.assertIn("### Chosen where the plan was silent\n\n- the region: the plan names none", body)
+        self.assertNotIn("left out of this text", body)
         self.assertIn("The pull request is opened: https://example.org/pull/7  (1 saved questions filed as issues)", said)
         self.assertIn(f"Green on {head[:7]}: check passed. Merging is the owner's", said)
         self.says("deliver")
         self.assertEqual(len([words for words in self.machine.hosted if words[:2] == ["issue", "create"]]), 1, "no issue is opened twice")
+
+    def test_notes_past_what_the_code_host_takes_are_cut_whole_by_what_matters_most_and_never_refused(self):
+        # A real build, 2026-12-24: some 800 notes made the text longer than the code host takes, and the builder swapped the notes file to get through.
+        records = self.begun()
+        self.said_ready(records, self.built({"src/price.py": PRICE}))
+        (records / "pull-request.md").write_text("# Renew a season ticket\n\nA subscriber renews and pays.\n", encoding="utf-8")
+        with open(records / "notes.jsonl", "w", encoding="utf-8") as kept:
+            for number in range(900):
+                kept.write(json.dumps({"kind": "chose", "what": f"choice {number}", "why": "a reason of about a hundred characters, as a real one is, so that nine hundred of them run past the limit", "at": ""}) + "\n")
+            kept.write(json.dumps({"kind": "looked-up", "what": "what the provider returns", "why": "its own page", "at": ""}) + "\n")
+            kept.write(json.dumps({"kind": "set-aside", "what": "whether a seat may be given away", "why": "refunds wait on it", "at": ""}) + "\n")
+            kept.write(json.dumps({"kind": "in-the-way", "what": "the check ran twice", "why": "four minutes", "at": ""}) + "\n")
+        said = self.says("deliver")
+        self.assertIn("The pull request is opened", said)
+        body = (records / "body.md").read_text(encoding="utf-8")
+        self.assertLessEqual(len(body), build.MOST)
+        self.assertGreater(len(body), build.MOST - 400, "as many as fit")
+        self.assertLess(body.index("### Questions set aside for the owner\n\n- whether a seat may be given away"), body.index("### Where a script or a rule got in the way\n\n- the check ran twice"))
+        self.assertLess(body.index("- the check ran twice"), body.index("- choice 0:"))
+        self.assertNotIn("what the provider returns", body, "the last kind in the order is the first left out")
+        kept_ = body.count("\n- choice ")
+        self.assertRegex(body.strip().splitlines()[-1], rf'^{901 - kept_} notes are left out of this text for its length \({900 - kept_} under "Chosen where the plan was silent", '
+                                                        r'1 under "Facts looked up"\): every note is kept on the builder\'s machine, in the build\'s records '
+                                                        r"\(building/slice-001/notes\.md, in no commit\)\.$")
+        self.assertEqual(len(build.notes_of(records)), 903, "the notes themselves are as they were")
+        # And a text of the builder's own past the limit is cut and said, with the notes' line after it.
+        (records / "pull-request.md").write_text("# Renew a season ticket\n\n" + "A line of the text.\n" * 5000, encoding="utf-8")
+        self.says("deliver")
+        body = (records / "body.md").read_text(encoding="utf-8")
+        self.assertLessEqual(len(body), build.MOST)
+        self.assertIn("(The text is cut here for its length: the whole of it is pull-request.md in the build's records.)", body)
+        self.assertIn("### Questions set aside for the owner\n\n- whether a seat may be given away", body)
 
     def test_a_red_check_is_the_builders_to_mend_and_names_no_other_script(self):
         records = self.begun()
