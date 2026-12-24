@@ -1464,8 +1464,9 @@ def frame_name(row):
     return re.sub(r"[^\w.-]+", "-", row).strip("-")
 
 
-def pixels(path):
-    """(width, height, the pixels as bytes, four a pixel) of a PNG of eight bits a channel, not interlaced, as a browser writes one."""
+def pixels(path, most=None):
+    """(width, height, the pixels as bytes, four a pixel) of a PNG of eight bits a channel, not interlaced, as a browser writes one. With
+    `most`, only its first `most` rows are read, and the height given is theirs: a whole page may be twenty screens long."""
     data = pathlib.Path(path).read_bytes()
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("not a PNG")
@@ -1486,7 +1487,12 @@ def pixels(path):
     channels = {0: 1, 2: 3, 4: 2, 6: 4}.get(colour)
     if depth != 8 or channels is None or interlace:
         raise ValueError(f"a PNG of {depth} bits, colour type {colour}, interlaced {interlace}: not read here")
-    raw, step, out, before = zlib.decompress(packed), width * channels, bytearray(), bytearray(width * channels)
+    step, out, before = width * channels, bytearray(), bytearray(width * channels)
+    if most is not None and most < height:
+        height = max(0, most)
+        raw = zlib.decompressobj().decompress(packed, height * (step + 1))
+    else:
+        raw = zlib.decompress(packed)
     for row in range(height):
         kind, line = raw[row * (step + 1)], bytearray(raw[row * (step + 1) + 1:(row + 1) * (step + 1)])
         for at_ in range(step):

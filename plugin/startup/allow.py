@@ -520,7 +520,29 @@ def built(words, where, told, environ):
         return False
     folder = pathlib.Path(os.path.expanduser(words[1]))
     folder = folder if folder.is_absolute() else pathlib.Path(where or os.getcwd()) / folder
-    return yes_kept(data_folder(environ, told), folder) is not None
+    data = data_folder(environ, told)
+    return yes_kept(data, folder) is not None or yes_kept(data, in_project(folder)) is not None
+
+
+def in_project(folder):
+    """A slice's folder inside a build's worktree, as the project's own folder holds it: the yes is kept for that one, and the builder's commands
+    are run from the worktree too. A linked worktree's `.git` is a file that names the project's (`gitdir: PROJECT/.git/worktrees/NAME`). The
+    folder itself where it is in no linked worktree."""
+    folder = pathlib.Path(folder).resolve()
+    for above in list(folder.parents)[:4]:
+        mark = above / ".git"
+        if mark.is_dir():
+            break
+        try:
+            named = mark.read_text(encoding="utf-8").strip() if mark.is_file() else ""
+        except (OSError, UnicodeDecodeError):
+            named = ""
+        if named.startswith("gitdir:"):
+            kept = pathlib.Path(named[len("gitdir:"):].strip())
+            if kept.parent.name == "worktrees" and kept.parent.parent.name == ".git":
+                return kept.parent.parent.parent / folder.relative_to(above)
+            break
+    return folder
 
 
 def own_script(words, root, where="", environ=None):

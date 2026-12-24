@@ -60,11 +60,12 @@ Everything else is yours to solve.
 1. **A foundation, in one commit**: the test tooling and the check
    command working, a workflow that runs that same command on the code
    host (pinned actions, least permissions, no secret), the shared names
-   and the interfaces the design draws. The mutation tool the stack
-   names is set up here too, on the files that hold rules, and the
-   linter is set to ignore marks in the code that silence it, where it
-   has such a switch. Nothing else is built until the check passes on
-   it.
+   and the interfaces the design draws. The mutation tool is set up
+   here too, on the files that hold rules: the one the stack names, and
+   where it names none, the established one for the language, which is
+   yours to add and note as `chose`. The linter is set to ignore marks
+   in the code that silence it, where it has such a switch. Nothing
+   else is built until the check passes on it.
 2. **The core rules**, tests first. Where the owner has real data for
    them, run the rules on it as soon as they pass their tests, and look
    at what comes out. What real data shows that the tests did not is a
@@ -73,11 +74,13 @@ Everything else is yours to solve.
    of your own choosing: a behaviour with its tests is a good step.
 4. **Look at it running** before calling anything done: start the
    product, do what a person would do, at the width the plan names.
-   Compare each screen with its approved page and mend what differs;
-   `build.py screens SLICE` measures the same comparison. Then look at
-   each screen once more with the text at twice its size: a word broken
-   across two lines, or a mark hidden or run through, is a fault to
-   mend.
+   Save each state of a screen as the product shows it, and once more
+   at twice its size. `build.py screens SLICE` sets each beside its
+   approved page in one picture and counts nothing: look at every
+   picture yourself. A part missing or one too many, a colour, a size,
+   a space, a word broken across two lines, a mark hidden or run
+   through: each is a fault to mend. An example's own words and figures
+   differ rightly.
 
 **A slice too large for one pass.** After the foundation is committed,
 you may hand parts to helpers. Each helper owns its folders alone and is
@@ -115,7 +118,7 @@ as you like; each reports what it found and what to do about it:
 | `build.py check SLICE` | The check command on a clean copy of the commit with nothing set, as the code host will run it. Names any change to a tool's settings, a limit or an ignore list, and every mark that silences a check. |
 | `build.py holds SLICE` | Every criterion and every part of the design, each with the test that holds it and the code that builds it. What has neither is either built now or named in your notes as not built, with why. |
 | `build.py mutation SLICE` | The stack's own mutation tool, run on the files that hold rules: the breaks no test noticed, file by file, and the tests that catch nothing another test does not. |
-| `build.py screens SLICE` | Each screen beside its approved page. |
+| `build.py screens SLICE` | One picture for each state of a screen, its approved page on the left and yours on the right, and a second with both at twice the size. It counts nothing: you look at each. |
 
 Then one round of mending, on everything those four show:
 

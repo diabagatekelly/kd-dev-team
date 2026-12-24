@@ -92,7 +92,7 @@ class Owner(ts.Fake):
             return 0, "a1b2c3\tHEAD"
         if not shell and pathlib.Path(command[0]).name.startswith("playwright"):
             self.drew.append(command[1:])
-            pathlib.Path(command[-1]).write_bytes(png(360, 4, (255, 255, 255)))
+            pathlib.Path(command[-1]).write_bytes(png(int(command[3].split(",")[0]), 4, (255, 255, 255)))
             return 0, ""
         if not shell and command[:2] == ["git", "push"]:
             self.pushed.append(command[2:])
@@ -168,8 +168,9 @@ class Begin(Building):
         self.assertIn("- check: sh check.sh", said)
         self.assertIn("- the plan's open facts, each as it was read or tested: planning/slice-001/009_open-facts.md", said)
         self.assertIn('build.py" deliver planning/slice-001', said)
-        self.assertIn("- mutation: two lines, written once the foundation has the stack's mutation tool set up on the files that hold rules", said)
-        self.assertIn("the whole page 360 across at scale 1", said)
+        self.assertIn("- mutation: two lines, written once the foundation has the mutation tool set up on the files that hold rules (the stack's, or where it names none "
+                      "the established one for the language, yours to add and note as `chose`)", said)
+        self.assertIn("the whole page 360 across at scale 1, and at twice the size, which is the whole page 180 across", said)
         for verb, _more, says in build.COMMANDS:
             self.assertIn(f'build.py" {verb} planning/slice-001', said)
             self.assertIn(f"\n      {says}\n", said, "each command with what it does, how long it takes and what makes it say no")
@@ -200,6 +201,36 @@ class Begin(Building):
         self.assertIn("Noted under", self.says("note", "chose", "a name", "the plan gives none"))
         self.assertTrue((second / "building" / "slice-001" / "notes.md").is_file(), "every later command finds the build by its name")
         self.assertEqual(self.says("begin", "--as", "Not A Name", code=2).strip(), "`Not A Name` is no name for a build: small letters, figures and dashes.")
+
+    def test_a_command_run_inside_a_builds_worktree_is_of_that_build_and_from_the_project_the_last_begun_or_the_one_named(self):
+        # A real build, 2026-12-24: run from the worktree the commands said the build had not begun, and from the project only the last build begun was reached.
+        self.says("begin", "--yes")
+        self.says("begin", "--yes", "--as", "second")
+        second = self.copy.with_name("slice-001-second")
+
+        def inside(tree, *words):
+            said = io.StringIO()
+            code = build.main([words[0], str(tree / "planning" / self.name), *words[1:]], said, self.machine.within(tree))
+            self.assertEqual(code, 0, said.getvalue())
+            return said.getvalue()
+
+        said = inside(self.copy, "note", "chose", "a name", "the plan gives none")
+        self.assertNotIn("begun last", said)
+        self.assertTrue((self.copy / "building" / "slice-001" / "notes.md").is_file(), "inside the slice's own build, though another was begun after it")
+        self.assertFalse((second / "building" / "slice-001" / "notes.md").exists())
+        said = inside(second, "note", "saved", "a later thing", "not this slice's")
+        self.assertIn("Noted under \"Saved for a later slice\" (1 there now): " + (second / "building" / "slice-001" / "notes.md").as_posix(), said)
+        said = self.says("note", "chose", "another name", "the plan gives none")
+        self.assertTrue(said.startswith("This is of the build begun last, `second` (branch build/slice-001-second). The slice has others (the one under the slice's own "
+                                        "name): `--as NAME` after the command names one, and a command run inside a build's worktree is of that build.\n"), said)
+        self.says("begin", "--yes", "--as", "third")
+        said = self.says("note", "chose", "a third name", "the plan gives none", "--as", "second")
+        self.assertNotIn("begun last", said)
+        self.assertIn("(2 there now): " + (second / "building" / "slice-001" / "notes.md").as_posix(), said, "a build named is reached whichever was begun last")
+        self.assertIn('build.py" check planning/slice-001 --as second\n', inside(second, "begin"), "and each command it prints names its build")
+        self.assertRegex(self.says("check", "--as", "fourth", code=1), r"^Could not run: the build of slice-001 has not begun: there is no worktree on build/slice-001-fourth "
+                                                                       r"\(a build of it is there, second, the one under the slice's own name, third: `--as NAME` after the command")
+        self.assertEqual(self.says("check", "--as", code=2), build.__doc__ + "\n")
 
     def test_an_earlier_build_of_the_slice_is_never_built_over(self):
         self.git("worktree", "add", "-q", "-b", "build/slice-001", str(self.copy), "main")
@@ -291,6 +322,30 @@ class TheCheck(Building):
         self.assertIn("Do not cut it at arbitrary lines", said)
         self.assertRegex(said.strip().splitlines()[-1], r"^Next: mend the code in the worktree, commit, and .*build\.py\" check planning/slice-001$")
 
+    def test_a_failing_check_says_its_end_keeps_the_whole_and_says_why_a_clean_copy_differs(self):
+        # A real build, 2026-12-24: the check passed in the worktree and failed on the clean copy, and the builder read this script to learn how
+        # the copy is made and ran the check by hand to see all it said.
+        records = self.begun()
+        head = self.built({"src/price.py": PRICE})
+        long = "\n".join(f"step {number} went well" for number in range(1, 200)) + "\n\x1b[31mError: Cannot find module './made/table.json'\x1b[0m\nthe check ended with 1"
+        self.machine.in_clean["sh check.sh"] = (1, long)
+        said = self.says("check")
+        self.assertIn("(the last 60 of 201 lines)\nstep 142 went well\n", said)
+        self.assertNotIn("step 141 went well", said)
+        self.assertIn("Error: Cannot find module './made/table.json'\nthe check ended with 1\n", said, "its colours taken out")
+        kept = records / "check-failed.txt"
+        self.assertIn(f"All it said: {kept.as_posix()}", said)
+        whole = kept.read_text(encoding="utf-8")
+        self.assertTrue(whole.startswith(f"`sh check.sh` on a clean copy of {head}, ended with 1\n") and "step 1 went well" in whole)
+        self.assertIn(f"The clean copy holds what the commit {head[:7]} holds and nothing else, in a temporary folder (`git worktree add --detach`); "
+                      "`uv sync --frozen` is run in it, then the check", said)
+        for cause in ("a file the check needs that is in no commit or that git passes over (`git status --short --ignored`)",
+                      "a step that relies on what an earlier step or an earlier run left", "a setting only this machine has"):
+            self.assertIn(cause, said)
+        self.machine.in_clean["uv sync --frozen"] = (1, "error: the lockfile needs to be updated")
+        said = self.says("check")
+        self.assertIn(f"The install (`uv sync --frozen`) FAILED on a clean copy of {head[:7]}, with a bare environment: it ended with 1.\nerror: the lockfile needs to be updated", said)
+
     def test_a_failure_no_gate_explains_points_to_the_page(self):
         self.begun()
         self.built({"src/price.py": PRICE})
@@ -304,25 +359,50 @@ class TheCheck(Building):
             self.assertIn(gate, [found for found, _to_do in build.gate_lines(words)], words)
         self.assertEqual(build.gate_lines("everything passed"), [])
 
-    def test_it_names_each_setting_changed_since_the_first_commit_and_each_mark_that_silences_a_check(self):
+    def test_it_names_what_may_have_changed_a_gate_since_the_first_commit_and_each_mark_that_silences_a_check(self):
         self.begun()
-        self.built({"ruff.toml": "line-length = 100\n", "package.json": '{"scripts": {"check": "eslint . && tsc"}}\n', "pyproject.toml": "[project]\nname = \"x\"\n\n[tool.ruff]\nselect = [\"C901\"]\n",
-                    "src/price.py": PRICE}, "The foundation")
-        self.built({"ruff.toml": "line-length = 200\n", "package.json": '{"scripts": {"check": "eslint ."}}\n', "pyproject.toml": "[project]\nname = \"y\"\n\n[tool.ruff]\nselect = []\n",
-                    ".eslintignore": "src/\n", "src/price.py": PRICE + "x = compute()  # noqa: F821\n", "tests/test_price.py": "import unittest\n\n@unittest.skip('later')\nclass T(unittest.TestCase):\n    pass\n"})
-        said = self.says("check")
-        self.assertIn("Changed since the build's first commit, of a tool's settings, a limit or an ignore list: 4.", said)
-        for line in ("- .eslintignore: added", "- package.json: its scripts changed (check)", "- pyproject.toml: a tool's settings changed (`[tool...]`)", "- ruff.toml: changed"):
+        self.built({"ruff.toml": "line-length = 100\n", "package.json": '{"scripts": {"check": "eslint . --max-warnings 0 && tsc"}}\n',
+                    "pyproject.toml": "[project]\nname = \"x\"\n\n[tool.ruff]\nselect = [\"C901\"]\n", ".prettierignore": "dist/\n", "src/price.py": PRICE}, "The foundation")
+        self.built({"ruff.toml": "line-length = 200\nextend-exclude = [\"src/old\"]\n", "package.json": '{"scripts": {"check": "eslint ."}}\n',
+                    "pyproject.toml": "[project]\nname = \"y\"\n\n[tool.ruff]\nselect = []\n", ".eslintignore": "src/\n", ".prettierignore": "dist/\nsrc/made/\n",
+                    "eslint.config.js": "export default []\n", "src/price.py": PRICE + "x = compute()  # noqa: F821\n",
+                    "tests/test_price.py": "import unittest\n\n@unittest.skip('later')\nclass T(unittest.TestCase):\n    pass\n"})
+        with mock.patch.object(build.start, "command_of", lambda read, name: {"check": "npm run check", "install": ""}.get(name, "")):
+            said = self.says("check")
+        self.assertIn("Changed since the build's first commit, of what may be a gate (a tool's settings, an ignore list, a command the check runs): 6.", said)
+        for line in ("- .eslintignore: the list of what a check passes over grew by 1 (the first: `src/`)",
+                     "- .prettierignore: the list of what a check passes over grew by 1 (the first: `src/made/`)",
+                     "- eslint.config.js: added after the first commit, read it",
+                     "- package.json: 2 of the commands the check ran are gone or run with other words (the first: `eslint . --max-warnings 0`), read it",
+                     "- pyproject.toml: a tool's settings changed (`[tool...]`), read it",
+                     "- ruff.toml: changed, read it (1 of its new lines name an ignore, an off, a skip or a limit; the first: `extend-exclude = [\"src/old\"]`)"):
             self.assertIn(line, said)
         self.assertIn("Marks in the build's lines that silence a check or skip a test: 2.", said)
         self.assertIn("- src/price.py:5: x = compute()  # noqa: F821", said)
         self.assertIn("- tests/test_price.py:3: @unittest.skip('later')", said)
         self.assertIn("A gate is never passed by changing the gate", said)
 
+    def test_scripts_added_or_given_other_names_with_the_check_running_what_it_ran_are_no_gate_changed(self):
+        # A real build, 2026-12-24: the check's one line was cut into a script a tool, and every script's name was listed as a setting changed.
+        before = {"check": "pnpm run types && pnpm run lint && jscpd src tests && pnpm test", "types": "tsc --noEmit", "lint": "eslint . --max-warnings 0", "test": "vitest run"}
+        after = {"check": 'pnpm run "/^check:/" && pnpm run product', "check:types": "tsc --noEmit", "check:lint": "eslint . --max-warnings 0", "check:duplication": "jscpd src tests",
+                 "product": "run-s product:*", "product:unit": "vitest run", "product:journeys": "playwright test", "start": "next start"}
+        ran = build.check_commands(before, "pnpm run check")
+        self.assertEqual(ran, {"tsc --noEmit", "eslint . --max-warnings 0", "jscpd src tests", "vitest run"})
+        self.assertEqual(ran - build.check_commands(after, "pnpm run check"), set())
+        self.assertNotIn("next start", build.check_commands(after, "pnpm run check"), "a script the check does not reach is not the check's")
+        self.assertEqual(build.check_commands(before, "pnpm run check") - build.check_commands({**after, "check:lint": "eslint ."}, "pnpm run check"), {"eslint . --max-warnings 0"})
+        self.assertEqual(build.check_commands(before, "sh check.sh"), ran, "where the check names no script, every script's commands are held")
+        self.begun()
+        self.built({"package.json": json.dumps({"scripts": before}), "src/price.py": PRICE}, "The foundation")
+        self.built({"package.json": json.dumps({"scripts": after})})
+        with mock.patch.object(build.start, "command_of", lambda read, name: {"check": "pnpm run check", "install": ""}.get(name, "")):
+            self.assertIn("a command the check runs): 0.", self.says("check"))
+
     def test_a_first_commit_alone_changes_no_setting(self):
         self.begun()
         self.built({"ruff.toml": "line-length = 100\n"})
-        self.assertIn("ignore list: 0.", self.says("check"))
+        self.assertIn("a command the check runs): 0.", self.says("check"))
 
 
 class Holds(Building):
@@ -397,9 +477,11 @@ class Mutation(Building):
     def test_with_no_mutation_command_it_is_not_measured_says_what_to_write_and_nothing_stands_in(self):
         records = self.laid()
         said = self.says("mutation")
-        self.assertIn("Not measured: the project has no mutation command. Next: where the stack has an established mutation tool, set it up on the files that hold rules, "
-                      "and write in " + (records / "mutation").as_posix(), said)
-        self.assertIn("nothing stands in for the tool", said)
+        # A real build, 2026-12-24: the stack named no mutation tool, a new dependency was the plan's to decide, and the build went unmeasured.
+        self.assertIn("Not measured: the project has no mutation command. Next: set up the mutation tool on the files that hold rules: the one the plan's stack names, and "
+                      "where it names none, the established one for the language, which is the builder's to add (it only checks the code and never ships in the "
+                      "product) and to note as `chose`. Then write in " + (records / "mutation").as_posix(), said)
+        self.assertIn("nothing stands in for one", said)
         self.assertRegex(said, r"Test lines for each line of the product's code: \d+\.\d\d \(\d+ to 6\)")
         self.assertFalse((records / "mutation.json").exists())
         self.assertEqual(self.machine.ran_in, [], "no test is run by this script itself")
@@ -490,59 +572,87 @@ class Screens(Building):
         pathlib.Path(into).write_bytes(self.shots.get(pathlib.Path(page).name, png(self.across, 4, WHITE)))
         return True, ""
 
-    def test_each_state_saved_is_set_beside_its_approved_page(self):
+    def test_each_state_saved_is_set_beside_its_approved_page_in_one_picture_and_nothing_is_counted(self):
+        # A real build, 2026-12-24: ten of ten screens "differed", by 10 to 32% of their pixels, since an example's words and the real ones never match.
         records = self.begun()
-        saved = records / "screens"
+        saved, compared = records / "screens", records / "screens" / "compared"
         saved.mkdir()
         (saved / "S1.png").write_bytes(png(360, 4, WHITE))
-        (saved / "S2.png").write_bytes(png(360, 4, BLACK))
+        (saved / "S2.png").write_bytes(png(360, 9, BLACK))
         (saved / "S3.png").write_bytes(png(720, 8, WHITE))
         (saved / "S4.html").write_text("<h1>Refused</h1>", encoding="utf-8")
         self.says("note", "chose", "S5: taller lines", "the marks ran into each other")
-        (saved / "S6.png").write_bytes(png(360, 9, WHITE))
         said = self.says("screens")
-        kept = json.loads((records / "screens.json").read_text(encoding="utf-8"))["states"]
-        self.assertEqual(kept["S1"], "the same")
-        self.assertRegex(kept["S2"], r"^differs on 100\.0% of the picture, between rows 0 and 3: .*S2-approved\.png beside .*S2\.png$")
-        self.assertEqual(kept["S3"], "not measured: yours is 720 across and the approved page 360 (save the whole page 360 across, at scale 1)")
-        self.assertEqual(kept["S4"], "the same", "a page saved as HTML is drawn by the same browser")
-        self.assertEqual(kept["S5"], "noted")
-        self.assertEqual(kept["S6"], "the same; the approved page is 4 long and yours 9, and the 4 rows both have are compared", "a whole page is as long as what it shows")
-        self.assertEqual(kept["S7"], "not saved")
-        self.assertIn("The states of a screen with an approved page: ", said)
-        self.assertIn(", drawn 360 across by this machine's browser.", said)
-        self.assertIn("- S1 (renew.html): the same", said)
-        self.assertIn("an example's own words and figures differ rightly", said)
-        self.assertRegex(said, r"Next: save each of S7, .* as the product shows it, .*/screens/STATE\.png \(the whole page 360 across, at scale 1\)")
+        kept = json.loads((records / "screens.json").read_text(encoding="utf-8"))
+        states = kept["states"]
+        self.assertEqual(states["S1"], (compared / "S1.png").as_posix() + "; at twice the size: not drawn, which needs the project's own Playwright")
+        self.assertTrue(states["S2"].startswith((compared / "S2.png").as_posix() + "; "))
+        self.assertIn("(yours is 720 across and not 360 (save the whole page 360 across, at scale 1))", states["S3"])
+        self.assertTrue(states["S4"].startswith((compared / "S4.png").as_posix()), "a page saved as HTML is drawn by the same browser")
+        self.assertEqual((states["S5"], states["S6"]), ("noted", "not saved"))
+        self.assertTrue(kept["measured"])
+        width, height, pixels = build.end.pixels(compared / "S2.png")
+        self.assertEqual((width, height), (360 + build.GAP + 360, 9), "the approved page, a band, and the build's, as long as the longer")
+        row = lambda number: pixels[number * width * 4:(number + 1) * width * 4]
+        self.assertEqual(row(0), bytes((*WHITE, 255)) * 360 + b"\x80\x80\x80\xff" * build.GAP + bytes((*BLACK, 255)) * 360)
+        self.assertEqual(row(8)[:4], bytes((*WHITE, 255)), "white under the shorter of the two")
+        self.assertEqual(build.end.pixels(compared / "S2.png", 2)[:2], (width, 2), "a picture is read as far as it is asked for")
+        self.assertNotRegex(said, r"differs on|the same|% of the picture")
+        self.assertIn("In each picture the approved page is on the left and yours on the right, 360 across, drawn by this machine's browser. Nothing is counted", said)
+        self.assertIn("- S1 (renew.html): " + (compared / "S1.png").as_posix(), said)
+        self.assertIn("What to look for: a part missing or one too many, a colour, a size, a space, a word broken across two lines, a mark hidden or run through.", said)
+        self.assertIn("An example's own words and figures differ rightly.", said)
+        self.assertIn("With Playwright among the project's own tools the pages are drawn at 360 whatever the machine's browser allows, and at twice the size", said)
+        self.assertRegex(said, r"Next: save each of S6, .* as the product shows it, .*/screens/STATE\.png \(the whole page 360 across, at scale 1\)")
 
-    def test_the_projects_own_playwright_draws_the_pages_at_the_plans_width(self):
+    def test_the_projects_own_playwright_draws_the_pages_at_the_plans_width_and_at_twice_the_size(self):
         records = self.begun()
         self.lay({"node_modules/.bin/playwright": "#!/bin/sh\n", "node_modules/.bin/playwright.cmd": "@echo off\n", ".gitignore": "node_modules/\n"}, self.copy)
-        (records / "screens").mkdir()
-        (records / "screens" / "S1.png").write_bytes(png(360, 4, WHITE))
+        saved, compared = records / "screens", records / "screens" / "compared"
+        saved.mkdir()
+        (saved / "S1.png").write_bytes(png(360, 4, WHITE))
+        (saved / "S1-twice.png").write_bytes(png(180, 6, BLACK))
+        (saved / "S2.png").write_bytes(png(360, 4, WHITE))
+        (saved / "S4.html").write_text("<h1>Refused</h1>", encoding="utf-8")
         said = self.says("screens")
-        self.assertIn(", drawn 360 across by the project's Playwright.", said)
-        self.assertIn("- S1 (renew.html): the same", said)
+        states = json.loads((records / "screens.json").read_text(encoding="utf-8"))["states"]
+        self.assertEqual(states["S1"], f"{(compared / 'S1.png').as_posix()}; at twice the size: {(compared / 'S1-twice.png').as_posix()}")
+        self.assertEqual(build.end.pixels(compared / "S1-twice.png")[:2], (180 + build.GAP + 180, 6))
+        self.assertEqual(states["S2"], f"{(compared / 'S2.png').as_posix()}; at twice the size: not saved (S2-twice.png, the whole page 180 across)")
+        self.assertEqual(states["S4"], f"{(compared / 'S4.png').as_posix()}; at twice the size: {(compared / 'S4-twice.png').as_posix()}", "a page saved as HTML is drawn at both sizes")
+        self.assertIn(", drawn by the project's Playwright.", said)
         words = self.machine.drew[0]
         self.assertEqual(words[:4], ["screenshot", "--viewport-size", "360,800", "--full-page"])
         self.assertTrue(words[4].startswith("file:") and words[4].endswith("/renew.html"), words[4])
         self.assertTrue(words[5].endswith("S1-approved.png"))
-        self.assertIn("(`node_modules/.bin/playwright", said, "and the next state is saved by the same words")
-        self.assertIn(' screenshot --viewport-size 360,800 --full-page ADDRESS STATE.png`)', said)
-        self.assertIn("draws the approved pages with the project's Playwright)", self.says("begin"))
+        self.assertEqual(self.machine.drew[1][:4], ["screenshot", "--viewport-size", "180,400", "--full-page"], "twice the size is the page half as wide")
+        self.assertTrue(self.machine.drew[1][5].endswith("S1-approved-twice.png"))
+        self.assertIn("at the one at twice the size (180 across, as a browser at 200% shows the page)", said)
+        self.assertIn("(`node_modules/.bin/playwright screenshot --viewport-size 360,800 --full-page ADDRESS STATE.png`, and at twice the size "
+                      "`node_modules/.bin/playwright screenshot --viewport-size 180,400 --full-page ADDRESS STATE-twice.png`)", said, "and the next state is saved by the same words")
+        self.assertNotIn("With Playwright among the project's own tools", said)
+        self.assertIn("drawn with the project's Playwright)", self.says("begin"))
 
-    def test_a_browser_that_does_not_go_as_narrow_is_said_and_no_difference_is_reported(self):
-        # A real build, 2026-12-24: the machine's browser kept a window of about 500, every picture differed, and all ten were compared by eye.
+    def test_a_page_longer_than_three_screens_is_shown_by_its_first_rows_and_the_whole_pictures_are_named(self):
+        records = self.begun()
+        (records / "screens").mkdir()
+        (records / "screens" / "S1.png").write_bytes(png(360, 9, BLACK))
+        with mock.patch.object(build, "ROWS", 3):
+            self.says("screens")
+        compared = records / "screens" / "compared"
+        self.assertEqual(build.end.pixels(compared / "S1.png")[:2], (360 + build.GAP + 360, 3))
+        self.assertIn(f"(the first 3 rows of each; the approved page is 4 long and yours 9, whole at {(compared / 'S1-approved.png').as_posix()} and "
+                      f"{(records / 'screens' / 'S1.png').as_posix()})", json.loads((records / "screens.json").read_text(encoding="utf-8"))["states"]["S1"])
+
+    def test_a_browser_that_does_not_go_as_narrow_is_said_beside_the_picture(self):
+        # A real build, 2026-12-24: the machine's browser kept a window of about 500, and every picture was cut on its right.
         records = self.begun()
         self.across = 500
         (records / "screens").mkdir()
         (records / "screens" / "S1.png").write_bytes(png(360, 4, BLACK))
         said = self.says("screens")
-        self.assertIn("- S1 (renew.html): not measured: this machine's browser drew the approved pages 500 across and not 360", said)
-        self.assertNotIn("differs", said)
-        self.assertIn("Nothing is said of a difference where the width was not met", said)
-        self.assertIn("With Playwright among the project's own tools the pages are drawn at 360", said)
-        self.assertFalse(json.loads((records / "screens.json").read_text(encoding="utf-8"))["measured"])
+        self.assertIn("(this machine's browser drew the approved page 500 across and not 360)", said)
+        self.assertNotIn("differs on", said)
 
     def test_a_picture_the_browser_did_not_draw_is_said_not_measured(self):
         records = self.begun()

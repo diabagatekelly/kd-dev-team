@@ -20,8 +20,11 @@ Then take the first of these that does the whole job:
 3. a dependency already installed;
 4. new code.
 
-A new dependency is a decision of the plan's, not of a session's. Never
-add one for a few lines.
+A new dependency the product runs on is a decision of the plan's, not of
+a session's. Never add one for a few lines. A tool that only checks the
+code and never ships in the product (a mutation tool, a linter's
+plug-in) is yours to add where the plan's stack names none: the
+established one for the language, noted with its reason.
 
 This never cuts three things: checking input where it enters the product,
 handling a failure that would lose or corrupt data, and what the plan

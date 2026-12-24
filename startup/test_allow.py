@@ -524,6 +524,28 @@ class TheBuild(unittest.TestCase):
         self.assertIsNone(self.decided(f"{build} remove planning/slice-001"), "no such command")
         self.assertIsNone(self.decided(f"{build}"))
 
+    def test_the_builders_commands_run_from_the_builds_worktree_go_by_the_yes_kept_for_the_projects_own_folder(self):
+        # A real build, 2026-12-24: the builder works in the worktree, and ran its script from there.
+        tree = self.project.parent / f"{self.project.name}-builds" / "slice-001"
+        self.addCleanup(shutil.rmtree, tree.parent, True)
+        (tree / "planning" / "slice-001").mkdir(parents=True)
+        (tree / ".git").write_text(f"gitdir: {(self.project / '.git' / 'worktrees' / 'slice-001').as_posix()}\n", encoding="utf-8")
+        build = f"python3 -I {self.p('build/build.py')}"
+
+        def from_tree(command):
+            out = io.StringIO()
+            allow.main(json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": tree.as_posix()}), str(self.root), out, self.environ)
+            return json.loads(out.getvalue() or "{}").get("hookSpecificOutput", {}).get("permissionDecision")
+
+        self.assertIsNone(from_tree(f"{build} check planning/slice-001"), "not before the yes")
+        self.say_yes()
+        for command in (f"{build} check planning/slice-001", f"{build} ready planning/slice-001 --as second", f'{build} note planning/slice-001 chose "a name" "why"'):
+            self.assertEqual(from_tree(command), "allow", command)
+        self.assertIsNone(from_tree(f"{build} check planning/slice-002"), "a yes is for its own slice")
+        self.assertIsNone(from_tree(f"{build} begin planning/slice-001 --yes"))
+        (tree / ".git").write_text("gitdir: /somewhere/else\n", encoding="utf-8")
+        self.assertIsNone(from_tree(f"{build} check planning/slice-001"), "a folder that is no worktree of a project is its own")
+
     def test_the_yes_itself_the_owners_word_and_every_other_script_of_the_build_are_asked(self):
         self.say_yes()
         for command in (f"python3 -I {self.p('build/steer.py')} yes planning/slice-001", f"python3 -I {self.p('build/steer.py')} owner planning/slice-001 cold-1:2 ship",

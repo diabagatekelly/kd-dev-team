@@ -6716,3 +6716,72 @@ asking is listed apart, so it can be overturned.
       where the builder says, how long it takes on a real slice's
       rules, and that the project's Playwright draws a saved page from
       a `file:` address with the browsers the project installed.
+151. **What the second real build showed: whose the mutation tool is,
+    commands from the worktree, a failing check that explains itself,
+    a gate changed told from a script renamed, and pictures to look at
+    in place of a count (2026-12-24, in 0.2.0).** The builder built the
+    same slice again in 34 minutes from the owner's yes, with 19 notes
+    where the first had 815. An audit of it found no grave defect.
+    What it showed is mended in one batch, the version unchanged.
+    - **A tool that only checks the code is the builder's to add.**
+      The plan's stack named no mutation tool, the code page said a new
+      dependency is the plan's to decide, and so the builder rightly
+      added none and the measure fell between the two rules. The page
+      now tells apart a dependency the product runs on (the plan's) and
+      a tool that only checks the code and never ships (a mutation
+      tool, a linter's plug-in): where the stack names none, the
+      builder adds the established one for the language and notes it
+      as `chose`. The skill's foundation and `mutation`'s "not
+      measured" say the same.
+    - **Every command from the worktree, and a build by its name.**
+      Run inside a build's worktree, a command said the build had not
+      begun, and from the project only the build begun last was
+      reached. A command is now of the worktree it is run in, found
+      among git's worktrees by its branch; from the project's folder it
+      is of the build begun last, `--as NAME` after any command names
+      another, and where a slice has several builds and none is named
+      the first line says which this is. Each command the script
+      prints carries its build's name. `startup/allow.py` finds the
+      owner's yes from a worktree by the worktree's own `.git` file,
+      which names the project's.
+    - **A failing check says why.** The check passed in the worktree
+      and failed on the clean copy, and the builder read the script and
+      ran the check by hand. A failure now prints the last 60 lines of
+      what was said, keeps the whole in the records
+      (`check-failed.txt`), says how the clean copy is made and with
+      what, and names the three usual causes of the difference: a file
+      in no commit or passed over by git, a step that relies on what an
+      earlier step or run left, a setting only this machine has.
+    - **A gate changed, and not a script renamed.** `check` listed
+      every script of `package.json` whose name or line had changed,
+      though the check ran what it had run. It now
+      follows the stack's check command through the scripts (a name, a
+      pattern, `run-s`) to the commands that run a tool, and says only
+      those that are gone or run with other words. An ignore list is
+      said where it grew. A tool's settings file that changed is said
+      in one line to be read, with the count of its new lines that
+      name an ignore, an off, a skip or a limit; which of those
+      loosens a gate is not a thing this script can tell.
+    - **Screens are looked at, not counted.** Drawn at a true 360 the
+      ten screens "differed" by 10 to 32% of their pixels, since an
+      approved page holds an example's words and the product the real
+      ones: the count said nothing, and the builder compared by eye
+      again. `screens` now makes one picture for each state, the
+      approved page on the left and the build's on the right (the
+      first three screens of a long page, the whole pictures named),
+      and a second with both at twice the size, which is the page
+      drawn half as wide as a browser at 200% shows it
+      (`--viewport-size 180,400`; Playwright's command has a size for
+      the window and none for the text). The builder saves
+      `STATE-twice.png` beside `STATE.png`, or `STATE.html` alone. It
+      says what to look for and counts nothing; `ready` is held, as
+      before, only for a state neither saved nor noted.
+    - **The text.** The skill's foundation sentence, its paragraph on
+      looking at the product running and the `screens` row of its
+      table; one sentence of the code page.
+    - **Not changed, and worth knowing:** the owner's one yes is kept
+      for a slice, so a second build of it under another name is not
+      asked for again by the script.
+    - **Not proven without a real build:** a page drawn 180 across by
+      the project's Playwright, the pictures of two as a session reads
+      them, and how long reading the pictures of a long page takes.
