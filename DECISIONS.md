@@ -6863,8 +6863,8 @@ asking is listed apart, so it can be overturned.
       duplication tool, a test runner with a limit on coverage), and
       how long two rounds of a real check's scripts take.
 
-153. **What a fourth real build showed: the script's own costs, and the
-     skill cut back to what the builder must do** (2026-12-25).
+153. **What a fourth real build showed: the script's own costs**
+     (2026-12-25).
     - **Seen:** the code was written in about 40 minutes of a build of
       2 hours 40. Four mutation runs took about 100 minutes, two of
       them inside `ready` after mends of a few lines. `begin` refused
@@ -6880,16 +6880,17 @@ asking is listed apart, so it can be overturned.
       where there is no measure yet; a report that does not tell the
       tests apart says so, and says that the tool's runner for the
       test tool would.
-    - **The skill cut back:** over three batches it had grown by a
-      quarter, each time by sentences fitted to one run. From here a
-      finding of one run becomes a test of the script and a line the
-      script prints where it applies; the skill and the shared pages
-      change only where what the builder may or must do changes. Cut:
-      the long form of beginning in a fresh session, whose tool the
-      mutation tool is (the code page says it), the linter's switch,
-      the list of what differs on a screen, what `holds` and
-      `mutation` print themselves, and the two rules of mending that
-      the mutation run prints.
+    - **The skill kept as it stood:** a first cut of it, made the same
+      day, took out sentences that earlier runs had shown to work (the
+      linter's switch, the faults to look for on a screen, the rules
+      of mending) and was put back. Looked at run by run, the problems
+      the earlier batches answered were general ones and the builds
+      got better on each: mutation measured by the stack's tool,
+      screens matched, gates seen to fail, rules tested directly. One
+      sentence changes, because `ready` does: it takes the mutation as
+      last measured. A sentence is cut only on evidence that a build
+      does as well without it; a finding that is one tool's detail
+      goes into what the script prints, not into the skill.
     - **Left as it is, and why:** criteria counted as held by a test
       of settings that nothing applies, and a part of the design left
       unbuilt, both come from building on stand-ins with no cloud
@@ -6897,5 +6898,4 @@ asking is listed apart, so it can be overturned.
       files a mutation run leaves out are already listed by the
       script, and the builder took two of them in.
     - **Not proven without a real build:** each of the four mends
-      against real tools, and whether the builder still does what the
-      cut sentences asked.
+      against real tools.
