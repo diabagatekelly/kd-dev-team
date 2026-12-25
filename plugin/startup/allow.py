@@ -67,7 +67,7 @@ ASKED = {("research/page.py", "fetch"), ("openfacts/openfacts.py", "run"), ("ope
 TOLD = re.compile(r"^(CLAUDE_PLUGIN_DATA|KD_BROWSER|KD_SHOW_PORT)=[^$`;&|<>()\n]*$")
 # The build: its scripts are asked, but the one that steers it looking and changing nothing, and doing its next thing once the user's yes is kept.
 BUILD, STEER, BUILDER = "build/", "build/steer.py", "build/build.py"
-BUILDS = ("note", "check", "holds", "mutation", "screens", "ready", "read", "deliver")      # the builder's commands that need the user's yes kept
+BUILDS = ("note", "check", "gates", "holds", "mutation", "screens", "ready", "read", "deliver")      # the builder's commands that need the user's yes kept
 LOOKS, DOES = ("preflight", "next", "prove"), ("--do", "--again")          # `prove`: the stack's proof, the build's own way (0.1.34)
 YES = "yes.json"
 SEPARATORS = {";", "&&", "||", "|"}

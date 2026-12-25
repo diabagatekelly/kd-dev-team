@@ -37,6 +37,11 @@ plan's own set-up of them says so. Never print, read or commit a secret.
 
 Everything else is yours to solve.
 
+A build is begun in a session of its own, not at the end of a long
+planning session. Where this session is already heavy with other work,
+say so and offer to begin in a fresh one: the build is not handed to a
+helper because the session that should hold the plan is full.
+
 ## Before any code
 
 1. **Read the shared pages**: how we write code, how we write tests, how
@@ -65,7 +70,9 @@ Everything else is yours to solve.
    where it names none, the established one for the language, which is
    yours to add and note as `chose`. The linter is set to ignore marks
    in the code that silence it, where it has such a switch. Nothing
-   else is built until the check passes on it.
+   else is built until the check passes on it and `build.py gates
+   SLICE` has seen each gate of it fail once on a planted fault: a gate
+   that cannot fail holds nothing, and is mended here.
 2. **The core rules**, tests first. Where the owner has real data for
    them, run the rules on it as soon as they pass their tests, and look
    at what comes out. What real data shows that the tests did not is a
@@ -116,22 +123,27 @@ as you like; each reports what it found and what to do about it:
 | Command | What it shows |
 |---|---|
 | `build.py check SLICE` | The check command on a clean copy of the commit with nothing set, as the code host will run it. Names any change to a tool's settings, a limit or an ignore list, and every mark that silences a check. |
-| `build.py holds SLICE` | Every criterion and every part of the design, each with the test that holds it and the code that builds it. What has neither is either built now or named in your notes as not built, with why. |
-| `build.py mutation SLICE` | The stack's own mutation tool, run on the files that hold rules: the breaks no test noticed, file by file, and the tests that catch nothing another test does not. |
+| `build.py holds SLICE` | Every criterion and every part of the design, each with the test that names it and the code that builds it. What has neither is either built now or named in your notes as not built, with why. A criterion is held only by a test that would fail if its behaviour were wrong: settings written as data that nothing applies hold none, and that criterion is noted `not-built` with what would apply it. |
+| `build.py mutation SLICE` | The stack's own mutation tool, run on the files that hold rules: the breaks no test noticed, file by file, the share caught outright and the share caught only by running out of time, the files it left out, and the tests that catch nothing another test does not. |
 | `build.py screens SLICE` | One picture for each state of a screen, its approved page on the left and yours on the right, and a second with both at twice the size. It counts nothing: you look at each. |
 
 Then one round of mending, on everything those four show:
 
 - A break no test noticed gets its one test, or is left: what no person
   could observe is said in one sentence for its file, in the pull
-  request's text, and never in a note for each break. A test that
-  catches nothing another does not is deleted or folded in, unless it
-  is a criterion's one test through the product.
+  request's text, and never in a note for each break. In a file that
+  holds a core rule none is left without its test or its sentence, and
+  a break caught only by running out of time gets a test that calls the
+  rule directly. The round ends with the mutation run once more, which
+  shows what the mending did. A test that catches nothing another does
+  not is deleted or folded in, unless it is a criterion's one test
+  through the product.
 - A fix mends what was found and nothing else. It adds no behaviour the
   plan does not ask for, no new part and no new dependency. A mend that
   needs more is not made: note it as `saved`.
 
-`build.py ready SLICE` runs all four once more and says yes or no.
+`build.py ready SLICE` runs all four once more, with the gates, and says
+yes or no.
 
 ## The reader, and delivery
 

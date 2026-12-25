@@ -59,6 +59,7 @@ class Owner(ts.Fake):
     def __init__(self, owner, copy):
         super().__init__(owner, copy)
         self.hosted, self.pushed, self.label_taken, self.report, self.ran_in, self.drew = [], [], True, None, [], []
+        self.bites, self.scripts = {"types", "lint", "unused", "duplicate", "fails", "no-test"}, None      # the planted faults this project's check fails on
         self.checks = [{"name": "check", "bucket": "pass", "link": "https://example.org/runs/1/job/2"}]
 
     def within(self, folder):
@@ -99,7 +100,34 @@ class Owner(ts.Fake):
             return 0, ""
         return super().here(command, timeout, shell, given, at)
 
+    def planted(self, at):
+        """{the kind of a fault `gates` planted in this clean copy: its file}; a function no test runs is put at the end of a file there already."""
+        found = {re.sub(r"[-_][ab]$", "", re.split(r"kd[-_]gate[-_]", path.name.split(".")[0])[1].replace("_test", "")).replace("_", "-"): path.relative_to(at).as_posix()
+                 for path in pathlib.Path(at).rglob("*") if re.search(r"kd[-_]gate[-_]", path.name) and "building" not in path.parts}
+        found.update({"no-test": path.relative_to(at).as_posix() for path in pathlib.Path(at).glob("src/*") if path.is_file() and re.search(r"kd_?gate_?no_?test", path.read_text(encoding="utf-8"), re.I)})
+        return found
+
+    def check_says(self, command, at):
+        """What a check that works says of a clean copy with planted faults in it: the whole check, or one script of a package.json."""
+        said = {"types": "{}:1:14: error TS2322: Type 'string' is not assignable to type 'number'. [assignment]", "lint": "{}:1:8: F401 `os` imported but unused; Unexpected 'debugger' statement",
+                "unused": "Unused files (1)\n{}", "duplicate": "Clone found (python): {} [1:1 - 38:1]", "fails": "FAIL: {} (1 != 2)",
+                "no-test": "ERROR: Coverage for lines (91%) does not meet global threshold (100%)"}
+        there = self.planted(at)
+        if self.scripts is None:
+            return next(((1, said[kind].format(path)) for kind, path in sorted(there.items()) if kind in self.bites), (0, "all good"))
+        script = command.rsplit(" ", 1)[-1]
+        kinds = self.scripts.get(script, ())
+        if script == "check:unused" and there and "unused" in self.bites:       # a tool that finds unused files names every planted file
+            return 1, f"Unused files ({len(there)})\n" + "\n".join(sorted(there.values()))
+        if "fails" in kinds and "fails" in there and "fails" in self.bites:     # a failing test ends the run before coverage is weighed
+            return 1, said["fails"].format(there["fails"])
+        hit = [said[kind].format(there[kind]) for kind in kinds if kind in there and kind in self.bites]
+        return (1, "\n".join(hit)) if hit else (0, "Found 1 clones." if "duplicate" in kinds and "duplicate" in there else "")
+
     def shell(self, command, timeout=1800, at=None):
+        if at and command in ("sh check.sh", *(f"pnpm run {name}" for name in (self.scripts or ()))) and not self.in_clean.get(command) and self.planted(at):
+            self.asked.append(command + " (in the clean copy, with a planted fault)")
+            return self.check_says(command, pathlib.Path(at))
         if command.startswith(MUTATE):
             self.ran_in.append((pathlib.Path(at), dict(self.environ)))
             if self.report is not None:
@@ -256,7 +284,7 @@ class Begin(Building):
         self.assertTrue((self.copy / "check.sh").is_file() and (self.copy / "README.md").is_file())
 
     def test_before_it_has_begun_no_other_command_runs_and_no_command_at_all_lists_them(self):
-        for verb in ("check", "holds", "mutation", "screens", "ready", "read", "deliver"):
+        for verb in ("check", "gates", "holds", "mutation", "screens", "ready", "read", "deliver"):
             self.assertRegex(self.says(verb, code=1), r"^Could not run: the build of slice-001 has not begun.*Next: .*build\.py\" begin planning/slice-001\n$")
         said = io.StringIO()
         self.assertEqual(build.main([], said), 0)
@@ -405,6 +433,94 @@ class TheCheck(Building):
         self.assertIn("a command the check runs): 0.", self.says("check"))
 
 
+class Gates(Building):
+    """`gates`: each gate of the check seen to fail on a planted fault. The check is stood in for: it fails on the kinds in the machine's `bites`."""
+
+    def test_each_fault_is_planted_alone_in_a_clean_copy_and_a_gate_that_cannot_fail_is_said(self):
+        # A real build, 2026-12-25: the duplication tool was told to end with 0 whatever it found, since the foundation, and nobody saw it.
+        records = self.begun()
+        head = self.built({"src/price.py": PRICE, "tests/test_price.py": A_TEST})
+        self.machine.bites -= {"duplicate"}
+        said = self.says("gates")
+        self.assertIn(f"4 faults planted in a clean copy of {head[:7]} (Python), one at a time, and the check (`sh check.sh`) run on each. It takes about 4 checks.", said)
+        self.assertIn("- types (a text given where a number is declared): caught by `sh check.sh`\n", said)
+        self.assertIn("- lint (an import nothing uses): caught by `sh check.sh`\n", said)
+        self.assertIn("- duplicate (one block of some 40 lines written twice): NOT CAUGHT: the check passes with it in the code. A gate that cannot fail holds nothing: the "
+                      "duplication tool is run by the check over the product's code and fails on a copy", said)
+        self.assertIn("- no-test (a function no test runs, in a file the tests load): not proved: the project sets no limit on coverage that this script can see", said)
+        self.assertIn("- test (a test that fails): caught by `sh check.sh`\n", said)
+        self.assertRegex(said.strip().splitlines()[-1], r'^Next: mend the check\'s settings so that each fails \(duplicate\), commit, and .*build\.py" gates planning/slice-001; or, '
+                         r'where the project means to have no such gate, say so with its reason: .*build\.py" note planning/slice-001 chose "gate duplicate: WHAT" "WHY"$')
+        kept = json.loads((records / "gates.json").read_text(encoding="utf-8"))
+        self.assertEqual((kept["commit"], kept["language"]), (head, "Python"))
+        self.assertEqual({kind: each["caught"] for kind, each in kept["found"].items()}, {"types": True, "lint": True, "duplicate": False, "no-test": None, "test": True})
+        self.assertEqual(sum("with a planted fault" in each for each in self.machine.asked), 4, "the check is run once a fault")
+        self.assertEqual([path.name for path in self.copy.rglob("*kd*gate*")], [], "nothing is planted in the worktree")
+        self.assertEqual(self.git("status", "--porcelain", where=self.copy), "")
+
+    def test_a_check_that_fails_for_another_reason_does_not_prove_a_gate(self):
+        records = self.begun()
+        self.built({"src/price.py": PRICE, "tests/test_price.py": A_TEST})
+        self.machine.told.append(("sh check.sh", (1, "prettier: 3 files are not formatted")))
+        self.machine.bites = set()
+        with mock.patch.object(self.machine, "planted", return_value={}):       # the made-up check sees no fault, and fails all the same
+            said = self.says("gates")
+        self.assertIn("- lint (an import nothing uses): not proved: the check failed with it, in words that name no fault of this kind (it ended: prettier: 3 files are "
+                      "not formatted): seen by hand, once", said)
+        self.assertEqual(build.gates_open(json.loads((records / "gates.json").read_text(encoding="utf-8")), []), [], "what is not proved either way holds nothing")
+
+    def test_the_scripts_of_a_package_json_are_each_run_by_themselves_with_every_fault_planted_at_once(self):
+        records = self.begun()
+        scripts = {"check": 'pnpm run "/^check:/" && pnpm run product', "check:types": "tsc --noEmit", "check:lint": "eslint . --no-inline-config", "check:unused": "knip",
+                   "check:duplication": "jscpd src --exit-code=0", "check:unit": "vitest run --coverage", "check:secrets": "gitleaks dir .", "product": "pnpm run journeys",
+                   "journeys": "playwright test", "format": "prettier --write ."}
+        head = self.built({"package.json": json.dumps({"scripts": scripts}), "src/price.ts": "export const price = (seats: number): number => seats * 10\n",
+                           "src/seats.tsx": "export const seats = 4\n", "vitest.config.ts": "export default { test: { coverage: { thresholds: { lines: 100 } } } }\n",
+                           "tests/price.test.ts": "import { expect, test } from 'vitest'\nimport { price } from '../src/price'\n\ntest('renew-and-pay / 1', () => {\n  expect(price(1)).toBe(10)\n})\n",
+                           "tests/journeys/renew.spec.ts": "import { test } from '@playwright/test'\n\ntest('renews', async () => {})\n"})
+        self.assertEqual(build.check_scripts(scripts, "pnpm run check"),
+                         ["check:types", "check:lint", "check:unused", "check:duplication", "check:unit", "check:secrets", "journeys"], "in the check's own order, each that runs a tool")
+        self.assertEqual(build.check_scripts({"check": "pnpm run lint && pnpm run product", "lint": "eslint .", "product": "next build && pnpm run journeys", "journeys": "playwright test"},
+                                             "pnpm run check"), ["lint", "product"], "a script that runs a tool and other scripts is run whole, in its own order")
+        self.machine.scripts = {"check:types": ("types",), "check:lint": ("lint",), "check:unused": ("unused",), "check:duplication": ("duplicate",),
+                                "check:unit": ("fails", "no-test"), "check:secrets": (), "journeys": ()}
+        self.machine.bites -= {"duplicate"}       # the tool finds the copy, says so, and ends with 0
+        command_of = build.start.command_of
+        with mock.patch.object(build.start, "command_of", lambda read, name: {"check": "pnpm run check", "install": ""}.get(name, command_of(read, name))):
+            said = self.says("gates")
+        self.assertIn(f"6 faults planted in a clean copy of {head[:7]} (TypeScript), and each of the check's 7 scripts run by itself (`pnpm run NAME`). It takes about two checks.", said)
+        self.assertIn("- types (a text given where a number is declared): caught by `pnpm run check:types`\n", said)
+        self.assertIn("- lint (a `debugger` left in the code): caught by `pnpm run check:lint`\n", said)
+        self.assertIn("- unused (a file and a name nothing uses): caught by `pnpm run check:unused`\n", said, "though that tool names every planted file, it proves its own kind only")
+        self.assertIn("- duplicate (one block of some 40 lines written twice): NOT CAUGHT: no script of the check fails on it in words that name it.", said, "the tool found the copy and ended with 0")
+        self.assertIn("- no-test (a function no test runs, in a file the tests load): caught by `pnpm run check:unit`\n", said)
+        self.assertIn("- test (a test that fails): caught by `pnpm run check:unit`\n", said, "and not by the tool that lists the test's file as unused")
+        self.assertIn("Scripts of the check no planted fault made fail: check:duplication, check:secrets, journeys.", said)
+        ran = [each.split(" (")[0] for each in self.machine.asked if "with a planted fault" in each]
+        self.assertEqual(ran, [f"pnpm run {name}" for name in ("check:types", "check:lint", "check:unused", "check:duplication", "check:unit", "check:secrets", "journeys",
+                                                                "check:types", "check:lint", "check:unused", "check:duplication", "check:unit")],
+                         "every script once with the faults, then again with the failing test alone, as far as the script that fails on it")
+        kept = json.loads((records / "gates.json").read_text(encoding="utf-8"))["found"]
+        self.assertEqual((kept["no-test"]["by"], kept["duplicate"]["caught"]), ("pnpm run check:unit", False))
+
+    def test_a_language_it_plants_nothing_in_is_said_and_holds_nothing(self):
+        records = self.begun()
+        self.built({"src/price.go": "package price\n"})
+        for path in [each for each in build.builder.files(self.machine.within(self.copy)) if each.endswith(".py")]:
+            (self.copy / path).unlink()
+        said = self.says("gates")
+        self.assertIn("Not proved for this language: the faults this script plants are written in TypeScript, JavaScript and Python.", said)
+        self.assertEqual(build.gates_open(json.loads((records / "gates.json").read_text(encoding="utf-8")), []), [])
+
+    def test_a_failing_test_is_written_for_the_tool_the_tests_are_written_for_and_never_as_a_journey(self):
+        self.assertIn("from 'vitest'", build.test_template("import { test } from 'vitest'", "ts"))
+        self.assertIn("node:assert/strict", build.test_template("import test from 'node:test'", "js"))
+        self.assertTrue(build.test_template("test('a', () => { expect(1).toBe(1) })", "ts").startswith("test('kd-gate-fails"))
+        self.assertEqual(build.test_template("import { test } from '@playwright/test'\ntest('a', () => { expect(1) })", "ts"), "")
+        self.assertIn("unittest.TestCase", build.test_template(A_TEST, "py"))
+        self.assertEqual(build.test_template("def test_price():\n    assert True\n", "py"), "def test_kd_gate_fails():\n    assert 1 == 2\n")
+
+
 class Holds(Building):
     def test_a_criterion_is_held_by_the_test_that_names_it_and_a_part_by_the_files_written_beside_it(self):
         records = self.begun()
@@ -505,12 +621,19 @@ class Mutation(Building):
         # Every test on every break: test 3 noticed only what test 1 noticed too, and test 2 ran and noticed nothing; test 4 ran no broken line.
         self.assertIn("Tests that notice nothing another test does not: 2 (1 more ran no line that was broken, and are not judged).\n"
                       '- tests/test_again.py (1): "five seats, again"\n- tests/test_price.py (1): "four seats cost ten each"\n', said)
-        self.assertIn("Files of the product's code the build added or changed that this run broke nothing in: 1 (src/page.py).", said)
+        # A real build, 2026-12-25: the tool was set on half the product's code, and most breaks were caught through the running product or by running out of time.
+        self.assertIn("Files of the product's code the build added or changed that this run broke nothing in: 1, 2 lines (src/page.py 2). A file that holds a rule "
+                      "belongs in the run: it is added to the tool's own list.", said)
+        self.assertIn("Caught outright, by a test that failed: 2 (33.3%). Only by running out of time: 1 (16.7%). A break that only runs out of time was caught by a slow "
+                      "test or a hang, not by a test that says what is wrong: a rule is proved by a test that calls it directly.", said)
+        self.assertIn("Breaks noticed, by the test file that noticed them: tests/test_price.py 2; tests/test_again.py 1. A rule noticed only through the running product "
+                      "is one no direct test holds.", said)
         kept = json.loads((records / "mutation.json").read_text(encoding="utf-8"))
         self.assertEqual((kept["commit"], kept["measured"], kept["mutants"], kept["killed"], kept["timed out"], kept["survived"], kept["no coverage"], kept["score"]),
                          (head, True, 6, 2, 1, 2, 1, 0.5))
         self.assertEqual(kept["survivors"]["src/price.py"][0], {"line": 3, "mutator": "ArithmeticOperator", "ran": True})
         self.assertEqual(kept["not broken"], ["src/page.py"], "a tool's settings, prose and tests are no code of the product's")
+        self.assertEqual((kept["not broken lines"], kept["noticed by"]), (2, {"tests/test_price.py": 2, "tests/test_again.py": 1}))
         self.assertTrue((records / "mutation-report.json").is_file(), "the tool's whole report is kept beside it")
         (copy, environ), = self.machine.ran_in
         self.assertNotEqual(copy, self.copy, "a clean copy, not the worktree")
@@ -668,7 +791,7 @@ class Ready(Screens):
         records = self.begun()
         head = self.built({"src/price.py": PRICE, "tests/test_price.py": A_TEST})
         said = self.says("ready")
-        for part in ("== check", "== holds", "== mutation", "== screens", "== ready"):
+        for part in ("== check", "== gates", "== holds", "== mutation", "== screens", "== ready"):
             self.assertIn(part, said)
         last = said.strip().splitlines()[-1]
         self.assertTrue(last.startswith(f"No, of {head[:7]}: "), last)
@@ -706,15 +829,40 @@ class Ready(Screens):
         self.assertIn("Measured on this commit already: 2 of 3 breaks no test noticed, score 33.3%.", self.says("ready"))
         self.assertEqual(len(self.machine.ran_in), ran, "a mutation is not run again on the commit it was measured on")
 
+    def test_a_gate_that_cannot_fail_holds_it_until_mended_or_noted_and_is_proved_again_only_when_a_gate_may_have_changed(self):
+        records = self.begun()
+        head = self.all_held(records)
+        self.machine.report = tool_report([mutant(2, "Killed", killed=["1"])])
+        self.machine.bites -= {"lint"}
+        said = self.says("ready")
+        self.assertIn("- lint (an import nothing uses): NOT CAUGHT", said)
+        self.assertIn(f"No, of {head[:7]}: 1 gates of the check cannot fail and no note says why (lint)", said.strip().splitlines()[-1])
+        self.says("note", "chose", "gate lint: the linter is added with the first rule it is needed for", "the plan's stack names none")
+        ran = len(self.machine.asked)
+        said = self.says("ready")
+        self.assertIn(f"Proved on {head[:7]}, and no file that may hold a gate changed since: types caught; lint NOT CAUGHT; duplicate caught; no-test not proved; test caught.", said)
+        self.assertTrue(said.strip().splitlines()[-1].startswith(f"Yes, of {head[:7]}."), said)
+        self.assertFalse([each for each in self.machine.asked[ran:] if "planted" in each], "the gates are not proved again where nothing that holds one changed")
+        self.built({"src/seats.py": "SEATS = 4\n"}, "More of the product")
+        self.assertIn("and no file that may hold a gate changed since", self.says("ready"))
+        self.machine.bites |= {"lint"}
+        head = self.built({"ruff.toml": "line-length = 100\n"}, "The linter set up")
+        said = self.says("ready")
+        self.assertIn("- lint (an import nothing uses): caught by `sh check.sh`", said, "a tool's settings changed: proved again")
+        self.assertEqual(json.loads((records / "gates.json").read_text(encoding="utf-8"))["commit"], head)
+
     def test_a_failing_check_and_a_file_in_no_commit_are_each_a_no(self):
         records = self.begun()
         self.all_held(records)
         self.machine.report = tool_report([mutant(2, "Killed", killed=["1"])])
         self.machine.in_clean["sh check.sh"] = (1, "1 test failed")
         self.lay({"src/unsaved.py": "x = 1\n"}, self.copy)
-        last = self.says("ready").strip().splitlines()[-1]
+        said = self.says("ready")
+        last = said.strip().splitlines()[-1]
         self.assertIn("1 files are in no commit (the first: src/unsaved.py); the check fails on a clean copy", last)
         self.assertNotIn("mutation", last)
+        self.assertIn("== gates\nNot proved now: the check fails", said)
+        self.assertNotIn("gates of the check", last)
 
 
 class TheReader(Building):

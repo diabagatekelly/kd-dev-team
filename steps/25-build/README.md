@@ -2,7 +2,7 @@
 
 ## What it is
 
-Since 0.2.0 (decisions 149 to 151) a slice whose plan is merged is built by one
+Since 0.2.0 (decisions 149 to 152) a slice whose plan is merged is built by one
 builder: the owner's own session, holding the whole plan, at work in a
 git worktree beside the project. Its text is the `build` skill
 (`eval/build-skill.md`). Three pages hold the rules that apply wherever
@@ -28,24 +28,36 @@ One script records and checks, and never builds or decides,
   have changed a gate since the first commit (a tool's settings, an
   ignore list grown, a command the check no longer runs; never a
   script added or renamed) and every mark that silences a check.
+- `gates SLICE` plants one small fault of each kind in a clean copy (a
+  type error, a lint error, an unused name, a block written twice, a
+  failing test, a function no test runs where coverage has a limit;
+  TypeScript, JavaScript or Python) and sees the check fail on each:
+  by each script of the check run by itself where it runs a
+  `package.json`'s scripts, else by the whole check once a fault. A
+  gate that cannot fail is named with what to do.
 - `holds SLICE` lists every criterion and part of the design with the
-  test that names it and the code that builds it.
+  test that names it and the code that builds it. It cannot see
+  whether a test would fail, and says so.
 - `mutation SLICE` runs the project's own mutation command (the
   stack's tool, or where the stack names none the established one for
   the language, which is the builder's to add; set up in the foundation,
   its line and its report's path written in the records' `mutation`
   file) on a clean copy, and reads the tool's report: the breaks no
   test noticed by file, the tests that notice nothing another does
-  not, the files the run did not break. With no command it is not
-  measured; this script breaks no line itself.
+  not, the files the run did not break with their lines, the share
+  caught outright apart from the share caught only by running out of
+  time, and the test files that noticed the breaks. With no command it
+  is not measured; this script breaks no line itself.
 - `screens SLICE` makes one picture for each state of a screen, its
   approved page on the left and the saved state on the right, 360
   across, and a second with both at twice the size (the page drawn 180
   across), by the project's own Playwright where it has one. It counts
   nothing: the builder looks at each picture.
-- `ready SLICE` runs the four for the head commit and says yes or no.
-  A break no test noticed does not hold it; a mutation command that
-  gave no report of the commit does.
+- `ready SLICE` runs them for the head commit and says yes or no. A
+  break no test noticed does not hold it; a mutation command that gave
+  no report of the commit does, and so does a gate that cannot fail
+  with no `chose` note (`gate KIND: ...`) saying why. The gates are
+  proved again only where a file that may hold one changed.
 - `read SLICE` starts the one reader, in a clean copy without the plan.
 - `deliver SLICE` sends the branch, files the saved questions, opens
   the pull request with the builder's text and its notes (cut to what

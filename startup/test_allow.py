@@ -514,7 +514,7 @@ class TheBuild(unittest.TestCase):
     def test_the_builders_other_commands_go_unasked_only_once_the_yes_for_that_slice_is_kept(self):
         build = f"python3 -I {self.p('build/build.py')}"
         commands = [f'{build} note planning/slice-001 chose "a name" "the plan gives none"', *(f"{build} {verb} planning/slice-001" for verb in
-                    ("check", "holds", "mutation", "screens", "ready", "read", "deliver")), f"{build} mutation planning/slice-001 --every"]
+                    ("check", "gates", "holds", "mutation", "screens", "ready", "read", "deliver")), f"{build} mutation planning/slice-001 --every"]
         for command in commands:
             self.assertIsNone(self.decided(command), command)
         self.say_yes()

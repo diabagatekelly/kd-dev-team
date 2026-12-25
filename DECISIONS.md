@@ -6785,3 +6785,80 @@ asking is listed apart, so it can be overturned.
     - **Not proven without a real build:** a page drawn 180 across by
       the project's Playwright, the pictures of two as a session reads
       them, and how long reading the pictures of a long page takes.
+152. **What a third real build showed, on a second project: gates
+    seen to fail, what a mutation run left out and how its breaks were
+    caught, a round of mending that is confirmed, and a build in a
+    session of its own (2026-12-25, in 0.2.0).** The builder built a
+    larger slice, with a sign-in and outside services stood in for, and
+    set up the mutation tool itself, as decision 151 lets it. An audit
+    found no grave defect, and four things the build's own checks had
+    not said. They are mended in one batch, the version unchanged.
+    - **Each gate of the check is seen to fail once (`gates`).** The
+      duplication tool had been told, since the foundation, to end
+      with 0 whatever it found, and nothing said so. The new command
+      plants one small fault of each kind in a clean copy of the head
+      commit (a type error, a lint error, an unused name, a block
+      written twice, a failing test, and a function no test runs where
+      the project sets a limit on coverage), written in TypeScript,
+      JavaScript or Python, and sees the check fail on each. Where the
+      check runs a `package.json`'s scripts, every fault but the
+      failing test is planted at once and each script that runs a tool
+      is run by itself, so that one fault is not hidden behind
+      another's failure, then the failing test alone: about two
+      checks' time. Otherwise the whole check is run once a fault. A
+      fault counts as caught only where the failing command's words
+      name it and name its kind, the planted names taken out first, so
+      that a tool listing every new file as unused proves its own kind
+      only. Another language is said not proved, and the builder does
+      it by hand. `ready` runs it where the gates were never proved or
+      a file that may hold one changed since, and says no for a gate
+      that cannot fail until it is mended or a `chose` note (`gate
+      KIND: ...`) gives the reason: a check that passes whatever is in
+      the code is a claim of passing that nothing backs. A limit on
+      coverage is planted for only where the project sets one that the
+      script can see: the tests page holds coverage to be a result, so
+      a project without a limit is told so and not held.
+    - **`mutation` says what the run left out, and how breaks were
+      caught.** The builder had set the tool on nine files, about half
+      of what a run over all the product's code breaks, and the report
+      read well. It now lists each file of the product's code the
+      build added or changed that the run did not break, with its
+      lines, under words that say a file holding a rule belongs in the
+      run; gives the share caught outright apart from the share caught
+      only by running out of time, with what that means; and counts
+      the breaks by the test file that noticed them, from the report's
+      own `killedBy`. The standard report does not say what level a
+      test is, so the files are named and the builder reads which run
+      the product; with a tool that stops at the first failing test
+      only the first is named, and that is said.
+    - **The round of mending on mutation is confirmed.** One round
+      took the score from 72% to 82% and was not run again as part of
+      the round. The skill now ends the round with the run once more,
+      leaves no break in a file that holds a core rule without its
+      test or its sentence, and gives a break caught only by running
+      out of time a test that calls the rule directly. Still one
+      round, and still no number to reach.
+    - **Settings nothing applies hold no criterion.** Three criteria
+      were counted held through settings written as data that no
+      command applied, while four like them were noted not built.
+      `holds` cannot see whether a test would fail, and now says so;
+      the skill says such a criterion is noted `not-built` with what
+      would apply it.
+    - **A build is begun in a session of its own.** The session had
+      planned the slice again first and was full, so it handed the
+      whole build to a copy of itself and relayed. The skill now says
+      to begin a build in a session of its own, and where the session
+      is already heavy to say so and offer a fresh one. Helpers for a
+      slice too large stay as they were.
+    - **Rough, and known to be:** the faults are generic, so a tool
+      that words its finding in a way the script does not look for is
+      said not caught though it failed; the function no test runs is
+      put in the first file of the product a test names, which the
+      fast tests may not load; scripts of the check that no planted
+      fault touches (a secret, a workflow, a format, a journey) are
+      listed and not proved; twenty minutes is the most the faults are
+      given, and what was not tried by then is said.
+    - **Not proven without a real build:** the faults against real
+      tools (a type checker, a linter, a tool for unused names, a
+      duplication tool, a test runner with a limit on coverage), and
+      how long two rounds of a real check's scripts take.
