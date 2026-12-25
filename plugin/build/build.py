@@ -100,6 +100,9 @@ BEGUN = "begun.json"                # beside the owner's yes, on their machine: 
 NOTES, NOTES_PAGE, PARTS, MUTATION, TEXT = "notes.jsonl", "notes.md", "parts.md", "mutation", "pull-request.md"
 READY, MUTATED, SCREENED, DELIVERED, GATED = "ready.json", "mutation.json", "screens.json", "delivered.json", "gates.json"
 BUDGET = 20 * 60                    # seconds `gates` gives its planted faults before it says which it did not try
+# What a test tool says of the planted test once it has run it, and no tool that only reads its file does (a formatter or a linter shows the
+# file's own lines, `assert.equal(1, 2)` among them, and is no proof that a failing test turns the check red).
+RAN_AND_FAILED = r"1 !==? 2|expected 1 to be 2|Received:\s*1|AssertionError|ERR_ASSERTION|\bnot ok\b|\b1 failed\b|failures=1\b|[ℹ#] fail 1\b|^\s*FAIL\b"
 PLANT_NAMES = re.compile(r"kd[-_]?gate[-_]?\w*", re.I)       # the names its planted faults go by, taken out of what a tool said before its kind is looked for
 REPORT, REPORT_KEPT = "reports/mutation/mutation.json", "mutation-report.json"      # where the tool writes its report unless told, and its copy in the records
 WIDTH, HEIGHT = 360, 800           # the window a screen is drawn in: as wide as planning measures a page, the whole page long
@@ -281,6 +284,10 @@ def looked(read, machine):
         said = said.replace("first run at step 0, in the worktree, where it is proven held to the lockfile", "run by the builder in the worktree")
         said = said.replace("installed at step 0 by the stack's own command", "installed by the builder with the stack's own command")
         said = said.replace("each session of the build is started with it", "the build's one reader is started with it")
+        if what.startswith("set up outside:") and answer == NO:
+            # A real build, 2026-12-25: on stand-ins, it was refused for a sign-in its own line said no step of it needs, and the owner signed
+            # in to an account the build never called. What is set up outside is said, and stops the build only where the build reaches it.
+            answer, said = UNSHOWN, said + (". This does not keep the build from beginning: it stops, and says so, only where it reaches a step that needs it")
         found.append((what, answer, said, line))
     return found
 
@@ -310,7 +317,7 @@ COMMANDS = (
                     "counted. A few seconds a state."),
     ("ready", (), "all of these again for the head commit, yes or no. No when: a file is in no commit, the check fails, a gate cannot fail and no note says why, a "
                   "criterion or part has neither test or code nor a `not-built` note, a mutation command gave no report, a state is neither saved nor noted. "
-                  "Runs the mutation again only where the head moved, and the gates only where a file that may hold one changed."),
+                  "Runs the mutation only where this build has no measure of it yet (after a mend to a rule, measure again yourself), and the gates only where a file that may hold one changed."),
     ("read", (), "one reader in a clean copy without the plan; prints what they showed by running it. About a quarter of an hour."),
     ("deliver", (), "refused unless `ready` said yes of the head commit and pull-request.md has text: the branch sent, `saved` notes filed as issues, the pull request "
                     "opened with its notes, its checks watched."))
@@ -812,7 +819,7 @@ def plants(read, build):
                   "skip": "" if limited and loaded else ("the project sets no limit on coverage that this script can see: coverage is then a figure and no gate, which is "
                                                          "the project's to choose" if not limited else "no file of the product's code is named by a test")})
     found.append({"kind": "test", "what": "a test that fails", "files": {(f"{new_test[0]}/" if new_test[0] else "") + new_test[1]: sample[1]} if sample else {},
-                  "names": r"kd[-_]?gate[-_]?fails", "says": r"\bfail|not ok|assert|expected|\berror", "skip": "" if sample else "no test file is written for a tool this script knows how to write a failing test for"})
+                  "names": r"kd[-_]?gate[-_]?fails", "says": RAN_AND_FAILED, "skip": "" if sample else "no test file is written for a tool this script knows how to write a failing test for"})
     for each in found:
         each.setdefault("onto", None)
         each.setdefault("skip", "")
@@ -849,7 +856,7 @@ def shown_by(fault, code, said):
     if code == 0:
         return False
     rest = PLANT_NAMES.sub(" ", start.COLOURS.sub("", str(said)))
-    return (fault["names"] is None or bool(re.search(fault["names"], str(said), re.I))) and (fault["says"] is None or bool(re.search(fault["says"], rest, re.I)))
+    return (fault["names"] is None or bool(re.search(fault["names"], str(said), re.I))) and (fault["says"] is None or bool(re.search(fault["says"], rest, re.I | re.M)))
 
 
 TO_DO = {"types": "the types are checked by a command of the check, over the folder the product's code is in",
@@ -1096,7 +1103,7 @@ def report_read(held, roots=()):
         found["repeats"] = sorted([*tests[test]] for test in tests if test in ran and test not in alone)
         found["not judged"] = sum(1 for test in tests if test not in ran)
     # Which test file noticed each break: every one that did where every test ran on every break, else the first, where the tool stopped.
-    by_file = collections.Counter(path for each in kills for path in {tests[test][0] for test in each if test in tests})
+    by_file = collections.Counter(path for each in kills for path in {tests[test][0] for test in each if test in tests} if path)
     found["noticed by"], found["first only"] = dict(sorted(by_file.items(), key=lambda one: (-one[1], one[0]))), not every
     return found
 
@@ -1162,7 +1169,8 @@ def mutated(read, build, records, out):
               + "; ".join(f"{path} {count}" for path, count in found["noticed by"].items())
               + ". A rule noticed only through the running product is one no direct test holds.", file=out)
     else:
-        print("Breaks noticed, by the test file that noticed them: not in this report (it does not tell the tests apart).", file=out)
+        print("Breaks noticed, by the test file that noticed them: not in this report (it does not tell the tests apart). Where the tool has a runner for the project's test tool, it tells "
+              "them apart and runs on each break only the tests that reach it: a run is then many times shorter than with its runner of any command.", file=out)
     for path, each in found["survivors"].items():
         shown = "; ".join(f"{one['line']} {one['mutator']}" + ("" if one["ran"] else " (no test runs it)") for one in each[:SHOWN])
         print(f"- {path} ({len(each)}): {shown}" + (f"; and {len(each) - SHOWN} more" if len(each) > SHOWN else ""), file=out)
@@ -1337,9 +1345,24 @@ def screened(read, build, records, out):
 
 # --- ready ---------------------------------------------------------------------------------------------------------------------------
 
+def measured_before(build, mutation, head):
+    """The files changed since the commit this build's mutation was measured on ([] on the head itself), or None where there is no measure
+    of a commit this head stands on."""
+    if not mutation or not mutation.get("measured") or "mutants" not in mutation or not mutation.get("commit"):
+        return None
+    if mutation["commit"] == head:
+        return []
+    if build.git("merge-base", "--is-ancestor", mutation["commit"], head)[0] != 0:
+        return None
+    code, said = build.git("diff", "--name-only", mutation["commit"], head)
+    return [line for line in said.splitlines() if line.strip()] if code == 0 else None
+
+
 def ready(read, build, records, out):
-    """The checks once more for the head commit, yes or no, kept with the commit. The mutation is measured again only where the head moved since
-    it was, and the gates proved again only where a file that may hold one changed: each takes minutes."""
+    """The checks once more for the head commit, yes or no, kept with the commit. The mutation is measured here only where this build has no
+    measure of it yet: one taken on an earlier commit of the build is said with its commit and what changed since, and measured again by the
+    builder where that matters (a real build, 2026-12-25: two runs of 28 minutes inside `ready`, after mends of a few lines). The gates are
+    proved again only where a file that may hold one changed."""
     head, why = head_of(build), []
     print("== check", file=out)
     check = checked(read, build, out, records)
@@ -1357,10 +1380,14 @@ def ready(read, build, records, out):
     holds_ = held(read, build, records, out)
     print("\n== mutation", file=out)
     mutation = load_json(records / MUTATED)
-    if not mutation or mutation.get("commit") != head or not mutation.get("measured") or "mutants" not in mutation:
+    since = measured_before(build, mutation, head)
+    if since is None:
         mutation = mutated(read, build, records, out)
     else:
-        print(f"Measured on this commit already: {mutation['survived'] + mutation['no coverage']} of {mutation['mutants']} breaks no test noticed, score {mutation['score']:.1%}.", file=out)
+        print((f"Measured on {mutation['commit'][:7]}, {len(since)} files changed since ({sum(1 for path in since if start.TESTS.search(path))} of them tests)" if since
+               else "Measured on this commit already") + f": {mutation['survived'] + mutation['no coverage']} of {mutation['mutants']} breaks no test noticed, score "
+              f"{mutation['score']:.1%}." + (f" It is not measured again here, and the pull request's text says its figures are of {mutation['commit'][:7]}. Where a file "
+                                             f"that holds a rule changed since, measure again: {own('mutation', read)}" if since else ""), file=out)
     print("\n== screens", file=out)
     screens = screened(read, build, records, out)
     loose = not_committed(build)
@@ -1371,9 +1398,9 @@ def ready(read, build, records, out):
     if holds_["missing"]:
         why.append(f"{len(holds_['missing'])} criteria or parts have neither a test or code nor a note")
     # A break no test noticed never holds it: each is the builder's to weigh in the one round of mending. Only a claim not backed does: a
-    # mutation command the project has, and no report of this commit from it.
+    # mutation command the project has, and no report of this build from it.
     if not mutation.get("measured") and mutation_command(read, records)[0]:
-        why.append(f"the project's mutation command gave no report of this commit ({mutation.get('why', '')})")
+        why.append(f"the project's mutation command gave no report of this build ({mutation.get('why', '')})")
     unproved = gates_open(gates, notes_of(records)) if check["passed"] else []
     if unproved:
         why.append(f"{len(unproved)} gates of the check cannot fail and no note says why ({', '.join(unproved)})")

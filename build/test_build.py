@@ -220,6 +220,17 @@ class Begin(Building):
         self.assertIn("No: the build does not begin until each line above says yes. Next: put right the first no", said)
         self.nothing_made()
 
+    def test_what_is_set_up_outside_and_not_signed_in_is_said_and_does_not_keep_the_build_from_beginning(self):
+        # A real build, 2026-12-25: on stand-ins, `begin` refused for a sign-in that its own line said no step of the build needs.
+        looked = build.steer.looked
+        row = ("set up outside: the cloud account", build.NO, "an account, on the owner's machine: yours to set up; `examplecli` is installed and `examplecli whoami` "
+               "did not answer as signed in: signing in is yours, in your own terminal; needed first at the step that first puts the product there", "")
+        with mock.patch.object(build.steer, "looked", lambda read, machine: [*looked(read, machine), row]):
+            said = self.says("begin", "--yes")
+        self.assertIn(f"- {build.UNSHOWN}: set up outside: the cloud account:", said)
+        self.assertIn("This does not keep the build from beginning: it stops, and says so, only where it reaches a step that needs it", said)
+        self.assertNotIn("No: the build does not begin", said)
+
     def test_a_second_build_of_a_slice_goes_by_its_own_name_beside_the_first(self):
         said = self.says("begin", "--yes", "--as", "second")
         second = self.copy.with_name("slice-001-second")
@@ -503,6 +514,20 @@ class Gates(Building):
         kept = json.loads((records / "gates.json").read_text(encoding="utf-8"))["found"]
         self.assertEqual((kept["no-test"]["by"], kept["duplicate"]["caught"]), ("pnpm run check:unit", False))
 
+    def test_a_failing_test_is_proved_only_by_a_tool_that_ran_it_and_never_by_one_that_read_its_file(self):
+        # A real build, 2026-12-25: the formatter failed on the planted test's file, showed its lines, and was taken for the proof.
+        fault = {"names": r"kd[-_]?gate[-_]?fails", "says": build.RAN_AND_FAILED}
+        formatter = ("test/unit/kd-gate-fails.test.ts format\n  ✖ Formatter would have printed the following content:\n    3 │ test('kd-gate-fails: a failing test turns the "
+                     "check red', () => {\n    4 │ - assert.equal(1, 2)\n    4 │ + assert.equal(1, 2);\nerror: Some errors were emitted while running checks.\nELIFECYCLE Command failed.")
+        self.assertFalse(build.shown_by(fault, 1, formatter))
+        self.assertFalse(build.shown_by(fault, 1, "test/unit/kd-gate-fails.test.ts\n  1:1  error  Unexpected use of assert  no-restricted-syntax"))
+        for ran in ("✖ kd-gate-fails: a failing test turns the check red (0.5ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n1 !== 2",
+                    " FAIL  tests/kd-gate-fails.test.ts > kd-gate-fails: a failing test turns the check red\nAssertionError: expected 1 to be 2",
+                    "● kd-gate-fails: a failing test turns the check red\n    Expected: 2\n    Received: 1", "not ok 1 - kd-gate-fails: a failing test turns the check red",
+                    "FAIL: test_kd_gate_fails (test_kd_gate_fails.KdGateFails)\nAssertionError: 1 != 2\nFAILED (failures=1)",
+                    "tests/test_kd_gate_fails.py F\n>       assert 1 == 2\nE       assert 1 == 2\n1 failed in 0.01s"):
+            self.assertTrue(build.shown_by(fault, 1, ran), ran)
+
     def test_a_language_it_plants_nothing_in_is_said_and_holds_nothing(self):
         records = self.begun()
         self.built({"src/price.go": "package price\n"})
@@ -652,6 +677,11 @@ class Mutation(Building):
         self.assertIn("Tests that notice nothing another test does not: 2.\n", self.says("mutation"))
         self.machine.report = tool_report([mutant(2, "Killed")], tests=False)
         self.assertIn("not in this report (the report does not say which test noticed which break: the tool ran the tests as one, or does not tell them apart)", self.says("mutation"))
+        # A real build, 2026-12-25: a tool that runs the tests as one command names one test of no file, and the line named nothing 1,010 times.
+        held = tool_report([mutant(2, "Killed", killed=["0"])], tests=False)
+        held["testFiles"] = {"": {"tests": [{"id": "0", "name": "All tests"}]}}
+        self.machine.report = held
+        self.assertIn("Breaks noticed, by the test file that noticed them: not in this report (it does not tell the tests apart).", self.says("mutation"))
 
     def test_the_reports_own_path_is_the_second_line_and_never_one_outside_the_project(self):
         records = self.laid()
@@ -818,7 +848,7 @@ class Ready(Screens):
         records = self.begun()
         head = self.all_held(records)
         said = self.says("ready")
-        self.assertIn(f"No, of {head[:7]}: the project's mutation command gave no report of this commit (`kd-mutate` ended with 1", said.strip().splitlines()[-1])
+        self.assertIn(f"No, of {head[:7]}: the project's mutation command gave no report of this build (`kd-mutate` ended with 1", said.strip().splitlines()[-1])
         self.machine.report = tool_report([mutant(2, "Killed", killed=["1"]), mutant(3, "Survived", covered=["1"]), mutant(4, "NoCoverage")])
         said = self.says("ready")
         self.assertIn("Run by a test and not noticed: 1. On a line no test runs: 1.", said)
@@ -828,6 +858,14 @@ class Ready(Screens):
         ran = len(self.machine.ran_in)
         self.assertIn("Measured on this commit already: 2 of 3 breaks no test noticed, score 33.3%.", self.says("ready"))
         self.assertEqual(len(self.machine.ran_in), ran, "a mutation is not run again on the commit it was measured on")
+        # A real build, 2026-12-25: `ready` measured again after each mend of a few lines, 28 minutes a time, twice.
+        was = head
+        head = self.built({"tests/test_price.py": "# " + ", ".join(row["name"] for row in build.criteria(self.read())) + "\n" + A_TEST + "\n# one more\n", "src/seats.py": "SEATS = 4\n"}, "A mend")
+        said = self.says("ready")
+        self.assertIn(f"Measured on {was[:7]}, 2 files changed since (1 of them tests): 2 of 3 breaks no test noticed, score 33.3%. It is not measured again here, and the pull "
+                      f"request's text says its figures are of {was[:7]}.", said)
+        self.assertEqual(len(self.machine.ran_in), ran, "nor on a later commit of the build: measuring again is the builder's, where a rule changed")
+        self.assertTrue(said.strip().splitlines()[-1].startswith(f"Yes, of {head[:7]}."), said)
 
     def test_a_gate_that_cannot_fail_holds_it_until_mended_or_noted_and_is_proved_again_only_when_a_gate_may_have_changed(self):
         records = self.begun()

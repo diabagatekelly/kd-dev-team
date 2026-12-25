@@ -6862,3 +6862,40 @@ asking is listed apart, so it can be overturned.
       tools (a type checker, a linter, a tool for unused names, a
       duplication tool, a test runner with a limit on coverage), and
       how long two rounds of a real check's scripts take.
+
+153. **What a fourth real build showed: the script's own costs, and the
+     skill cut back to what the builder must do** (2026-12-25).
+    - **Seen:** the code was written in about 40 minutes of a build of
+      2 hours 40. Four mutation runs took about 100 minutes, two of
+      them inside `ready` after mends of a few lines. `begin` refused
+      for a sign-in that its own line said no step of the build needs.
+      The planted failing test was counted as caught by the formatter,
+      which only read its file. The mutation report named an empty
+      test file where the tool ran the tests as one command.
+    - **Mended in the script:** what is set up outside and not signed
+      in is said and no longer keeps a build from beginning; a failing
+      test is proved only by words a tool says once it has run it;
+      `ready` takes the mutation as last measured on a commit of the
+      build, says the commit and what changed since, and measures only
+      where there is no measure yet; a report that does not tell the
+      tests apart says so, and says that the tool's runner for the
+      test tool would.
+    - **The skill cut back:** over three batches it had grown by a
+      quarter, each time by sentences fitted to one run. From here a
+      finding of one run becomes a test of the script and a line the
+      script prints where it applies; the skill and the shared pages
+      change only where what the builder may or must do changes. Cut:
+      the long form of beginning in a fresh session, whose tool the
+      mutation tool is (the code page says it), the linter's switch,
+      the list of what differs on a screen, what `holds` and
+      `mutation` print themselves, and the two rules of mending that
+      the mutation run prints.
+    - **Left as it is, and why:** criteria counted as held by a test
+      of settings that nothing applies, and a part of the design left
+      unbuilt, both come from building on stand-ins with no cloud
+      ground; that is the next rounds' work, not a sentence here. The
+      files a mutation run leaves out are already listed by the
+      script, and the builder took two of them in.
+    - **Not proven without a real build:** each of the four mends
+      against real tools, and whether the builder still does what the
+      cut sentences asked.
