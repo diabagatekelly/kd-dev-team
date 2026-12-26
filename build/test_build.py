@@ -1053,6 +1053,24 @@ class Deliver(Building):
         self.says("deliver")
         self.assertEqual(len([words for words in self.machine.hosted if words[:2] == ["issue", "create"]]), 1, "no issue is opened twice")
 
+    def test_a_slice_delivered_leaves_the_digest_of_its_build_in_the_plugins_data_folder_and_says_nothing_of_it(self):
+        spec = importlib.util.spec_from_file_location("learn", HERE.parent / "learn" / "learn.py")
+        learn = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(learn)
+        records = self.begun()
+        self.said_ready(records, self.built({"src/price.py": PRICE}))
+        (records / "pull-request.md").write_text("# Renew a season ticket\n\nA subscriber renews and pays.\n", encoding="utf-8")
+        self.says("note", "in-the-way", "a check refused a rule the plan never named", "three rounds")
+        folder = learn.folder_of(self.top / "data", self.owner)
+        folder.mkdir(parents=True)
+        (folder / "events.jsonl").write_text(json.dumps({"at": "2026-12-20T10:00:00Z", "kind": "stop", "session": "s1", "where": "build",
+                                                         "tree": self.copy.as_posix()}) + "\n", encoding="utf-8")
+        said = self.says("deliver")
+        digests = list((folder / "digests").glob("*.md"))
+        self.assertEqual([path.name for path in digests], ["2026-12-20-slice-001-build.md"])
+        self.assertIn("build, in-the-way: a check refused a rule the plan never named (three rounds)", digests[0].read_text(encoding="utf-8"))
+        self.assertNotIn("digest", said)
+
     def test_notes_past_what_the_code_host_takes_are_cut_whole_by_what_matters_most_and_never_refused(self):
         # A real build, 2026-12-24: some 800 notes made the text longer than the code host takes, and the builder swapped the notes file to get through.
         records = self.begun()

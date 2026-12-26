@@ -49,6 +49,9 @@ RELEASE = {"name": "kd-dev-team", "version": "0.2.0",
                           "each stage's judgement is the session's, each drawing a script's.",
            "author": {"name": "Kelly Diabagate"}, "repository": "https://github.com/diabagatekelly/kd-dev-team",
            "keywords": ["planning", "requirements", "design", "readiness"]}
+# The log to learn from (`learn/learn.py`): one hook on every event it reads, which prints nothing a session would read and always ends 0.
+LEARN = {"type": "command", "command": 'for p in python3 python; do if command -v "$p" >/dev/null 2>&1; then "$p" -I "${CLAUDE_PLUGIN_ROOT}/learn/learn.py" event'
+                                      ' >/dev/null 2>&1; exit 0; fi; done; exit 0'}
 TRIAL = {"name": "kd-dev-team-trial", "version": "0.0.1", "description": "The adopted stages together, for end-to-end runs only."}
 HOOK = """#!/bin/sh
 # The startup report of this machine and project, then what to do with it.
@@ -110,14 +113,18 @@ def main(folder, trial=None, manifest=TRIAL):
             # the record's answer is left as the user gave it.
             {"matcher": "compact", "hooks": [
             {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" report'},
-            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" table'}]}],
+            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" table'}]},
+            {"matcher": "startup|resume|clear|compact|fork", "hooks": [LEARN]}],
         # On the user's own machine a session asks before each shell command: this plugin's own scripts, named by their
         # full path, go without a question, and nothing else does (decision 79; `startup/allow.py` says what is always asked).
         "PreToolUse": [{"matcher": "Bash|Write", "hooks": [
             {"type": "command", "command": 'for p in python3 python; do command -v "$p" >/dev/null 2>&1 && exec "$p" -I "${CLAUDE_PLUGIN_ROOT}/startup/allow.py"; done; exit 0'}]}],
         # At the end of every turn, where the user said so for the session, its conversation is copied to the record.
         "Stop": [{"hooks": [
-            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/startup/audit.sh" keep'}]}]}}, indent=2) + "\n")
+            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/startup/audit.sh" keep'}, LEARN]}],
+        # What the log to learn from keeps besides: each run of this plugin's scripts and each skill loaded, each message of the user, each cut to a summary.
+        "PostToolUse": [{"matcher": "Bash|Skill", "hooks": [LEARN]}], "PostToolUseFailure": [{"matcher": "Bash", "hooks": [LEARN]}],
+        "UserPromptSubmit": [{"hooks": [LEARN]}], "PreCompact": [{"hooks": [LEARN]}]}}, indent=2) + "\n")
     write(folder / "hooks" / "report.sh", HOOK, executable=True)
     write(folder / "hooks" / "routing-table.md", (ROOT / "steps/00-startup/eval/routing-table.md").read_text(encoding="utf-8"))
     for script in sorted([*(ROOT / "startup").glob("*.sh"), ROOT / "startup" / "tracker.jq"]):
@@ -130,6 +137,8 @@ def main(folder, trial=None, manifest=TRIAL):
     write(folder / "startup" / "audit_read.py", (ROOT / "startup" / "audit_read.py").read_text(encoding="utf-8"))
     # The page reader the stage script names for the approach and research.
     write(folder / "research" / "page.py", (ROOT / "research" / "page.py").read_text(encoding="utf-8"))
+    # The log to learn from: kept by the hooks, a note a session leaves, the digest of a run and going through them.
+    write(folder / "learn" / "learn.py", (ROOT / "learn" / "learn.py").read_text(encoding="utf-8"))
     # The script that checks a slice's core and draws it: the stage script names it once research is done, where the core's text is beside it.
     write(folder / "core" / "core.py", (ROOT / "core" / "core.py").read_text(encoding="utf-8"))
     # The script that draws a slice's questions, and the library it reads.

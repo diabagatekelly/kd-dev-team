@@ -7007,3 +7007,33 @@ asking is listed apart, so it can be overturned.
     - **Not proven without a real plan:** how many questions are
       drawn, how long planning takes, and what a builder then lacks.
       Tried on the next slice of a real project, then built.
+
+159. **A log to learn from, kept as the plugin is used** (2026-12-26).
+     Finding what went wrong in a run meant reading whole session
+     records by hand.
+    - **Kept by hooks, so no stage script changes:** each run of one
+      of the plugin's scripts (its command, slice, exit and time, and
+      the first lines of what it printed where it failed), each
+      refusal of the plugin's own hook, each of its skills loaded,
+      each message of the owner (its length, its text cut short),
+      each session's start, end of turn and cut to a summary, and
+      where the session's record is.
+    - **Kept in the plugin's data folder**, by project, never in the
+      project nor on a code host, and only where the plugin is at
+      work. No setting of the machine is kept; a line that reads as
+      a key is dropped.
+    - **A session can leave a note**: something in the way, or
+      something missing. Every planning stage is told the command in
+      one line. The build's own notes stay where they are.
+    - **A digest of each run**, one page, written when a plan's pull
+      request is opened and when a build is delivered: time by stage,
+      working and waiting; what was refused, how often and how long
+      in a row; notes, gates and findings; cuts to a summary; what
+      the owner said after a stage's first message; red checks. It
+      says what it could not read.
+    - **Read by whoever improves the plugin**, across projects, with
+      a list of the digests not yet gone through. No stage shows it
+      to the owner.
+    - **Not proven without real use:** that the hooks fire as the
+      documentation says in every event, and that a digest saves the
+      reading it was made for.

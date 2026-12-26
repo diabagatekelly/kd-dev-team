@@ -26,6 +26,15 @@
             "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/report.sh\" table"
           }
         ]
+      },
+      {
+        "matcher": "startup|resume|clear|compact|fork",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "for p in python3 python; do if command -v \"$p\" >/dev/null 2>&1; then \"$p\" -I \"${CLAUDE_PLUGIN_ROOT}/learn/learn.py\" event >/dev/null 2>&1; exit 0; fi; done; exit 0"
+          }
+        ]
       }
     ],
     "PreToolUse": [
@@ -45,6 +54,52 @@
           {
             "type": "command",
             "command": "sh \"${CLAUDE_PLUGIN_ROOT}/startup/audit.sh\" keep"
+          },
+          {
+            "type": "command",
+            "command": "for p in python3 python; do if command -v \"$p\" >/dev/null 2>&1; then \"$p\" -I \"${CLAUDE_PLUGIN_ROOT}/learn/learn.py\" event >/dev/null 2>&1; exit 0; fi; done; exit 0"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "for p in python3 python; do if command -v \"$p\" >/dev/null 2>&1; then \"$p\" -I \"${CLAUDE_PLUGIN_ROOT}/learn/learn.py\" event >/dev/null 2>&1; exit 0; fi; done; exit 0"
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "for p in python3 python; do if command -v \"$p\" >/dev/null 2>&1; then \"$p\" -I \"${CLAUDE_PLUGIN_ROOT}/learn/learn.py\" event >/dev/null 2>&1; exit 0; fi; done; exit 0"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "for p in python3 python; do if command -v \"$p\" >/dev/null 2>&1; then \"$p\" -I \"${CLAUDE_PLUGIN_ROOT}/learn/learn.py\" event >/dev/null 2>&1; exit 0; fi; done; exit 0"
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "for p in python3 python; do if command -v \"$p\" >/dev/null 2>&1; then \"$p\" -I \"${CLAUDE_PLUGIN_ROOT}/learn/learn.py\" event >/dev/null 2>&1; exit 0; fi; done; exit 0"
           }
         ]
       }
