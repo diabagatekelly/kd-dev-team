@@ -339,6 +339,17 @@ def documents(read, tree):
     return lines
 
 
+def core(read):
+    """The rules and the tie-breakers of the slice's drawn core, as the plan names them: a line each, or none where the plan has no core."""
+    drawn = sorted(read["folder"].glob("[0-9]*_cored.md"))
+    if not drawn:
+        return []
+    sections = start.questions.sections(drawn[-1].read_text(encoding="utf-8"))
+    held = [line for name in ("Rules", "Tie-breakers") for line in sections.get(name, []) if line.startswith("- ")]
+    return ["", "The core, as the plan names it: each rule is confirmed in what you build, and an edge the plan does not answer is answered from the "
+            f"tie-breakers, never invented ({start.relative(read, drawn[-1])}):", *held] if held else []
+
+
 def facts(read):
     """Each fact the plan gives about this machine or an outside service, with its check where the plan has one."""
     sections = read["stacked_"]["sections"]
@@ -437,6 +448,8 @@ def begin(read, machine, out, yes=False, name=None):
         print(f"- {(SHARED / page).as_posix()}", file=out)
     print("\nThe plan, read whole, in this order:", file=out)
     for line in documents(read, tree):
+        print(line, file=out)
+    for line in core(read):
         print(line, file=out)
     print("\nThe facts the plan gives, each with its check where it has one:", file=out)
     for line in facts(read):

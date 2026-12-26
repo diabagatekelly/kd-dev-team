@@ -136,6 +136,82 @@ class Shown(unittest.TestCase):
             self.get(port, "/direction-a.html")
 
 
+    def test_the_cores_prototype_is_served_and_linked_with_the_slices_other_pages(self):
+        (self.folder / "007_core").mkdir()
+        (self.folder / "007_core" / "01-start.html").write_text('<a href="02-result.html">On</a>', encoding="utf-8")
+        said = io.StringIO()
+        with mock.patch.dict(os.environ, {"KD_SHOW_PORT": "8770"}):
+            self.assertEqual(show.main(["links", str(self.folder)], said), 0)
+        self.assertIn("- http://localhost:8770/slice-001/007_core/01-start.html", said.getvalue())
+        self.assertEqual(self.get(self.serve(), "/slice-001/007_core/01-start.html")[0], 200)
+
+    def test_served_beyond_this_machine_only_the_path_no_one_can_guess_answers_with_the_same_header(self):
+        server = show.Server(("127.0.0.1", 0), show.handler(self.planning, "Zx81-unguessable"))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        port = server.server_address[1]
+        status, headers, body = self.get(port, "/Zx81-unguessable/slice-001/011_screens/renew.html")
+        self.assertEqual(status, 200)
+        self.assertIn("default-src 'none'", headers["Content-Security-Policy"])
+        self.assertIn("form-action 'none'", headers["Content-Security-Policy"])
+        for path in ("/slice-001/011_screens/renew.html", "/Zx81/slice-001/011_screens/renew.html", "/Zx81-unguessable", "/Zx81-unguessable/../secret.html",
+                     "/Zx81-unguessable/%2e%2e/secret.html"):
+            with self.subTest(path):
+                self.assertEqual(self.get(port, path)[0], 404)
+
+    def test_the_network_address_is_none_where_the_machine_has_only_its_own(self):
+        with mock.patch.object(show.socket.socket, "getsockname", return_value=("127.0.0.1", 5)), mock.patch.object(show.socket.socket, "connect"):
+            self.assertIsNone(show.network_address())
+        with mock.patch.object(show.socket.socket, "getsockname", return_value=("192.168.1.20", 5)), mock.patch.object(show.socket.socket, "connect"):
+            self.assertEqual(show.network_address(), "192.168.1.20")
+        with mock.patch.object(show.socket.socket, "connect", side_effect=OSError("no network")):
+            self.assertIsNone(show.network_address())
+
+    def test_reach_on_a_machine_with_no_network_is_refused_with_what_to_do_and_nothing_is_served(self):
+        said = io.StringIO()
+        with mock.patch.object(show, "network_address", return_value=None), mock.patch.object(show.subprocess, "Popen") as started:
+            self.assertEqual(show.main(["start", str(self.folder), "--reach"], said), 1)
+        started.assert_not_called()
+        self.assertIn("this machine has no address on a network: the pages cannot be reached from a phone. Say so; serve them without --reach.", said.getvalue())
+
+    @unittest.skipIf(sys.platform == "win32", "the server is started in a session of its own and stopped by a signal, as Linux and macOS do")
+    def test_started_with_reach_it_serves_on_the_network_address_under_a_fresh_path_and_says_who_can_open_it(self):
+        port = free_port()
+        os.environ["KD_SHOW_PORT"] = str(port)
+        self.addCleanup(os.environ.pop, "KD_SHOW_PORT", None)
+        self.addCleanup(show.stop, io.StringIO())
+        prefixes = []
+        for _ in range(2):
+            said = io.StringIO()
+            # The network address stood in by this machine's own, which every test machine has.
+            with mock.patch.object(show, "network_address", return_value="127.0.0.1"):
+                self.assertEqual(show.main(["start", str(self.folder), "--reach"], said), 0, said.getvalue())
+            text = said.getvalue()
+            self.assertIn("to open in a browser on this machine or on a phone on the same network:", text)
+            self.assertIn("anyone on that network who has a link can open these pages until `stop`", text)
+            self.assertNotIn("localhost", text)
+            prefix = text.split(f"http://127.0.0.1:{port}/", 1)[1].split("/", 1)[0]
+            self.assertGreaterEqual(len(prefix), 20)
+            prefixes.append(prefix)
+        self.assertNotEqual(prefixes[0], prefixes[1], "each start has a path of its own")
+        for _ in range(40):
+            try:
+                status = self.get(port, f"/{prefixes[1]}/direction-a.html")[0]
+                break
+            except OSError:
+                time.sleep(0.1)
+        self.assertEqual(status, 200)
+        self.assertEqual(self.get(port, "/direction-a.html")[0], 404)
+        self.assertEqual(self.get(port, f"/{prefixes[0]}/direction-a.html")[0], 404)
+
+    def test_without_reach_nothing_says_the_pages_go_beyond_this_machine(self):
+        said = io.StringIO()
+        with mock.patch.object(show, "network_address") as asked:
+            show.main(["links", str(self.folder)], said)
+        asked.assert_not_called()
+        self.assertNotIn("network", said.getvalue())
+
 
 class NoSuchFolder(unittest.TestCase):
     def test_a_slice_folder_that_is_not_there_is_said_and_no_stage_is_called_missing(self):

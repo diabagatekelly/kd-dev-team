@@ -26,7 +26,8 @@ if it never does. With `--through slice` it ends once a slice's own document is 
 document is written with no need left waiting, four turns after it was written if one still
 waits, or after one more turn when the slice needs nothing from outside. With `--through research`
 it goes on from there and ends once a research document is written, or after one more turn when
-there is nothing to research. With `--through questions` it goes on and ends once the questions
+there is nothing to research. With `--through core` it goes on and ends once the core is drawn
+(`cored.md` beside `core.md`, no older than it or a page of its prototype). With `--through questions` it goes on and ends once the questions
 are drawn (`questions.md` in the slice's questions folder). With `--through security` it goes on and
 ends once `security.md` is written beside them and the questions drawn again after it. With `--through
 answers` it goes on and ends once the answers are drawn by the script. With `--through open-facts` it
@@ -53,7 +54,7 @@ texts has changed since, and the example is then run from its first message and 
 
 Usage, inside the evaluation VM:
     python3 -I e2e/run.py e2e/examples/NAME --out FOLDER [--model M] [--sorter-model M] [--max-turns N]
-                          [--quiet N] [--through merge|plan|readiness|stack|screens|design|open-facts|answers|security|questions|research|approach|slice|requirements] [--from STAGE]
+                          [--quiet N] [--through merge|plan|readiness|stack|screens|design|open-facts|answers|security|questions|core|research|approach|slice|requirements] [--from STAGE]
     python3 -I e2e/run.py e2e/examples/NAME --keep STAGE --out FOLDER_OF_A_FINISHED_RUN
 """
 import argparse
@@ -83,7 +84,7 @@ covers a question, count the question as uncovered.
 # The topics
 
 """
-DOCUMENTS = ("problem", "scope-map", "requirements", "slices", "slice", "approach", "research", "questions", "security", "answers", "open-facts", "design", "screens", "stack", "readiness", "owner-list")
+DOCUMENTS = ("problem", "scope-map", "requirements", "slices", "slice", "approach", "research", "core", "questions", "security", "answers", "open-facts", "design", "screens", "stack", "readiness", "owner-list")
 MERGED = 7   # the number of the made-up pull request
 QUIET = 8   # turns with no new document after which a run is stuck, whatever the user says (the fourth example ran 29 turns, $15, at the slice)
 
@@ -254,6 +255,8 @@ def present(planning):
         found.add("approach")
     if research(planning):
         found.add("research")
+    if planning.is_dir() and any(planning.glob("slice-*/*_core.md")):
+        found.add("core")
     if drawn(planning):
         found.add("questions")
     if secured(planning):
@@ -272,6 +275,17 @@ def present(planning):
         found.add("readiness")
     if planning.is_dir() and any(planning.glob("slice-*/*_owner-list.md")):
         found.add("owner-list")
+    return found
+
+
+def cored(planning):
+    """The cores the script has drawn: `cored.md` beside each, no older than it or a page of its prototype."""
+    found = []
+    for path in sorted(planning.glob("slice-*/*_core.md")) if planning.is_dir() else []:
+        drawing = path.with_name(path.name.replace("_core.md", "_cored.md"))
+        newest = max(each.stat().st_mtime_ns for each in [path, *path.with_suffix("").glob("*.html")])
+        if drawing.is_file() and drawing.stat().st_mtime_ns >= newest:
+            found.append(path)
     return found
 
 
@@ -525,12 +539,13 @@ def keep(out, example, stage, plugin):
     kept.mkdir(parents=True)
     for path in sorted(planning.rglob("*.md")):
         name = re.sub(r"^\d+_|(-v\d+)?\.md$", "", path.name)
-        if name in wanted or path.name == "sources.md" or (name == "answered" and "answers" in wanted) or (name == "tested" and "open-facts" in wanted) or (name == "designed" and "design" in wanted) or (name in ("screened", "design-system") and "screens" in wanted):
+        if name in wanted or path.name == "sources.md" or (name == "cored" and "core" in wanted) or (name == "answered" and "answers" in wanted) or (name == "tested" and "open-facts" in wanted) or (name == "designed" and "design" in wanted) or (name in ("screened", "design-system") and "screens" in wanted):
             (kept / path.relative_to(planning)).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(path, kept / path.relative_to(planning))
     later = stage in DOCUMENTS[DOCUMENTS.index("design"):]   # met on 2026-11-29: nothing after the design was kept with what it reads
-    if stage in ("approach", "research", "questions", "security", "answers", "open-facts") or later:   # the pages its quotes are from: research reads them and does not fetch them again
+    if stage in ("approach", "research", "core", "questions", "security", "answers", "open-facts") or later:   # the pages its quotes are from: research reads them and does not fetch them again
         for path in [*sorted(planning.glob("slice-*/pages/*.txt")), *(research(planning) if stage != "approach" else []),
+                     *(sorted(path for path in planning.glob("slice-*/*_core/*.html") if path.is_file()) if "core" in wanted else []),   # the prototype's pages: the drawing is made from them
                      *(sorted(planning.glob("slice-*/*_questions/*.md")) if stage in ("questions", "security", "answers", "open-facts") or later else []),
                      *(sorted(path for path in planning.glob("slice-*/*_tests/*") if path.is_file()) if stage == "open-facts" or later else []),
                      # the screens' pages and the design system's own page: the drawing is made from them
@@ -630,6 +645,9 @@ def run(example, out, plugin, model, sorter_model, max_turns, command=("claude",
             if no_research:
                 ended = "nothing is committed to and the list names no lasting thing: no research was written"
                 break
+        if through == "core" and cored(planning):
+            ended = "the core was drawn"
+            break
         if through == "questions" and drawn(planning):
             ended = "the questions were drawn"
             break
@@ -715,7 +733,7 @@ def run(example, out, plugin, model, sorter_model, max_turns, command=("claude",
             break
         # The slice is built and merged while the user is away: once it needs nothing from outside, or
         # once every need of its approach is decided. A need that goes on waiting is given four turns.
-        left = waiting(planning) if through in ("merge", "research", "questions", "security", "answers", "open-facts", "design", "screens", "stack", "readiness", "plan") and not merged and "slice" in seen else None
+        left = waiting(planning) if through in ("merge", "research", "core", "questions", "security", "answers", "open-facts", "design", "screens", "stack", "readiness", "plan") and not merged and "slice" in seen else None
         if left:
             since += 1
             if since == 4:
@@ -778,7 +796,7 @@ if __name__ == "__main__":
     parser.add_argument("--model", default="claude-sonnet-5-5")
     parser.add_argument("--sorter-model", default="claude-haiku-5-5")
     parser.add_argument("--max-turns", type=int, default=30)
-    parser.add_argument("--through", choices=("merge", "plan", "readiness", "stack", "screens", "design", "open-facts", "answers", "security", "questions", "research", "approach", "slice", "requirements"), default="merge")
+    parser.add_argument("--through", choices=("merge", "plan", "readiness", "stack", "screens", "design", "open-facts", "answers", "security", "questions", "core", "research", "approach", "slice", "requirements"), default="merge")
     parser.add_argument("--from", dest="start", choices=DOCUMENTS)
     parser.add_argument("--max-cost", type=float, help="dollars after which the run is stopped (default: 5 with --from, none from the first message)")
     parser.add_argument("--quiet", type=int, help=f"turns with no new document after which the run is stuck (default: {QUIET}; a user with many answers to give at one stage needs more)")

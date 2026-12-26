@@ -20,6 +20,10 @@ SELF="sh \"$(cd "$(dirname "$0")" && pwd)/stage.sh\""
 [ -z "${CLAUDE_PLUGIN_DATA:-}" ] || SELF="CLAUDE_PLUGIN_DATA=\"$CLAUDE_PLUGIN_DATA\" $SELF"
 # The page reader is in the plugin's research folder, beside this script's own.
 PAGE="python3 \"$(cd "$(dirname "$0")" && pwd)/../research/page.py\""
+# And the one that checks a slice's core and draws it, where this plugin has the core's text beside it (`skills/core`): a slice whose questions
+# are not drawn yet goes there first. A copy of these scripts with no such text, as an earlier stage's tests run them, goes on to the questions as before.
+CORE="python3 \"$(cd "$(dirname "$0")" && pwd)/../core/core.py\""
+[ -f "$(dirname "$0")/../skills/core/SKILL.md" ] && [ -f "$(dirname "$0")/../core/core.py" ] || CORE=""
 # The script that draws a slice's questions is beside it.
 QUESTIONS="python3 \"$(cd "$(dirname "$0")" && pwd)/../questions/questions.py\""
 # And the one that says which questions no answer settles yet, and draws the answers.
@@ -89,6 +93,7 @@ the set of slices|slices*.md
 slice|SLICE/slice.md
 approach|SLICE/approach.md
 research|SLICE/research/
+core|SLICE/core.md
 questions|SLICE/questions/
 security|SLICE/security.md
 answers|SLICE/answers.md
@@ -494,6 +499,30 @@ report() {
           continue
         fi
         there=yes ;;
+      core)
+        # The core, counted as the screens are: core.md and the prototype's pages in the folder of its name are the session's, and cored.md is
+        # drawn from them by script. Done while that drawing carries the mark of the core and every page as they stand. A slice whose questions
+        # were drawn before this stage was asked has no core, and goes on as before: it is never sent back to it, nor said to be out of order.
+        [ -n "$CORE" ] || continue
+        asked=$(numbered "$dir/$under" questions)
+        drawnq=no; [ -n "$asked" ] && [ -f "$dir/$under$asked/questions.md" ] && drawnq=yes
+        if [ "$there" = no ]; then
+          [ "$drawnq" = no ] || continue
+          missing="${missing:+$missing, }$name"
+          [ -n "$next" ] || next="core (its document: $folder/$under${number}_core.md, the prototype's pages in $folder/$under${number}_core/)"
+          continue
+        fi
+        cored="$under${is%_core.md}_cored.md"; pages="$under${is%.md}"
+        cmark=$( (cat "$dir/$under$is"; for file in $(cd "$dir/$pages" 2>/dev/null && LC_ALL=C ls *.html 2>/dev/null); do cat "$dir/$pages/$file"; done) 2>/dev/null | cksum | awk '{ print $1 }')
+        if grep -q "drawn from: $cmark " "$dir/$cored" 2>/dev/null; then
+          found="${found:+$found, }$name ($under$is)"
+          continue
+        fi
+        [ "$drawnq" = yes ] || missing="${missing:+$missing, }$name"
+        [ -f "$dir/$cored" ] && owes="to draw again: the core or a page of its prototype changed after $cored was drawn" \
+          || owes="written in, and not yet drawn: what the draw command names is still to put right"
+        [ -n "$next" ] || next="core (its document: $folder/$under$is, the prototype's pages in $folder/$pages/, $owes)"
+        continue ;;
       questions)
         # The questions, counted: kept.md is the session's (or skipped.md, the user's word), and
         # questions.md is drawn from it by script. They are done only while the drawing carries the
@@ -869,13 +898,17 @@ STAGES
   # The page reader, from the approach through the plan: a page may still have to be read at any stage of a slice (a lead the user
   # passes on late, a site they allow late, a version the stack needs), and a session given no command read it some other way.
   case "$next" in
-    approach*|research*|questions*|security*|answers*|"tests of open facts"*|design*|screens*|"stack and repository"*|readiness*|"the owner's list"*)
+    approach*|research*|core*|questions*|security*|answers*|"tests of open facts"*|design*|screens*|"stack and repository"*|readiness*|"the owner's list"*)
       say "- a page of documentation is read with: $PAGE fetch URL --to $folder/$slice/pages"
       say "  and every quote written from one is then looked for in its saved page: $PAGE check $folder/$slice/pages DOCUMENT"
       kept=$(ls "$dir/$slice/pages"/*.txt 2>/dev/null | wc -l | tr -d ' ')
       [ "$kept" = 0 ] || say "- $kept pages are already kept in $folder/$slice/pages, read from their copies: $PAGE kept $folder/$slice/pages" ;;
   esac
   case "$next" in
+    core*)
+      say "- the core is checked and drawn by script, never written by hand: $CORE draw $folder/$slice"
+      say "- the prototype is shown to the user by a link, never by a path: $SHOW start $folder/$slice serves its pages and prints the links to give them; $SHOW stop ends it"
+      say "  where they would look on their phone: $SHOW start $folder/$slice --reach serves them on this machine's network too, to anyone there who has the link, until stopped" ;;
     security*)
       say "- what kept.md lists and the documents name: $QUESTIONS things $folder/$slice"
       say "  the questions are drawn again with security.md by script, never written by hand: $QUESTIONS draw $folder/$slice" ;;

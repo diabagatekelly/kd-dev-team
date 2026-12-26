@@ -29,6 +29,7 @@ SKILLS = {"start": "steps/00-startup/eval/start-skill.md",
           "slice": "steps/04-slice/eval/slice-skill.md",
           "approach": "steps/05-approach/eval/approach-skill.md",
           "research": "steps/06-research/eval/research-skill.md",
+          "core": "steps/06b-core/eval/core-skill.md",
           "questions": "steps/07-questions/eval/questions-skill.md",
           "security": "steps/07b-security/eval/security-skill.md",
           "answers": "steps/08-answers/eval/answers-skill.md",
@@ -129,6 +130,8 @@ def main(folder, trial=None, manifest=TRIAL):
     write(folder / "startup" / "audit_read.py", (ROOT / "startup" / "audit_read.py").read_text(encoding="utf-8"))
     # The page reader the stage script names for the approach and research.
     write(folder / "research" / "page.py", (ROOT / "research" / "page.py").read_text(encoding="utf-8"))
+    # The script that checks a slice's core and draws it: the stage script names it once research is done, where the core's text is beside it.
+    write(folder / "core" / "core.py", (ROOT / "core" / "core.py").read_text(encoding="utf-8"))
     # The script that draws a slice's questions, and the library it reads.
     write(folder / "questions" / "questions.py", (ROOT / "questions" / "questions.py").read_text(encoding="utf-8"))
     write(folder / "library" / "library.json", (ROOT / "library" / "library.json").read_text(encoding="utf-8"))

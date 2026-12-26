@@ -433,6 +433,78 @@ class Stage(unittest.TestCase):
         self.assertIn("- next stage by the documents: questions (its document: planning/slice-001/005_questions/, "
                       "to write there: kept.md; questions.md is then drawn from it)", out)
 
+    # The core (between research and the questions): core.md and its prototype's pages are the session's, cored.md the script's.
+    def with_the_core(self):
+        """A copy of these scripts with the core's text and script beside them, as the plugin carries them: (its report, where the core script is)."""
+        plugin = self.machine.root / "plugin"
+        if not (plugin / "startup").is_dir():
+            here = pathlib.Path(__file__).resolve().parent
+            shutil.copytree(here, plugin / "startup", ignore=shutil.ignore_patterns("test_*", "standin*", "__pycache__"))
+            (plugin / "core").mkdir()
+            shutil.copy(here.parent / "core" / "core.py", plugin / "core" / "core.py")
+            (plugin / "skills" / "core").mkdir(parents=True)
+            (plugin / "skills" / "core" / "SKILL.md").write_text("---\nname: core\n---\n", encoding="utf-8")
+        return lambda: self.machine.run((plugin / "startup" / "stage.sh").as_posix(), "report").stdout
+
+    def core_drawn(self, folder, number="007"):
+        """The core's drawing, as its own script marks it: the core, then each page of its prototype by name."""
+        spec = importlib.util.spec_from_file_location("core", pathlib.Path(__file__).resolve().parent.parent / "core" / "core.py")
+        core = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(core)
+        (folder / f"{number}_cored.md").write_text(f"# The core\n\n<!-- drawn from: {core.mark(folder / f'{number}_core.md', folder / f'{number}_core')} -->\n", encoding="utf-8")
+
+    def test_with_the_cores_text_beside_the_scripts_a_researched_slice_goes_to_the_core_with_its_commands(self):
+        self.researched("postbox.md", "states.md", inventory="- a loan")
+        out = self.with_the_core()()
+        self.assertIn("- next stage by the documents: core (its document: planning/slice-001/007_core.md, the prototype's pages in planning/slice-001/007_core/)", out)
+        self.assertRegex(out, r"- the core is checked and drawn by script, never written by hand: python3 \".*core\.py\" draw planning/slice-001\n")
+        self.assertRegex(out, r"- the prototype is shown to the user by a link, never by a path: python3 \".*show\.py\" start planning/slice-001 serves its pages")
+        self.assertRegex(out, r"show\.py\" start planning/slice-001 --reach serves them on this machine's network too, to anyone there who has the link, until stopped")
+        self.assertIn("- a page of documentation is read with: ", out)
+        self.assertNotIn("out of order", out)
+        self.assertIn("- next stage by the documents: questions", self.report(), "a copy of the scripts with no core text beside them goes on as before")
+
+    def test_a_core_written_and_not_drawn_keeps_it_next_and_once_drawn_the_questions_follow_until_a_page_changes(self):
+        self.researched("postbox.md", "states.md", inventory="- a loan")
+        report = self.with_the_core()
+        folder = self.machine.project / "planning/slice-001"
+        (folder / "007_core.md").write_text("# The core\n", encoding="utf-8", newline="\n")
+        (folder / "007_core").mkdir()
+        (folder / "007_core" / "01-start.html").write_text("<h1>Start</h1>", encoding="utf-8", newline="\n")
+        self.assertIn("- next stage by the documents: core (its document: planning/slice-001/007_core.md, the prototype's pages in planning/slice-001/007_core/, "
+                      "written in, and not yet drawn: what the draw command names is still to put right)", report())
+        self.core_drawn(folder)
+        out = report()
+        self.assertIn("research (slice-001/006_research/), core (slice-001/007_core.md)", out)
+        self.assertIn("- next stage by the documents: questions (its document: planning/slice-001/008_questions/, to write there: kept.md", out)
+        self.assertNotIn("core.py", out)
+        (folder / "007_core" / "01-start.html").write_text("<h1>Start, changed</h1>", encoding="utf-8", newline="\n")
+        self.assertIn("- next stage by the documents: core (its document: planning/slice-001/007_core.md, the prototype's pages in planning/slice-001/007_core/, "
+                      "to draw again: the core or a page of its prototype changed after slice-001/007_cored.md was drawn)", report())
+
+    def test_a_plan_whose_questions_were_drawn_before_the_core_is_past_it_and_the_core_is_not_in_the_questions_mark(self):
+        self.asked()
+        report = self.with_the_core()
+        out = report()
+        self.assertIn("- next stage by the documents: security", out)
+        self.assertNotIn("core", out.split("- found:")[1].splitlines()[0])
+        self.assertNotIn("out of order", out)
+        # A core written later beside drawn questions changes nothing of their mark, and is drawn where it stands, with nothing called out of order.
+        folder = self.machine.project / "planning/slice-001"
+        (folder / "008_core.md").write_text("# The core\n", encoding="utf-8", newline="\n")
+        out = report()
+        self.assertIn("questions (slice-001/007_questions/)", out)
+        self.assertIn("- next stage by the documents: core (its document: planning/slice-001/008_core.md", out)
+        self.assertNotIn("out of order", out)
+        self.core_drawn(folder, "008")
+        out = report()
+        self.assertIn("core (slice-001/008_core.md), questions (slice-001/007_questions/)", out)
+        self.assertIn("- next stage by the documents: security", out)
+
+    def test_questions_kept_and_not_yet_drawn_are_not_past_the_core(self):
+        self.asked(draw=False)
+        self.assertIn("- next stage by the documents: core (its document: planning/slice-001/008_core.md", self.with_the_core()())
+
     # The questions, counted (stage 7): a folder; kept.md is the session's, questions.md the script's.
     def asked(self, kept="Kept.\n", basis="kept.md", draw=True, folder="007_questions"):
         """A researched slice with its questions folder, drawn by the script's own mark where asked."""

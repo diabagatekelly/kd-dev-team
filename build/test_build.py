@@ -194,6 +194,7 @@ class Begin(Building):
         self.assertLess(said.index("010_design.md"), said.index("012_stack.md"))
         self.assertIn(f"- {slice_}/011_screens/ (", said)
         self.assertIn("- check: sh check.sh", said)
+        self.assertNotIn("The core, as the plan names it", said, "a plan drawn before the core was asked has none, and nothing is said of it")
         self.assertIn("- the plan's open facts, each as it was read or tested: planning/slice-001/009_open-facts.md", said)
         self.assertIn('build.py" deliver planning/slice-001', said)
         self.assertIn("- mutation: two lines, written once the foundation has the mutation tool set up on the files that hold rules (the stack's, or where it names none "
@@ -206,6 +207,18 @@ class Begin(Building):
         self.assertEqual(self.git("status", "--porcelain", where=self.copy), "", "the build's records are in no commit")
         kept = build.allow.yes_kept(build.allow.data_folder(), self.owner / "planning" / "slice-001")
         self.assertEqual(kept["holds"]["install"], "uv sync --frozen")
+
+    def test_a_plan_with_a_drawn_core_has_its_rules_and_tie_breakers_said_under_the_documents_and_one_with_none_says_nothing_of_it(self):
+        (self.owner / "planning" / "slice-001" / "007_cored.md").write_text(
+            "# The core\n\n<!-- drawn from: 1 -->\n\n## Rules\n\n- R1: A renewal costs next season's price for the seat held.\n  Wrong result: she pays this season's.\n"
+            "  From: renew-and-pay / 1\n  Worked: a seat whose price rose.\n\n## Tie-breakers\n\n- Showing less wins. (the user, 2026-12-20: \"no wrong price\")\n\n"
+            "## Prototype\n\n- 007_core/01-start.html\nSeen: (the user, 2026-12-21: \"that's it\")\n", encoding="utf-8", newline="\n")
+        self.commit("The core of slice 1")
+        said = self.says("begin", "--yes")
+        self.assertIn("\n\nThe core, as the plan names it: each rule is confirmed in what you build, and an edge the plan does not answer is answered from the "
+                      "tie-breakers, never invented (planning/slice-001/007_cored.md):\n- R1: A renewal costs next season's price for the seat held.\n"
+                      "- Showing less wins. (the user, 2026-12-20: \"no wrong price\")\n\nThe facts the plan gives", said)
+        self.assertNotIn("  Wrong result:", said, "a rule's sentence alone: its parts are in the document, listed above")
 
     def test_begun_already_it_says_the_same_again_and_makes_nothing_new(self):
         self.says("begin", "--yes")

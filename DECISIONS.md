@@ -6949,3 +6949,32 @@ asking is listed apart, so it can be overturned.
       stage by the startup report, and not to a build.
     - **Not proven without a real plan:** each of these; the page is
       read, so far, by no stage's own text.
+
+156. **A stage for the core, before the questions** (2026-12-26).
+    - **What it is:** between research and the questions, one
+      document for the slice: its core rules (each with the wrong
+      result a person would get, worked on the owner's real data
+      where they have it, and brought to one reading), the owner's
+      tie-breakers, and a plain prototype of the core flow that the
+      owner clicks through. A script checks the document's form and
+      nothing of its content.
+    - **The owner is asked two things:** what wins when things pull
+      apart, and whether this is the flow.
+    - **A record of a look** is the owner's own dated words. A
+      session's own look is none.
+    - **Nothing real is written:** a rule worked on the owner's data
+      is recorded by the kind of row tried and what came out.
+    - **The prototype is plain pages**, linked, with no script; the
+      design system is chosen later, as before. Pages can be shown on
+      the machine's network address under a path that cannot be
+      guessed, only when asked for, and the report says who can then
+      reach them.
+    - **Older plans stay as they are:** a slice whose questions are
+      drawn is past this stage, and the stage enters no checksum.
+    - **The builder is shown the plan's core rules and tie-breakers**
+      when it begins, to confirm and not to invent.
+    - **Left for the next part:** thinning the questions and the
+      stages after them to what the core and the prototype reach.
+    - **Not proven without a real plan:** all of it. The cases of
+      the stages after research were written before this stage and
+      would send a paid run to it first.
