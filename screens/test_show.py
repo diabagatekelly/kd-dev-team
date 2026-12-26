@@ -66,6 +66,13 @@ class Shown(unittest.TestCase):
     def test_a_name_with_a_space_is_served(self):
         self.assertEqual(self.get(self.serve(), "/slice-001/011_screens/office%20empty.html")[0], 200)
 
+    def test_a_typefaces_file_beside_the_design_system_is_served_and_the_page_may_draw_in_it(self):
+        (self.planning / "fonts").mkdir()
+        (self.planning / "fonts" / "script.woff2").write_bytes(b"wOF2")
+        status, headers, body = self.get(self.serve(), "/fonts/script.woff2")
+        self.assertEqual((status, headers["Content-Type"], body), (200, "font/woff2", b"wOF2"))
+        self.assertIn("font-src 'self'", headers["Content-Security-Policy"])
+
     def test_a_document_of_the_plan_is_not_served_nor_a_folder_listed(self):
         port = self.serve()
         self.assertEqual(self.get(port, "/slice-001/008_answers.md")[0], 404)

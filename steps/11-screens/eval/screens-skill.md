@@ -95,7 +95,11 @@ told from a decision. Colour (one dominant, few accents, neutrals,
 and one each for success, warning, danger and information), type
 (families by purpose, sizes, the weights used, a line height each),
 space (one scale for margin, padding and gap), radius, shadow,
-motion.
+motion. A family the product will ship that this machine does not
+have (a typeface for a script, a brand's own) is named with where it
+comes from and under what terms; its file is kept beside the design
+system, and every page draws its text in it. A page drawn in a
+stand-in typeface shows nobody how its letters and marks sit.
 
 **Pairs.** Every colour of text with every colour it sits on, under
 `## Pairs`. The command computes each: 4.5 to 1 for text, muted and
@@ -189,11 +193,17 @@ where the person is looking when it changes: beside or above
 the thing acted on, never above a long list they have scrolled down.
 
 **Walk it as the person.** Before drawing: can they tell what to do
-first; do they know what happened after each action; can they undo a
-slip, or choose again what they chose wrongly; is everything they
+first; do they know what happened after each action, and is the
+answer as large as the action (a small change for a small one, a
+plain result for one that saves or deletes); is a slip stopped
+before it is made where it can be, and can they undo one that is
+made, or choose again what they chose wrongly; is everything they
 need on the screen rather than remembered from the one before; is
-the common path the short one; does anything sit on the screen that
-does not help this task now. Where two of these pull against each
+the common path the short one; does the same action carry the same
+word and the same look on every screen of the product, those already
+built included; does a task of several steps end in something that
+cannot be taken for nothing having happened; does anything sit on
+the screen that does not help this task now. Where two of these pull against each
 other, choose and say why in a line under the state.
 
 ## The pages
@@ -225,12 +235,18 @@ a browser of this machine, 360 across, and measures it as drawn: what
 falls off the screen, text under the contrast it needs, text that is
 cut, a control too small to press. It refuses what does not hold,
 with the reason. Where it says there is no browser, do what it says
-of that, and install nothing it does not name. What it cannot measure is yours
-to judge with the page's source in front of you: whether the thing with the most
-weight is the most important; whether what can be pressed looks it,
-and what deletes looks unlike what saves; whether colour alone
-carries a meaning; whether the page at 360 across still shows every
-amount and every action.
+of that, and install nothing it does not name. It also saves a
+picture of each page, and one close up, and prints where they are.
+What it cannot measure is yours to judge with those pictures in
+front of you, never from the source alone: whether one thing is
+plainly the point of the screen and has the most weight; whether
+things that belong together sit together, and apart from the rest;
+whether what can be pressed looks it, and what deletes looks unlike
+what saves; whether colour alone carries a meaning; whether anything
+laid on text (a shade, a line, a badge) covers, cuts or touches a
+letter or a mark of it; whether the page at 360 across still shows
+every amount and every action. What a picture shows wrong is mended
+on the page before the user sees it.
 
 ## What is the owner's, and what goes back
 

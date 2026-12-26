@@ -99,6 +99,7 @@ class Allow(unittest.TestCase):
     def test_a_planning_document_written_through_the_shell_is_refused(self):
         # The six of the pass of decision 80, as the sessions ran them, and the ways the suite's own check names.
         for command in ("cd /tmp/x/home/cwd/planning/slice-001 && cat >> 008_answers.md <<'EOF'\n\n## A223: A payment\nEOF",
+                        "cd /p/planning/slice-001 && cat >> 007_core.md <<'EOF'\n\n## R9: A rule\nEOF",
                         "cd /p; printf '\\n## The owner'\"'\"'s list, read\\n' >> planning/slice-001/009_open-facts.md 2>&1; tail -4 planning/slice-001/009_open-facts.md",
                         "cat >> planning/slice-001/006_research/payright.md <<'EOF'\n\n## Shown by a test\nEOF",
                         "cd planning/slice-001 && sed -i '/^Home of: none$/d' 010_design.md && grep -n '^## C' 010_design.md",

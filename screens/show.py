@@ -10,7 +10,7 @@ says the links.
     python3 -I show.py stop                     stop serving
     python3 -I show.py links SLICE [PAGE ...]   say the links only
 
-Only pages and pictures under the planning folder are served (`.html`, `.png`, `.jpg`, `.svg`), each
+Only pages and pictures under the planning folder are served (`.html`, `.png`, `.jpg`, `.svg`, and a typeface's file: `.woff2`, `.woff`, `.ttf`, `.otf`), each
 with a header that has the user's browser run no script of the page and fetch nothing from anywhere:
 a page can show itself and do nothing else. Nothing is listed; nothing is written.
 
@@ -29,9 +29,10 @@ import time
 import urllib.parse
 
 PORT = 8765
-SERVED = {".html": "text/html; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml"}
+SERVED = {".html": "text/html; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml",
+          ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf"}
 # The page may style itself and show pictures of its own folder; it may not run a script, post a form or fetch anything.
-POLICY = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'none'; base-uri 'none'"
+POLICY = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; form-action 'none'; base-uri 'none'"
 HOME = pathlib.Path(os.environ.get("KD_SHOW_HOME") or pathlib.Path.home() / ".kd-dev-team")
 
 
