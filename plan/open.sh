@@ -15,6 +15,13 @@ say() { printf '%s\n' "$*"; }
 refuse() { say "- REFUSED: $*"; exit 3; }
 first() { say "$1" | head -1; }
 SELF="sh \"$(cd "$(dirname "$0")" && pwd)/open.sh\""
+# The digest of the planning run, kept in the plugin's data folder for whoever improves the plugin (`learn/learn.py`): it never stops this script and says nothing.
+LEARN="$(cd "$(dirname "$0")" && pwd)/../learn/learn.py"
+learned() {
+  for p in python3 python; do
+    if command -v "$p" >/dev/null 2>&1; then [ ! -f "$LEARN" ] || "$p" -I "$LEARN" digest "$(pwd -P)" --slice "$name" >/dev/null 2>&1; return 0; fi
+  done
+}
 # A remote that asks who is there is never waited on: it answers, or it is said.
 GIT_TERMINAL_PROMPT=0; export GIT_TERMINAL_PROMPT
 
@@ -126,13 +133,13 @@ others=$(git status --porcelain 2>/dev/null | cut -c4- | outside | wc -l | tr -d
 if [ -z "$remote" ]; then
   say "- the plan of $name is committed on the branch $branch; this project has no remote, so no pull request is opened"
   say "  merging it is the owner's, and nothing is built before: git checkout $default && git merge --no-ff $branch"
-  exit 0
+  learned; exit 0
 fi
 said=$(git push -q -u origin "$branch" 2>&1) || refuse "this machine could not send the branch to the remote ($(first "$said")); the user runs, in the project's folder on their own machine: $SELF $planning/$name"
 if ! command -v gh >/dev/null 2>&1; then
   say "- sent: the branch $branch is on the remote; the code host's tool (gh) is not on this machine"
   say "  the pull request is opened at the code host, from $branch into $default, titled \"$title\", its text the file $planning/$name/$(basename "$plan")"
-  exit 0
+  learned; exit 0
 fi
 open=$(gh pr list --head "$branch" --state open --json number,url --jq '.[] | "#\(.number) \(.url)"' 2>/dev/null | head -1)
 if [ -n "$open" ]; then
@@ -143,3 +150,4 @@ else
   say "- opened: the plan's pull request $(say "$said" | tail -1)"
 fi
 say "  merging it is the owner's, and nothing is built before; a comment on it is taken up at the stage whose it is, and this command run again"
+learned

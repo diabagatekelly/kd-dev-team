@@ -65,6 +65,29 @@ class Plugin(unittest.TestCase):
         self.assertEqual([command.split()[-1] for command in after], ["report", "table"])
         self.assertFalse(any("audit.sh" in command for command in after), "the user's answer about the record stands through the cut")
 
+    def test_the_log_to_learn_from_is_kept_by_one_hook_on_every_event_it_reads_and_prints_nothing_a_session_reads(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = pathlib.Path(tmp).resolve()
+            plugin = make_plugin.main(tmp / "plugin")
+            hooks = json.loads((plugin / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
+            learning = {(event, entry.get("matcher", "")): hook["command"] for event, entries in hooks.items() for entry in entries for hook in entry["hooks"]
+                        if "learn/learn.py" in hook["command"]}
+            self.assertEqual(sorted(learning), [("PostToolUse", "Bash|Skill"), ("PostToolUseFailure", "Bash"), ("PreCompact", ""),
+                                                ("SessionStart", "startup|resume|clear|compact|fork"), ("Stop", ""), ("UserPromptSubmit", "")])
+            self.assertEqual(len(set(learning.values())), 1)
+            self.assertTrue((plugin / "learn" / "learn.py").is_file())
+            (tmp / "project" / ".git").mkdir(parents=True)
+            (tmp / "data").mkdir()
+            (tmp / "data" / "planning-folders").write_text(f"{(tmp / 'project').as_posix()}\tplanning\n", encoding="utf-8")
+            env = {**{k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_")}, "HOME": tmp.as_posix(),
+                   "CLAUDE_PLUGIN_ROOT": plugin.as_posix(), "CLAUDE_PLUGIN_DATA": (tmp / "data").as_posix()}
+            for given in ('{"hook_event_name": "Stop", "session_id": "s1", "cwd": "' + (tmp / "project").as_posix() + '"}', "not json"):
+                done = subprocess.run([shutil.which("sh") or shutil.which("bash"), "-c", next(iter(learning.values()))], input=given, env=env,
+                                      capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual((done.returncode, done.stdout, done.stderr), (0, "", ""))
+            self.assertEqual(len(list((tmp / "data" / "learned").glob("*/events.jsonl"))), 1)
+
     def test_the_report_is_read_again_from_a_shell_told_nothing_of_the_plugin(self):
         """The start skill's command: the hook's own, run where neither the plugin's place nor its data folder is given."""
         with tempfile.TemporaryDirectory() as tmp:

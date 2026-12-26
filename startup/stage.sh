@@ -53,6 +53,8 @@ BUILDER="$(cd "$(dirname "$0")" && pwd)/../build/build.py"
 [ -f "$(dirname "$0")/../skills/build/SKILL.md" ] && [ -f "$BUILDER" ] || BUILDER=""
 # And the page every planning stage holds to, in the plugin's shared folder beside the three the build's script names.
 PLANNING_PAGE="$(cd "$(dirname "$0")" && pwd)/../shared/how-we-plan.md"
+# And the note a planning session leaves for whoever improves this plugin, kept in the plugin's data folder and shown to the owner by no stage.
+LEARN="$(cd "$(dirname "$0")" && pwd)/../learn/learn.py"
 # A hook is told where the plugin keeps its data and a session's own shell is not: a folder remembered by one is
 # found by the other (met in the owner's own session, 2026-12-03: the plugin was installed in a running session, the
 # folder was remembered under the home folder, and every hook looked in the data folder and did nothing). The data
@@ -380,7 +382,8 @@ recorded() {
 # The stage that comes next, and before it, where that is a planning stage, the page every planning stage holds to: said here alone, so that each
 # stage's session is told of it once. A slice planned goes to the build, whose own script names the pages its sessions read.
 next_stage() {
-  case "$1" in none*) ;; *) [ ! -f "$PLANNING_PAGE" ] || say "- every planning stage holds to this page, read before the stage's own text: $PLANNING_PAGE" ;; esac
+  case "$1" in none*) ;; *) [ ! -f "$LEARN" ] || say "- where a script or a rule of this plugin gets in the way, or the work needs what it does not offer, say so in a line: python3 -I \"$LEARN\" note in-the-way|missing \"WHAT\" \"WHY\""
+    [ ! -f "$PLANNING_PAGE" ] || say "- every planning stage holds to this page, read before the stage's own text: $PLANNING_PAGE" ;; esac
   say "- next stage by the documents: $1"
 }
 

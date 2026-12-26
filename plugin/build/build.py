@@ -1782,6 +1782,16 @@ def deliver(read, build, records, out, minutes=MINUTES):
     return 0
 
 
+def learned(read):
+    """The digest of the build's run, kept in the plugin's data folder for whoever improves the plugin, where the plugin has the log to learn from
+    (`learn/learn.py`): it never stops the delivery and says nothing."""
+    try:
+        if (ROOT / "learn" / "learn.py").is_file():
+            _load("learn", ROOT / "learn" / "learn.py").quietly(read["project"], read["folder"].name)
+    except Exception:   # noqa: BLE001
+        pass
+
+
 # --- the command ---------------------------------------------------------------------------------------------------------------------
 
 VERBS = ("begin", "note", "check", "gates", "holds", "mutation", "screens", "ready", "read", "deliver")
@@ -1830,7 +1840,10 @@ def main(arguments, out=sys.stdout, machine=None):
             return note(read, records, rest[0], rest[1], rest[2] if len(rest) == 3 else "", out)
         if verb == "deliver":
             minutes = int(rest[1]) if len(rest) == 2 and rest[0] == "--minutes" and rest[1].isdigit() and int(rest[1]) > 0 else MINUTES
-            return deliver(read, build, records, out, minutes)
+            code = deliver(read, build, records, out, minutes)
+            if (load_json(records / DELIVERED) or {}).get("head") == head_of(build):
+                learned(read)
+            return code
         if verb == "mutation":
             mutated(read, build, records, out)
         elif verb == "check":

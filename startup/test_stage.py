@@ -154,6 +154,14 @@ class Stage(unittest.TestCase):
         self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build", out)
         self.assertNotIn("holds to this page", out, "the build's own script names the pages its sessions read")
 
+    def test_every_planning_stage_is_given_the_note_for_whoever_improves_the_plugin_and_a_slice_planned_is_not(self):
+        self.chosen()
+        out = self.report()
+        self.assertRegex(out, r'\n- where a script or a rule of this plugin gets in the way, or the work needs what it does not offer, say so in a line: '
+                              r'python3 -I "/\S*/startup/\.\./learn/learn\.py" note in-the-way\|missing "WHAT" "WHY"\n')
+        self.not_built()
+        self.assertNotIn("learn.py", self.report())
+
     def test_the_next_stage_is_named_with_the_document_it_writes(self):
         self.chosen()
         self.assertIn("- next stage by the documents: problem (its document: planning/000_problem.md)", self.report())

@@ -595,6 +595,19 @@ def allowed(command, root, where="", environ=None):
     return True
 
 
+def learned(asked, reason, root, environ):
+    """A refusal kept in the log to learn from (`learn/learn.py`), where the plugin has one: read only when something is refused."""
+    try:
+        import importlib.util
+        sys.dont_write_bytecode = True      # nothing is left beside the plugin's own files
+        spec = importlib.util.spec_from_file_location("learn", pathlib.Path(root) / "learn" / "learn.py")
+        learn = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(learn)
+        learn.refused(asked, reason, os.environ if environ is None else environ)
+    except Exception:   # noqa: BLE001  the log never changes what the hook decides
+        pass
+
+
 def main(given, root, out=sys.stdout, environ=None):
     try:
         asked = json.loads(given)
@@ -602,6 +615,7 @@ def main(given, root, out=sys.stdout, environ=None):
             if written_again_whole((asked.get("tool_input") or {}).get("file_path") or ""):
                 json.dump({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                                   "permissionDecisionReason": WHOLE}}, out)
+                learned(asked, WHOLE, root, environ)
             return 0
         command = (asked.get("tool_input") or {}).get("command") or ""
         if asked.get("tool_name") != "Bash" or not command.strip() or not root:
@@ -609,6 +623,7 @@ def main(given, root, out=sys.stdout, environ=None):
         if writes_a_document(command, asked.get("cwd") or "", pathlib.Path(root).resolve()):
             json.dump({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                               "permissionDecisionReason": REFUSED}}, out)
+            learned(asked, REFUSED, root, environ)
             return 0
         if allowed(command, pathlib.Path(root).resolve(), asked.get("cwd") or "", environ):
             json.dump({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "allow",

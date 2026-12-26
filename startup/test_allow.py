@@ -433,6 +433,22 @@ class Allow(unittest.TestCase):
         self.assertEqual(allow.main(json.dumps({"tool_name": "Bash", "tool_input": {"command": "sh x"}}), "", out), 0)
         self.assertEqual(out.getvalue(), "")
 
+    def test_a_refusal_is_kept_in_the_log_to_learn_from_where_the_plugin_has_one(self):
+        learn = self.root / "learn" / "learn.py"
+        learn.parent.mkdir()
+        shutil.copy(pathlib.Path(__file__).resolve().parent.parent / "learn" / "learn.py", learn)
+        project, data = self.elsewhere / "bakery", self.elsewhere / "data"
+        (project / ".git").mkdir(parents=True)
+        data.mkdir()
+        (data / "planning-folders").write_text(f"{project.as_posix()}\tplanning\n", encoding="utf-8")
+        out = io.StringIO()
+        allow.main(json.dumps({"tool_name": "Bash", "tool_input": {"command": "cat > planning/001_problem.md"}, "cwd": project.as_posix(), "session_id": "s1"}),
+                   str(self.root), out, {"CLAUDE_PLUGIN_DATA": data.as_posix(), "HOME": self.elsewhere.as_posix()})
+        self.assertEqual(json.loads(out.getvalue())["hookSpecificOutput"]["permissionDecision"], "deny")
+        kept = [json.loads(line) for path in data.glob("learned/*/events.jsonl") for line in path.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([(each["kind"], each["reason"]) for each in kept if each["kind"] == "refused"], [("refused", allow.REFUSED)])
+        self.assertEqual(sorted(path.name for path in learn.parent.iterdir()), ["learn.py"], "nothing is left beside the plugin's own files")
+
 
 class TheBuild(unittest.TestCase):
     """The build's scripts: its steering script looks unasked, does its next thing unasked once the user's yes for the slice is kept, and every
