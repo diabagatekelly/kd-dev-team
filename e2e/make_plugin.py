@@ -134,7 +134,6 @@ def main(folder, trial=None, manifest=TRIAL):
     write(folder / "library" / "library.json", (ROOT / "library" / "library.json").read_text(encoding="utf-8"))
     # The script that says which questions no answer settles, and draws the answers.
     write(folder / "answers" / "answers.py", (ROOT / "answers" / "answers.py").read_text(encoding="utf-8"))
-    write(folder / "answers" / "reviewer.md", (ROOT / "answers" / "reviewer.md").read_text(encoding="utf-8"))
     # The script that sorts the tests the answers leave, runs one and draws them: the stage script names it once the answers are drawn.
     write(folder / "openfacts" / "openfacts.py", (ROOT / "openfacts" / "openfacts.py").read_text(encoding="utf-8"))
     write(folder / "openfacts" / "reader.md", (ROOT / "openfacts" / "reader.md").read_text(encoding="utf-8"))

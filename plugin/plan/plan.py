@@ -245,10 +245,16 @@ def placed(answered):
 
 
 def minded(answered):
-    """(how many answers are kept in mind, how many the review moved to core), from the answers' drawing (0.1.35); (0, 0) for one drawn before."""
-    kept = [line for line in under(answered or "", "Kept in mind") if re.match(r"^\s*[-*] .+?: A\d+: ", line)]
-    moved = re.search(r"^Moved to core by the review: (\d+)", answered or "", re.M)
-    return len(kept), int(moved.group(1)) if moved else 0
+    """How many answers are kept in mind, from the answers' drawing (0.1.35); 0 for one drawn before. What a review once moved to core is not counted."""
+    return len([line for line in under(answered or "", "Kept in mind") if re.match(r"^\s*[-*] .+?: A\d+: ", line)])
+
+
+# Which document wins where two disagree, as the page every session that builds or mends is given says it (`shared/how-a-question-is-handled.md`):
+# the plan says it, so that a builder finds it in the plan, with what is decided and what was chosen without asking.
+WINS = ["## Which document wins", "",
+        "Where two documents of this plan disagree, this order holds: a decision the owner made; a criterion; the approved screens, for what a person "
+        "sees; the design; the stack.", "",
+        "What the owner decided is not reopened by whoever builds it. What was chosen without asking may be overturned by the owner alone."]
 
 
 def parts(read_):
@@ -276,9 +282,9 @@ def drawing(read_):
     path = [line for line in under(read_["sources"]["slice"], "Thin path") if line.strip()]
     size = f"Size: {len(own)} criteria of the slice, {len(added)} rows the answers add, {len(parts(read_))} parts of the design."    # its true size (0.1.30)
     later = placed(read_["answered"])
-    kept_in_mind, moved = minded(read_["answered"])
-    if "## Kept in mind" in (read_["answered"] or "") or kept_in_mind or moved:        # and what is kept in mind, and what the review moved (0.1.35)
-        size += f" Kept in mind: {kept_in_mind}; moved to core by the review: {moved}."
+    kept_in_mind = minded(read_["answered"])
+    if "## Kept in mind" in (read_["answered"] or "") or kept_in_mind:        # and what is kept in mind (0.1.35)
+        size += f" Kept in mind: {kept_in_mind}."
     if later:                    # and what the answers placed for a later slice, by slice (0.1.31)
         size += f" Placed for later: {sum(later.values())} (" + ", ".join(f"{where} {count}" for where, count in later.items()) + ")."
     lines += ["## What is built", "", *path, "", size, ""]
@@ -308,6 +314,7 @@ def drawing(read_):
     chosen = listed(read_["answered"], "Chosen without asking; the owner can overturn any of these")
     picks = picked(read_)
     earned = records(read_)
+    lines += ["", *WINS]
     lines += ["", "## Decided by the owner", "", *([f"- {line}" for line in decided(read_)] or ["Nothing."])]
     lines += ["", "## Chosen without asking; the owner can overturn any of these", "",
               f"- {len(chosen)} answers, each with what it rests on: `{read_['readiness']['facts']['answered'].name if read_['readiness']['facts']['answered'] else 'the answers'}`",

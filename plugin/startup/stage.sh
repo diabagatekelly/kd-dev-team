@@ -47,6 +47,8 @@ BUILD="$(cd "$(dirname "$0")" && pwd)/../build/steer.py"
 # And the one a slice's builder runs, where this plugin has the builder's text beside it (`skills/build`): a planned slice goes there (0.2.0).
 BUILDER="$(cd "$(dirname "$0")" && pwd)/../build/build.py"
 [ -f "$(dirname "$0")/../skills/build/SKILL.md" ] && [ -f "$BUILDER" ] || BUILDER=""
+# And the page every planning stage holds to, in the plugin's shared folder beside the three the build's script names.
+PLANNING_PAGE="$(cd "$(dirname "$0")" && pwd)/../shared/how-we-plan.md"
 # A hook is told where the plugin keeps its data and a session's own shell is not: a folder remembered by one is
 # found by the other (met in the owner's own session, 2026-12-03: the plugin was installed in a running session, the
 # folder was remembered under the home folder, and every hook looked in the data folder and did nothing). The data
@@ -368,6 +370,13 @@ recorded() {
     [ -z "$folder" ] && [ -f "$each" ] && folder=$(awk -F'\t' -v r="$root" -v s="$spelled" '$1 == r || $1 == s {print $2}' "$each" | tail -1)
   done
   return 0
+}
+
+# The stage that comes next, and before it, where that is a planning stage, the page every planning stage holds to: said here alone, so that each
+# stage's session is told of it once. A slice planned goes to the build, whose own script names the pages its sessions read.
+next_stage() {
+  case "$1" in none*) ;; *) [ ! -f "$PLANNING_PAGE" ] || say "- every planning stage holds to this page, read before the stage's own text: $PLANNING_PAGE" ;; esac
+  say "- next stage by the documents: $1"
 }
 
 report() {
@@ -822,17 +831,17 @@ STAGES
   if [ -n "$ledger" ] && [ -z "$missing" ] || { [ -n "$ledger" ] && [ -z "$chosen" ]; } || [ "$(told due)" = 1 ]; then
     # Past the set, what comes next is the set's to say before the documents'.
     if [ "$(told table)" = 0 ]; then
-      say "- next stage by the documents: slice (the set is to be written as that table, in $folder/$set)"; return 0
+      next_stage "slice (the set is to be written as that table, in $folder/$set)"; return 0
     elif [ "$(told due)" = 1 ] && [ -z "$after" ]; then
-      say "- next stage by the documents: slice, the coming-back (before anything else is planned)"; return 0
+      next_stage "slice, the coming-back (before anything else is planned)"; return 0
     elif [ "$(told done)" = 1 ] && [ "$(told questions)" != 0 ]; then
-      say "- next stage by the documents: requirements (every slice cut so far is built, and $(told questions) questions of $folder/$list are not yet confirmed: their answers may add to the list, and the activity is not done before them)"; return 0
+      next_stage "requirements (every slice cut so far is built, and $(told questions) questions of $folder/$list are not yet confirmed: their answers may add to the list, and the activity is not done before them)"; return 0
     elif [ "$(told done)" = 1 ]; then
-      say "- next stage by the documents: none: every slice of this activity is built and every requirement checked; which row of the scope map is the next \"now\" is the user's to say"; return 0
+      next_stage "none: every slice of this activity is built and every requirement checked; which row of the scope map is the next \"now\" is the user's to say"; return 0
     elif [ -z "$chosen" ] && [ "$(told open)" != 0 ]; then
-      say "- next stage by the documents: slice (the user chooses where to start; the chosen slice's own document: $folder/slice-NNN/${number}_slice.md, NNN its number in the set)"; return 0
+      next_stage "slice (the user chooses where to start; the chosen slice's own document: $folder/slice-NNN/${number}_slice.md, NNN its number in the set)"; return 0
     elif [ -z "$chosen" ]; then
-      say "- next stage by the documents: slice (every slice of the set is built and $(told unchecked) of the requirements are not checked: the set does not cover the list)"; return 0
+      next_stage "slice (every slice of the set is built and $(told unchecked) of the requirements are not checked: the set does not cover the list)"; return 0
     fi
   fi
   [ -z "$skipped" ] || say "$skipped"
@@ -873,7 +882,6 @@ STAGES
     answers*)
       say "- the questions no answer settles yet, sixty at a time: $ANSWERS next $folder/$slice"
       say "  what the answers still need looked up in the research, together: $ANSWERS lookups $folder/$slice"
-      say "  what is not core, argued into core by a second session where it can be: $ANSWERS review $folder/$slice"
       say "  the answers are checked and drawn by script once none is left: $ANSWERS draw $folder/$slice" ;;
     questions*)
       say "- what a question may apply to, and the library's kinds: $QUESTIONS things $folder/$slice"
@@ -954,11 +962,11 @@ STAGES
     say "  a thing sent back that its stage's own document already settles changes nothing there: say which of its words settle it; it is then for $sentby to take up again, not the earlier stage"
     say "  every stage after a changed one is then drawn again in its order: read the documents again after each"
   fi
-  if [ -n "$next" ]; then say "- next stage by the documents: $next"; return 0; fi
+  if [ -n "$next" ]; then next_stage "$next"; return 0; fi
   # A slice fully planned goes to the build; it is built when merged work names its criteria.
   kept_worktree
   say "- every planning document of slice ${chosen:-${slice#slice-}} exists"
-  say "- next stage by the documents: none, slice ${chosen:-${slice#slice-}} is planned and ready to build"
+  next_stage "none, slice ${chosen:-${slice#slice-}} is planned and ready to build"
   [ -z "$after" ] || say "  the open issues not placed yet do not stand before it: they are placed in the set after the build, at the coming-back"
   if [ -n "$BUILDER" ]; then
     b="python3 -I \"$BUILDER\""; s="$folder/$slice"

@@ -6928,3 +6928,24 @@ asking is listed apart, so it can be overturned.
     - **Not proven without a real build:** that a builder saves the
       close picture where it matters and sees the fault in it; the
       larger planted code against a real coverage tool.
+
+155. **Planning for the core, first parts** (2026-12-26). The second
+     round of the redesign moves planning's effort from the edges to
+     the core. Its first four parts change no stage's order.
+    - **The second reviewer of the answers is removed.** It could
+      only move an answer into core, and the drawing waited on it. A
+      builder that holds the whole plan notes what the plan missed,
+      which acts later but on what a build really met. A plan already
+      reviewed stays valid.
+    - **The stack may name the mutation tool**, with its runner for
+      the project's own test tool, and its command. A real build that
+      chose such a runner by itself measured in two minutes what took
+      twenty-eight with a runner of any command. Allowed, never
+      required: no merged stack is refused.
+    - **The plan says which document wins** where two disagree, in
+      the order the shared page on questions gives, and that what was
+      chosen without asking is the owner's alone to overturn.
+    - **A shared page, "How we plan"**, is named to every planning
+      stage by the startup report, and not to a build.
+    - **Not proven without a real plan:** each of these; the page is
+      read, so far, by no stage's own text.

@@ -142,6 +142,18 @@ class Stage(unittest.TestCase):
         self.assertIn("  and go straight on, in the same turn, with the stage it names, a line or two said of the one finished; stop only where something is\n"
                       "  the user's: a question a stage's text asks them, a cut of the slice, a refusal you cannot put right, a site to allow, the plan's pull request to merge", out)
 
+    def test_every_planning_stage_is_told_of_the_page_they_all_hold_to_and_a_slice_planned_is_not(self):
+        self.chosen()
+        out = self.report()
+        self.assertEqual(out.count("holds to this page"), 1, out)
+        self.assertRegex(out, r"\n- every planning stage holds to this page, read before the stage's own text: /\S*/startup/\.\./shared/how-we-plan\.md\n"
+                              r"- next stage by the documents: problem")
+        self.assertTrue((pathlib.Path(__file__).resolve().parent.parent / "shared" / "how-we-plan.md").is_file())
+        self.not_built()
+        out = self.report()
+        self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build", out)
+        self.assertNotIn("holds to this page", out, "the build's own script names the pages its sessions read")
+
     def test_the_next_stage_is_named_with_the_document_it_writes(self):
         self.chosen()
         self.assertIn("- next stage by the documents: problem (its document: planning/000_problem.md)", self.report())
@@ -489,7 +501,7 @@ class Stage(unittest.TestCase):
         self.assertRegex(out, r"checked and drawn by script once none is left: python3 \".*answers\.py\" draw planning/slice-001")
         # Decision 54: what the answers need of a thing committed to is looked up then, from the pages.
         self.assertRegex(out, r"looked up in the research, together: python3 \".*answers\.py\" lookups planning/slice-001")
-        self.assertRegex(out, r"what is not core, argued into core by a second session where it can be: python3 \".*answers\.py\" review planning/slice-001")
+        self.assertNotIn("answers.py\" review", out, "the answers are drawn with no second session arguing what is not core into core")
         self.assertRegex(out, r"- a page of documentation is read with: python3 \".*page\.py\" fetch URL --to planning/slice-001/pages")
 
     def test_answers_written_in_and_not_drawn_keep_the_answers_next(self):

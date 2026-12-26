@@ -899,6 +899,19 @@ class WhatTheBuildRuns(Slice):
         self.refused(self.changed("install: uv python install 3.12", "install: the runtime's own archive, then its tool"),
                      "`Runtime:`'s `install:` is run by the build as a command, and the shell cannot read it")
 
+    def test_the_stack_may_name_its_mutation_command_and_it_is_held_as_a_command_but_never_asked_for(self):
+        self.assertEqual(self.go()[0], 0, "a stack that names no mutation command is drawn as before")
+        named = STACK.replace("\n## The machine", "- mutation: uv run mutmut run\n## The machine", 1)
+        code, said = self.go("draw", named)
+        self.assertEqual(code, 0, said)
+        self.refused(named.replace("- mutation: uv run mutmut run", "- mutation: the mutation tool, then its report"),
+                     "`- mutation:` is run by the build as a command, and it begins with 'the', a word of prose")
+
+    def test_the_stacks_text_names_the_mutation_tool_with_its_runner_and_its_command(self):
+        text = " ".join((pathlib.Path(stack.__file__).resolve().parent.parent / "steps" / "12-stack" / "eval" / "stack-skill.md").read_text(encoding="utf-8").split())
+        self.assertIn("The language's established mutation tool is a pick, `For: checks`, with its runner for the project's own test tool where it has one "
+                      "(such a runner runs, on each break, only the tests that reach it), and `- mutation:` its command, exactly as typed.", text)
+
     def test_the_language_says_which_pick_gives_its_runtimes_types(self):
         # (f) Step 0 stopped: a typed language on its runtime, and no pick for the runtime's types.
         self.refused(self.changed("Types: none: Python's type checker reads the runtime's own types, which come with it\n", ""),

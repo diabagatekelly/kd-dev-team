@@ -263,14 +263,36 @@ class Drawn(Slice):
             self.go()
         self.assertRegex(self.plan(), r"\nSize: .*\. Placed for later: 3 \(slice 2: devices 2, a new slice 1\)\.\n")
 
-    def test_what_is_kept_in_mind_and_what_the_review_moved_to_core_are_counted_beside_the_size(self):
-        # The owner's design for 0.1.35: the plan says its criteria, what is kept in mind, what is placed for later and what the review moved to core.
+    def test_what_is_kept_in_mind_is_counted_beside_the_size_and_what_a_review_once_moved_to_core_is_not(self):
+        # The owner's design for 0.1.35: the plan says its criteria, what is kept in mind and what is placed for later. The answers' second reviewer
+        # is gone; a drawing of the answers made while it stood still says what it moved, and the plan counts nothing of it.
         answered = ("# Answered\n\n## Kept in mind\n\n- records-seen: A4: Encrypted: Her records are encrypted.\n- records-seen: A6: Slow: She is told to wait.\n\n"
                     "Moved to core by the review: 1 (A7).\n\n## Goes back\n")
-        self.assertEqual(plan.minded(answered), (2, 1))
-        with mock.patch.object(plan, "minded", return_value=(2, 1)):
+        self.assertEqual(plan.minded(answered), 2)
+        with mock.patch.object(plan, "minded", return_value=2):
             self.go()
-        self.assertRegex(self.plan(), r"\nSize: .*\. Kept in mind: 2; moved to core by the review: 1\.\n")
+        self.assertRegex(self.plan(), r"\nSize: .*\. Kept in mind: 2\.\n")
+        self.assertNotIn("moved to core", self.plan())
+
+    def test_the_plan_says_which_document_wins_and_that_what_is_decided_or_chosen_is_the_owners_to_overturn(self):
+        code, said = self.go()
+        self.assertEqual(code, 0, said)
+        text = self.plan()
+        self.assertIn("## Which document wins\n\nWhere two documents of this plan disagree, this order holds: a decision the owner made; a criterion; "
+                      "the approved screens, for what a person sees; the design; the stack.\n\nWhat the owner decided is not reopened by whoever builds it. "
+                      "What was chosen without asking may be overturned by the owner alone.\n\n## Decided by the owner\n", text)
+        self.assertIn("\n## Chosen without asking; the owner can overturn any of these\n", text)
+        shared = " ".join((pathlib.Path(plan.__file__).resolve().parent.parent / "shared" / "how-a-question-is-handled.md").read_text(encoding="utf-8").split())
+        self.assertIn("this order holds: a decision the owner made; a criterion; the approved screens, for what a person sees; the design; the stack.", shared,
+                      "the plan's order is the shared page's")
+
+    def test_a_plan_drawn_before_it_said_which_document_wins_still_counts_as_drawn(self):
+        self.go()
+        path = self.folder / "014_plan.md"
+        older = path.read_text(encoding="utf-8")
+        older = older[:older.index("## Which document wins")] + older[older.index("## Decided by the owner"):]
+        path.write_text(older, encoding="utf-8", newline="\n")
+        self.assertTrue(plan.state(str(self.folder)).startswith("drawn, "), plan.state(str(self.folder)))
 
     def test_a_plan_drawn_already_is_not_written_again(self):
         self.go()

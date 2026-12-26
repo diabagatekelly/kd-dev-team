@@ -140,11 +140,7 @@ the end of the answers file with your file tool, never through the
 shell and never by writing the file again whole. Run `next` again,
 until none is left.
 
-**The review.** Then run the report's `review` command: a second
-session is handed every answer not core and argues each into core
-where one of the two tests holds. Make each it names core, with its
-`Because`, `Serves` and criterion, without arguing back; one round.
-Then run `draw`: put right what it names and draw again. Where it says the drawing could not be written, say so
+**The drawing.** Then run `draw`: put right what it names and draw again. Where it says the drawing could not be written, say so
 and leave it.
 
 **Ask nothing, change nothing else.** No preference is asked of the

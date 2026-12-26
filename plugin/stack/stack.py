@@ -233,11 +233,11 @@ def not_a_command(line):
 
 
 def run_lines(sections):
-    """[(where, the command)] of every line the build runs from the stack: `## Commands`' install, test, check, journeys and browser, and each
-    `check:` and `install:` of `## The machine`."""
+    """[(where, the command)] of every line the build runs from the stack: `## Commands`' install, test, check, journeys, browser and mutation, and
+    each `check:` and `install:` of `## The machine`. `mutation` is never asked for: the build runs it where the stack names it (`mutation_command`)."""
     found = []
     commands = sections.get("commands", [])
-    for name in ("install", "test", "check", "journeys", "browser"):
+    for name in ("install", "test", "check", "journeys", "browser", "mutation"):
         said = lines_of(commands, name)
         ticked = re.match(r"`([^`]+)`", said)
         command = ticked.group(1) if ticked else re.split(r",\s|;\s|\s\(|:\s", said, maxsplit=1)[0].strip()

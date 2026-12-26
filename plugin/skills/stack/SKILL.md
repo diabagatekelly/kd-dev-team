@@ -264,6 +264,10 @@ as left out of the format and the lint.
   install --with-deps chromium`), each `not picked: <why>` where the
   journeys are not picked. `test` and `check` run the journeys too,
   the unit runner told to leave their folder to the journey tool.
+  The language's established mutation tool is a pick, `For: checks`,
+  with its runner for the project's own test tool where it has one
+  (such a runner runs, on each break, only the tests that reach it),
+  and `- mutation:` its command, exactly as typed.
   What a machine after this one runs is these, and no other.
 - `## The machine`: what must be on the machine the build runs on
   (the owner's own, Linux, macOS or Windows) before the install
