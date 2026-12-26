@@ -318,6 +318,39 @@ class TheNextThing(Steering):
         self.assertIn("--again", self.machine.streamed[-1][1])
 
 
+class WhereTheOneBuilderIs(Steering):
+    def with_the_builder(self):
+        text = self.top / "SKILL.md"
+        text.write_text("the build\n", encoding="utf-8")
+        patched = mock.patch.object(steer, "BUILDER", text)
+        patched.start()
+        self.addCleanup(patched.stop)
+
+    def test_a_merged_plan_is_not_built_in_steps_where_the_plugin_has_the_one_builder_and_the_refusal_names_its_command(self):
+        self.with_the_builder()
+        for arguments in (("next",), ("next", "--do"), ("preflight",), ("yes",)):
+            with self.subTest(arguments):
+                code, said = self.steer(*arguments)
+                self.assertEqual(code, 1, said)
+                self.assertIn("REFUSED", said)
+                self.assertIn('build.py" begin planning/slice-001', said)
+        self.assertEqual(self.machine.streamed, [])
+
+    def test_the_stacks_proof_is_still_this_scripts_where_the_plugin_has_the_one_builder(self):
+        self.with_the_builder()
+        self.assertNotIn("REFUSED", self.steer("preflight", "--proof")[1])
+        self.assertNotIn("REFUSED", self.steer("prove")[1])
+
+    def test_a_build_whose_steps_are_cut_already_is_gone_on_with_in_steps(self):
+        self.with_the_builder()
+        with mock.patch.object(steer, "within", return_value=({"register": self.top / "register.json"}, self.machine)), \
+                mock.patch.object(steer.register, "load", return_value={"steps": [{"name": "1"}]}):
+            self.assertEqual(steer.builders({"folder": self.folder}, self.machine), "")
+
+    def test_without_the_one_builder_a_merged_plan_is_built_in_steps_as_before(self):
+        self.assertNotIn("REFUSED", self.steer("preflight")[1])
+
+
 class HoldAndFix(Steering):
     OWNERS = [{"defect": "the refund can be pressed twice", "findings": [{"finding": "walk:3", "place": "S7", "meets": "two refunds", "way": "the fix"}]},
               {"defect": "the price is the plan's", "findings": [{"finding": "code:2", "place": "C1", "meets": "a price", "way": "the answers stage"}]}]

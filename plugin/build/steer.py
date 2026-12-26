@@ -378,6 +378,23 @@ def build_folder(read):
     return allow.build_folder(allow.data_folder(), read["folder"])
 
 
+BUILDER = _HERE.parent / "skills" / "build" / "SKILL.md"      # the one builder's text, where this plugin carries it
+
+
+def builders(read, machine):
+    """Where this plugin carries the one builder, a merged plan is built by it and not in steps: the refusal that says so, or '' where
+    there is no builder here, or a build in steps is already under way (its steps cut), which is gone on with as it was begun."""
+    if not BUILDER.is_file():
+        return ""
+    inner, _build = within(read, machine)
+    if inner is not None and ((register.load(inner["register"]) or {}).get("steps")):
+        return ""
+    begin = f'python3 -I "{(_HERE / "build.py").as_posix()}" begin {start.quoted(start.relative(read, read["folder"]))}'
+    return ("this script proves the stack before the plan's merge and builds nothing after it: a merged plan is built by one builder who "
+            f"holds the whole plan (the build skill is its text). Next: {begin} checks this machine and says what the owner's one yes covers, "
+            "changing nothing; it takes up the branch the stack's proof left")
+
+
 def own(verb, read, *more):
     """This script's own command, as the session runs it: during the stack's proof, `prove` for `next`, and preflight with `--proof`."""
     if read.get("proof"):
@@ -1258,6 +1275,9 @@ def main(arguments, out=sys.stdout, machine=None):
             inner, build = within(read, machine)
             print(json.dumps(build_state(inner, build) if inner is not None else {"register": "none", "spent": spent(read)}, ensure_ascii=False), file=out)
             return 0
+        if not read.get("proof") and verb in ("preflight", "yes", "next") and builders(read, machine):
+            print(f"- REFUSED: {builders(read, machine)}", file=out)
+            return 1
         if verb == "preflight":
             return preflight(read, machine, out, as_json=rest == ["--json"])
         if verb == "yes":
