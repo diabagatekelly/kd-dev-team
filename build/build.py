@@ -12,7 +12,11 @@ file read.
         build's worktree `PROJECT-builds/SLICE` beside the project on the branch `build/SLICE`, from the default branch, and prints the folder
         to work in, what to read, the facts to check and the stack's commands. `--as NAME` builds the slice again beside an earlier build
         (`PROJECT-builds/SLICE-NAME`, branch `build/SLICE-NAME`). Run again later, it prints the same and makes nothing.
-        Changes: nothing without `--yes`; with it, the worktree, the branch, and the build's records (`building/SLICE/` in the worktree, in no commit).
+        Without `--yes`, a yes on record is used only where this build's worktree is there: the build is picked up, and a worktree the stack's
+        proof left is put on the plan as merged (the proof's yes covers the build, as it told the owner). Where the worktree is gone, it says
+        the yes on record is not used, and makes nothing.
+        Changes: no worktree, branch or record without `--yes`, but the proof's worktree taken up; with it, the worktree, the branch, and the
+        build's records (`building/SLICE/` in the worktree, in no commit).
         Takes: seconds. Says no when: the machine or the plan lacks something (each is named), the yes is not given, or the worktree holds an
         earlier build. A no here stops the build.
     python3 -I build.py note SLICE KIND "WHAT" ["WHY"]
@@ -414,33 +418,41 @@ def begin(read, machine, out, yes=False, name=None):
     if any(answer == NO for _what, answer, _said, _line in found):
         print(f"\nNo: the build does not begin until each line above says yes. Next: put right the first no, then {own('begin', read)}", file=out)
         return 1
-    if allow.yes_kept(allow.data_folder(), read["folder"]) is None:
-        if not yes:
-            print("\nThe owner's one yes covers all of this, and nothing of it is asked again:", file=out)
-            for each in covers(read):
-                print(f"- {each}", file=out)
-            print(f"Still theirs when it comes: {NOT_COVERED}.", file=out)
-            print(f"\nNo: nothing is made before the owner's yes. Next: ask them once, saying the above; on their yes, {own('begin', read, '--yes')}", file=out)
-            return 1
+    kept, tree = allow.yes_kept(allow.data_folder(), read["folder"]), start.worktree_of(read, machine)
+    if not yes and (kept is None or tree is None):
+        # A yes on record is used only to pick up a build whose worktree is there: one given to a build since removed begins nothing (a real
+        # build, 2026-12-26: a yes left by an older build made a worktree and a branch though `begin` was run without `--yes`).
+        print("\nThe owner's one yes covers all of this, and nothing of it is asked again:", file=out)
+        for each in covers(read):
+            print(f"- {each}", file=out)
+        print(f"Still theirs when it comes: {NOT_COVERED}.", file=out)
+        if kept is not None:
+            print(f"\nA yes for this slice is on record (given {kept.get('at') or 'at a time not kept'}, {(data_of(read) / allow.YES).as_posix()}), and no worktree of "
+                  f"this build is there ({place(read).as_posix()}, branch {read['branch']}): that yes is not used.", file=out)
+        print(f"\nNo: nothing is made before the owner's yes. Next: ask them once, saying the above; on their yes, {own('begin', read, '--yes')}", file=out)
+        return 1
+    if yes:
         folder = data_of(read)
         folder.mkdir(parents=True, exist_ok=True)
         start.write(folder / allow.YES, json.dumps({"slice": read["folder"].resolve().as_posix(), "at": start.now(), "covers": covers(read),
                                                     "not covered": NOT_COVERED, "holds": steer.holds(read)}, indent=2, ensure_ascii=False) + "\n")
-    tree = start.worktree_of(read, machine)
     if tree is None:
         tree, why = make(read, machine)
         if tree is None:
             print(f"\nNo: {why}. Next: put that right, then {own('begin', read)}", file=out)
             return 1
-    if not (records_in(read, tree) / PARTS).is_file():
-        # A worktree this script did not begin: an earlier build's is never built over, and the stack's proof's is put on the plan as merged.
+    picked_up = (records_in(read, tree) / PARTS).is_file()
+    if not picked_up:
+        # A worktree this script did not begin: an earlier build's is never built over, and the stack's proof's is put on the plan as merged. The
+        # proof's yes is the build's too, as its own words to the owner say: its worktree is taken up without `--yes`.
         why = (f"{pathlib.Path(tree).as_posix()} holds an earlier build of this slice, on {read['branch']}" if earlier(read, tree) else adopt(read, machine, tree))
         if why:
-            print(f"\nNo: {why}. Next: build the slice beside it under a name of its own, {own('begin', read, '--as', 'NAME')}", file=out)
+            print(f"\nNo: {why}. Next: build the slice beside it under a name of its own, {own('begin', read, '--as', 'NAME', '--yes')}", file=out)
             return 1
-    start.exclude_building(machine)
-    data_of(read).mkdir(parents=True, exist_ok=True)
-    start.write(data_of(read) / BEGUN, json.dumps({"as": read["as"], "branch": read["branch"], "at": begun(read).get("at") or start.now()}, indent=2) + "\n")
+    if yes or not picked_up:
+        start.exclude_building(machine)
+        data_of(read).mkdir(parents=True, exist_ok=True)
+        start.write(data_of(read) / BEGUN, json.dumps({"as": read["as"], "branch": read["branch"], "at": begun(read).get("at") or start.now()}, indent=2) + "\n")
     records = records_in(read, tree)
     records.mkdir(parents=True, exist_ok=True)
     if not (records / PARTS).is_file():

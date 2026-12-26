@@ -233,6 +233,23 @@ class Begin(Building):
                       "- Showing less wins. (the user, 2026-12-20: \"no wrong price\")\n\nThe facts the plan gives", said)
         self.assertNotIn("  Wrong result:", said, "a rule's sentence alone: its parts are in the document, listed above")
 
+    def test_a_yes_on_record_whose_worktree_is_gone_makes_nothing_without_the_owners_yes_given_now(self):
+        # A real build, 2026-12-26: a yes kept for an older build of the slice, whose worktree was removed since, made a worktree and a branch
+        # though `begin` was run without `--yes`.
+        self.says("begin", "--yes")
+        self.git("worktree", "remove", "--force", str(self.copy))
+        self.git("branch", "-D", "build/slice-001")
+        begun = (self.top / "data").rglob("begun.json")
+        was = {path: path.read_bytes() for path in begun}
+        said = self.says("begin", code=1)
+        self.assertIn(f"and no worktree of this build is there ({self.copy.as_posix()}, branch build/slice-001): that yes is not used.", said)
+        self.assertRegex(said.strip().splitlines()[-1], r"^No: nothing is made before the owner's yes\. Next: ask them once.*build\.py\" begin planning/slice-001 --yes$")
+        self.assertFalse(self.copy.exists())
+        self.assertEqual(self.git("branch", "--list", "build/slice-001"), "")
+        self.assertEqual({path: path.read_bytes() for path in was}, was, "nor a record")
+        self.assertEqual(self.says("begin", "--as", "again", code=1).count("Next: "), 1, "nor a build under another name")
+        self.assertFalse(self.copy.with_name("slice-001-again").exists())
+
     def test_begun_already_it_says_the_same_again_and_makes_nothing_new(self):
         self.says("begin", "--yes")
         head = self.git("rev-parse", "HEAD", where=self.copy)
@@ -302,8 +319,8 @@ class Begin(Building):
         self.lay({"building/slice-001/register.json": json.dumps({"steps": {"1": {}}})}, self.copy)
         said = self.says("begin", "--yes", code=1)
         self.assertRegex(said.strip().splitlines()[-1], r"^No: .*/project-builds/slice-001 holds an earlier build of this slice, on build/slice-001\. Next: build the slice "
-                                                        r"beside it under a name of its own, .*build\.py\" begin planning/slice-001 --as NAME$")
-        self.assertIn("Yes. Work in:", self.says("begin", "--as", "again"))
+                                                        r"beside it under a name of its own, .*build\.py\" begin planning/slice-001 --as NAME --yes$")
+        self.assertIn("Yes. Work in:", self.says("begin", "--as", "again", "--yes"))
 
     def test_what_the_stacks_proof_left_is_put_on_the_plan_as_merged(self):
         # The proof's branch is made from the plan as it was laid before its merge (`refs/kd/plan`), which the default branch never holds.
@@ -315,7 +332,9 @@ class Begin(Building):
         self.git("commit", "-q", "-m", "Step 0", where=self.copy)
         self.lay({"README.md": "# The playhouse\n"})
         self.commit("A commit of the default branch after the plan")
-        self.assertIn("Yes. Work in:", self.says("begin", "--yes"))
+        steered = io.StringIO()
+        self.assertEqual(build.steer.main(["yes", str(self.owner / "planning" / self.name)], steered, self.machine), 0, steered.getvalue())
+        self.assertIn("Yes. Work in:", self.says("begin"), "the yes given at the proof covers the build after the merge, as it told the owner")
         self.assertEqual(self.git("rev-list", "--count", "main..build/slice-001"), "1", "step 0's commit alone, now on the default branch")
         self.assertEqual(self.git("merge-base", "main", "build/slice-001"), self.git("rev-parse", "main"))
         self.assertTrue((self.copy / "check.sh").is_file() and (self.copy / "README.md").is_file())
