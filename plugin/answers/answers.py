@@ -11,7 +11,7 @@ settles as many of the drawn questions as it truly answers.
     Settles: <ids of questions.md, separated by commas; `L.entry.*` is every thing of that entry>
     Under: <the slice's item a criterion belongs to, or `new: a-name`>
     Weight: core | in mind                            (an answer that arises in the slice: not `later`, not `not here`)
-    Because: on the path | cannot be undone           (core: which test it passes, and how)
+    Because: R<n> | cannot be undone: <how>           (core: the core's rule it belongs to, or `on the path` in a slice with no drawn core)
     Serves: <the criterion of the slice it is needed for, `item / n`>   (an answer with a criterion, and a test)
     Slice: <the slice of the set that takes it, or `a new slice`>   (later)
     Usable without it: <what the person does meanwhile>         (later)
@@ -66,6 +66,7 @@ WEIGHING = "<!-- only core answers carry criteria; the rest are kept in mind -->
 WEIGHING_REVIEWED = "<!-- only core answers carry criteria; the rest are kept in mind, each reviewed -->"
 WEIGHTS = ("core", "in mind")
 BECAUSE = ("on the path", "cannot be undone")
+RULES = re.compile(r"\s*`?(R\d+(?:\s*(?:,|;|and)\s*R\d+)*)\b")     # `Because: R2`, the core's rule a core answer belongs to, where the slice has a drawn core
 WEIGHED = ("fact", "chosen", "test", "owner")            # the kinds that arise in the slice and are weighed; `look up` is weighed once it is looked up
 SKIPPED = re.compile(r"^skipped at the user's word", re.I | re.M)
 STAMP = "<!-- drawn from: %s -->"
@@ -174,6 +175,7 @@ def problems(answers, ids, slice_read, serving=False, weighing=False):
     outside = {questions.slug(name): name for name in questions.committed(slice_read["approach"]) if questions.slug(name) in facts}
     words = said_by(slice_read)
     cut = cut_out(slice_read["slice"])
+    rules = questions.core_rules(slice_read.get("folder"))     # with a drawn core, a core answer may belong to one of its rules
     for answer in answers:
         name, kind = answer["name"], one(answer, "Kind").lower()
         say = lambda words: found.append(f"{name} (line {answer['line']}): {words}")   # noqa: E731
@@ -243,8 +245,13 @@ def problems(answers, ids, slice_read, serving=False, weighing=False):
                 say(f"a {kind} answer has no weight: it is not in this slice")
             elif kind in WEIGHED and not weight(answer):
                 say(f"a {kind} answer that arises in the slice is `Weight: core` or `Weight: in mind`")
+            elif weight(answer) == "core" and rules is not None and RULES.match(one(answer, "Because")):
+                for each in re.findall(r"R\d+", RULES.match(one(answer, "Because")).group(1)):
+                    if each not in rules:
+                        say(f"`Because: {each}`: the core has no rule {each} ({', '.join(rules) or 'it has none'}): name the rule of the core document this answer belongs to")
             elif weight(answer) == "core" and not any(plain(one(answer, "Because")).startswith(each) for each in BECAUSE):
-                say("a core answer says which test it passes: `Because: on the path` or `Because: cannot be undone`, and how")
+                say("a core answer says which test it passes: " + ("`Because: R1`, the core's rule it belongs to, " if rules is not None else "`Because: on the path` ")
+                    + "or `Because: cannot be undone`, and how")
             elif weight(answer) == "in mind":
                 if written:
                     say("a criterion is written of a core answer alone: one kept in mind says in `Says` what the product does, in a line or two")

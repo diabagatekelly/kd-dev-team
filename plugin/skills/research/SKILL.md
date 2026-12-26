@@ -100,11 +100,14 @@ were not on the list.
 - `state`: no way out. <What the person is left with while it lasts.>
 ```
 
-Walk its whole life, a row a state, not only what this slice uses:
-how it begins, and what it is between asked for and ready; what it
-is while it works; how it stops working with nobody doing anything;
-what can change on the other side afterwards; what if the same
-action is refused every time; how it is ended, and what is left. A
+Walk what this slice's criteria can reach of its life, a row a
+state: how it begins, and what it is between asked for and ready;
+what it is while it works; how it stops working with nobody doing
+anything; what if the same action is refused every time. What lies
+beyond the slice (how it is ended, what changes on the other side
+long after) is a row with its name and its source alone, every
+other cell `-`, where a page names it, for the slice that reaches
+it. A
 state's name is short, lower case, hyphenated: later documents use
 it. A thing held by something committed to is walked from its pages,
 each row with its quote. A thing the product itself keeps is walked

@@ -17,8 +17,8 @@ the owner's list, what is to be tested, what was chosen. You never
 write that drawing.
 
 **Read first.** The chosen slice, the requirements' limits, the
-approach, every research document, `states.md`, `kept.md` and
-`security.md`. Then the report's `next` command: it lists the
+approach, every research document, `states.md`, the slice's core
+document, `kept.md` and `security.md`. Then the report's `next` command: it lists the
 questions still to settle, sixty at a time.
 
 **An answer settles many questions.** Write an answer for a
@@ -35,7 +35,7 @@ Rests on: <fact: the document and its line, fact or criterion; chosen: the reaso
 Settles: <ids, separated by commas>
 Under: <the slice's item, or `new: a-name`>
 Weight: core | in mind
-Because: on the path | cannot be undone: <how>
+Because: R<n> | cannot be undone: <how>
 Serves: <the criterion of the slice it is needed for>
 Criterion: Given <a state>, when <one action or event>, then <what someone can see>.
 ```
@@ -81,11 +81,13 @@ Criterion: Given <a state>, when <one action or event>, then <what someone can s
    `Options:` (two or more, separated by `|`), `Recommended:` one of
    them and why, `If left:` what happens while it is undecided, and
    `Harm:`. Write no criterion: it waits for them. What the
-   documents already decide is a fact, not asked again; how to
+   documents already decide is a fact, not asked again, and so is
+   what the owner has said is theirs to look after (how they sign
+   in to an outside service of their own), with their words; how to
    protect something is chosen, and only a risk left after that is
    theirs. How fast and how reliable it must be, and what law or
    contract binds it, are theirs wherever the documents do not say:
-   the script refuses them chosen.
+   where the drawing asks them, the script refuses them chosen.
 7. `chosen`: everything else. Good practice in security, in what a
    person is told and in what is recorded is applied, not asked. A
    technical problem with a known solution is solved: say what is
@@ -100,14 +102,18 @@ Criterion: Given <a state>, when <one action or event>, then <what someone can s
 
 **Core or kept in mind.** An answer that arises in the slice (not
 `later`, not `not here`) is core where it passes one of two tests,
-and says which in `Because`: on the path (it is what a criterion of
-the slice does, the outside system's ordinary replies to that
-criterion's own calls among it: refused, no answer, sent twice), or
-cannot be undone (getting it wrong loses or exposes the person's
-data or money). Else it is kept in mind: `Says` what the product
+and says which in `Because`: it belongs to a core rule (`R2`, the
+rule of the core document that would give the person its wrong
+result were this answer wrong; the outside system's ordinary replies
+to that rule's own calls belong to it: refused, no answer, sent
+twice), or cannot be undone (getting it wrong loses or exposes the
+person's data or money). A slice planned before it had a core
+document says `on the path` where a criterion of the slice does it.
+Else it is kept in mind: `Says` what the product
 does, in a line or two, with no criterion, for whoever builds near
 it. A value taken in has one core rule; the ways it can be wrong are
-kept in mind beneath it, unless one passes a test.
+kept in mind beneath it where the drawing asks each, and said in
+that one answer's `Says` where it asks of the value once.
 
 **Criteria.** A core answer has its criterion, under the slice's
 item it belongs to and with `Serves:` the criterion of the slice

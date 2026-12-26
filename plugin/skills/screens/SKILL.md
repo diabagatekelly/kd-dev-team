@@ -20,7 +20,8 @@ folder.
 
 **Read first.** `designed.md`: the part for what the person sees,
 what it is the home of, what it reads and asks of the others.
-`states.md`, the slice's criteria, every answer that carries a
+`states.md`, the slice's criteria, its core document and the
+prototype the owner saw, every answer that carries a
 criterion, every open fact with what the slice does either way.
 Then the report's `next` command: it lists each of these that no
 state shows yet, sixty at a time, and whether the project has a
@@ -124,19 +125,24 @@ A state is something the person can find themselves in: what they
 see, and what they can do next. Write one for each, under `## S1:`,
 in the shape the command's help gives. Find them here:
 
-- every state of a lasting thing in `states.md` that a person is
-  shown or can act in;
-- every criterion of the slice and every failure the answers name:
-  each cause that reaches the person has a state of its own;
-- for every action: the moment after it and before its result (what
-  shows that it was taken, and what a second press does), its
-  success, each way it fails, and what the person can do then;
-- for everything that can grow (a list, a table): empty, with what
-  belongs there and how it fills; and full, twenty rows or more, with
-  the longest name and the largest amount the data allows;
-- coming back: the page loaded again part way through, a second tab,
-  the next day, the next month: what is shown of what was under way;
-- the first time, before anything is set up.
+- every step of the prototype the owner saw, as the person meets it;
+- every state of a lasting thing in `states.md` that a criterion of
+  the slice shows a person or lets them act in;
+- every criterion of the slice and every failure a core answer
+  names: each cause that reaches the person has a state of its own;
+- for an action a core rule rests on, or one that cannot be taken
+  back: the moment after it and before its result (what shows that
+  it was taken, and what a second press does), its success, each way
+  it fails, and what the person can do then;
+- for a list or a table a criterion fills: empty, with what belongs
+  there and how it fills; and full, twenty rows or more, with the
+  longest name and the largest amount the data allows;
+- the first time, before anything is set up, where this slice is
+  what sets it up.
+
+A state off the core's path (the page loaded again part way through,
+a second tab, the next month) is the builder's to answer when it is
+met, from the tie-breakers.
 
 **Every state has a way out that works.** `Leaves by` names each
 action and the state it leads to. Follow each one: a way out that

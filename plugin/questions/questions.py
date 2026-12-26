@@ -165,6 +165,28 @@ SAME = {
 SAME_SETTINGS = {"missing": ("configuration-01",), "empty": ("configuration-01",), "malformed": ("configuration-01",), "outside": ("configuration-02",)}
 OPEN_SOURCES = ("not said in the documents", "to verify")
 STAMP = "<!-- drawn from: %s -->"
+# With a drawn core, what is planned when a slice is about it: these kinds kept draw the three questions of every slice on targets and notice.
+OPERATIONS = ("limits", "logging", "configuration")
+WHOLE_OPERATIONS = ("unavailable", "target", "noticed")
+
+
+def cored(folder):
+    """The slice's drawn core (`NNN_cored.md`, the core stage's drawing), or None. The one switch of planning for the core: a slice with none,
+    every plan made before that stage among them, is drawn and checked as it always was."""
+    found = sorted(pathlib.Path(folder).glob("[0-9]*_cored.md")) if folder is not None else []
+    return found[-1] if found and found[-1].is_file() else None
+
+
+def core_rules(folder):
+    """The names of the rules of the slice's drawn core, in order (`['R1', 'R2']`); None where the slice has no drawn core."""
+    path = cored(folder)
+    return None if path is None else re.findall(r"^- (R\d+):", path.read_text(encoding="utf-8", errors="replace"), re.M)
+
+
+def name_alone(row):
+    """Whether a row of states.md gives the state's name alone, its other cells but the source empty: a state beyond the slice, written for the
+    slice that reaches it (the research text)."""
+    return not any(cell.strip(" `*-–—") for cell in row[1:-1])
 
 
 def slug(name):
@@ -515,6 +537,7 @@ def draw(read, kept, entries):
                     "skipped at the user's word (skipped.md), a risk for the owner's list. Nothing here is answered.")
     things, _dead = states(read["research"].get("states.md", ""))
     _found, judged = problems(kept, known(read), entries, tables=tables_of(things))
+    core = cored(read.get("folder")) is not None
     by_id = {entry["id"]: entry for entry in entries}
     reached = None if kept.get("reached") is None else {(slug(thing), state) for thing, state, _criterion in kept["reached"]}
     lasting = {slug(thing): [state for state, _source, _row in table if reached is None or (slug(thing), state) in reached] for thing, table in things.items()}
@@ -541,18 +564,24 @@ def draw(read, kept, entries):
     lines += section("From the library", drawn, 0, "Not gone through." if kept.get("skipped") else None)[1:]
 
     drawn, spared = [], 0
-    for value in kept["values"]:
-        for way in KINDS.get(value["kind"], KINDS["other"]):
-            if already(value["name"], way):
+    if core:
+        # With a core, a value has one rule: what makes it wrong and what the person is then told. Its ways are kept in mind beneath it (the answers'
+        # text), and the rule for settings is planned with the slice that is about them.
+        drawn = [f"- V.{slug(value['name'])}: `{value['name']}` ({value['from']}): what makes it wrong, and what is the person then told?" for value in kept["values"]]
+        lines += section("Each value taken in, what makes it wrong", drawn, 0)
+    else:
+        for value in kept["values"]:
+            for way in KINDS.get(value["kind"], KINDS["other"]):
+                if already(value["name"], way):
+                    spared += 1
+                    continue
+                drawn.append(f"- V.{slug(value['name'])}.{way}: `{value['name']}` ({value['from']}) {WAYS[way]}: what does the product do, and what is the person told?")
+        for way in SETTINGS[1]:
+            if set(judged).intersection(name for name in SAME_SETTINGS[way] if judged.get(name)):
                 spared += 1
                 continue
-            drawn.append(f"- V.{slug(value['name'])}.{way}: `{value['name']}` ({value['from']}) {WAYS[way]}: what does the product do, and what is the person told?")
-    for way in SETTINGS[1]:
-        if set(judged).intersection(name for name in SAME_SETTINGS[way] if judged.get(name)):
-            spared += 1
-            continue
-        drawn.append(f"- V.{SETTINGS[0]}.{way}: any setting the build reads {WAYS[way]}: what does the product do at start, and who is told?")
-    lines += section("Each value taken in, each way it can be wrong", drawn, spared)
+            drawn.append(f"- V.{SETTINGS[0]}.{way}: any setting the build reads {WAYS[way]}: what does the product do at start, and who is told?")
+        lines += section("Each value taken in, each way it can be wrong", drawn, spared)
 
     drawn, spared = [], 0
     exposed = classes(kept["values"])
@@ -567,7 +596,7 @@ def draw(read, kept, entries):
 
     drawn, spared = [], 0
     events = [(slug(name), slug(name), f"what {name} describes is done") for name in criteria(read["slice"])]
-    events += [(key, key, words) for key, words in EVENTS.items()]
+    events += [] if core else [(key, key, words) for key, words in EVENTS.items()]   # with a core, what reaches every slice is the builder's when met
     events += [(f"{slug(name)}-{key}", key, words % name) for name in committed(read["approach"]) for key, words in OUTSIDE.items()]
     unreached = []
     for thing, table in things.items():
@@ -595,7 +624,9 @@ def draw(read, kept, entries):
         lines += section("What someone who means harm would want", drawn, 0,
                          "Skipped at the user's word: a risk for the owner's list." if security.get("skipped") else "Nothing was found worth asking.")
 
-    lines += section("Asked of every slice", [f"- W.{key}: {words}" for key, words in WHOLE.items()], 0)
+    # With a core, targets and who notices are asked only of a slice about cost guards, logging or settings: one that keeps a question of those kinds.
+    operations = not core or any(applies and by_id.get(name, {}).get("action") in OPERATIONS for name, applies in judged.items())
+    lines += section("Asked of every slice", [f"- W.{key}: {words}" for key, words in WHOLE.items() if operations or key not in WHOLE_OPERATIONS], 0)
     lines += section("Carried from research", [f"- {name}: {words}" for name, words in carried(read["research"], {slug(name) for name in committed(read["approach"])})],
                      0, "Nothing was left open.")
     return "\n".join(lines) + "\n"

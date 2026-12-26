@@ -314,6 +314,41 @@ class State(Slice):
         self.assertEqual(code, 0, said)
 
 
+class WithACore(Slice):
+    """A slice with a drawn core: the screens are asked for the states a criterion reaches, and whether a list is one a criterion fills is the
+    session's to know: what grows is said and holds nothing. A slice with none is refused as it always was (above)."""
+
+    def setUp(self):
+        super().setUp()
+        self.lay({"slice-001/006_cored.md": "# The core\n\n## Rules\n\n- R1: A renewal is paid once.\n",
+                  "slice-001/007_questions/kept.md": fixture.KEPT + "\n## States reached\n- A renewal payment: pending (renew-and-pay / 1)\n"})
+
+    def test_a_state_no_criterion_reaches_needs_no_state_of_a_screen_and_one_reached_still_does(self):
+        code, said = self.ask(**self.screens("## Not shown\n- renewal-payment.lost: a dispute is not in this slice; nothing of it reaches a screen yet.\n", ""))
+        self.assertEqual(code, 0, said)
+        self.assertIn("5 things a person is shown have their state, 0 have none in this slice", said)
+        self.refused("1 things a person is shown have no state (renewal-payment.pending)", **self.screens("Shows: renewal-payment.pending, T1", "Shows: T1"))
+
+    def test_a_state_no_criterion_reaches_may_still_be_shown(self):
+        code, said = self.ask(**self.screens("Shows: renewal-payment.pending, T1", "Shows: renewal-payment.pending, renewal-payment.lost, T1"))
+        self.assertEqual(code, 0, said)
+
+    def test_what_grows_drawn_neither_full_nor_empty_is_said_and_the_screens_are_drawn(self):
+        few = "".join(f'<tr><td><span data-example="a renewal">Renewal {n}</span></td></tr>' for n in range(3))
+        files = {"office.html": PAGES["office.html"].replace(ROWS, few), "refunded.html": PAGES["refunded.html"].replace(ROWS, few),
+                 **self.screens("## S5: No renewals yet", "## O9: x\nSays: x\nOptions: a | b\nRecommended: a\nIf left: a\nHarm: low\nDecided: a (the user, 2026-11-28: \"a\")\n\n## S5: No renewals yet")}
+        files["office-empty.html"] = PAGES["office.html"].replace(ROWS, few).replace("<h1>Renewals</h1>", "<h1>Renewals</h1><p>No renewals yet.</p>")
+        code, said = self.ask(**files)
+        self.assertEqual(code, 0, said)
+        self.assertIn("Said, and holding nothing (the slice has a core", said)
+        self.assertIn("the screen 'renewals' shows what can grow (a table, a list) and no page of it has 20 rows or more: draw it full, where it breaks "
+                      "(where a criterion of the slice fills it)", said)
+        self.assertIn("the screen 'renewals' shows what can grow and no state shows it with nothing in it", said)
+        self.assertTrue((self.folder / "011_screened.md").is_file())
+        (self.folder / "006_cored.md").unlink()
+        self.refused("no page of it has 20 rows or more", **files)
+
+
 PAID = ('<h1>Your renewal</h1><p role="status">Your payment of <span data-example="the amount paid">£180.00</span> on '
         '<span data-example="the day it settled">12 March 2026</span> has settled.</p><a href="#">Back to your tickets</a>')
 SETTLED = "Your payment of £180.00 on 12 March 2026 has settled."

@@ -6978,3 +6978,32 @@ asking is listed apart, so it can be overturned.
     - **Not proven without a real plan:** all of it. The cases of
       the stages after research were written before this stage and
       would send a paid run to it first.
+
+157. **Planning spends its depth on the core** (2026-12-26). For a
+     slice that has a core document, and for no other:
+    - **Research** walks what the slice's criteria reach of a
+      lasting thing's life; what lies beyond is a row with its name.
+    - **The questions** ask a reached state of the slice's criteria
+      and of what the outside can answer, not of five general
+      events; a value once, not once for each way it can be wrong;
+      and nothing of availability, targets, noticing or settings
+      unless the slice keeps a question of limits, logging or
+      configuration.
+    - **An answer is core** where it belongs to a rule of the core
+      document, named, or cannot be undone.
+    - **The design** gives a home to what fails on the core's path;
+      **the screens** show the prototype's steps, what a criterion
+      reaches and what a core answer names. A state off that path is
+      the builder's to answer when met, from the tie-breakers.
+    - **What the owner said is theirs to look after** (how they sign
+      in to an outside service of their own) is a fact with their
+      words, and is not asked again.
+    - **Two checks of the screens report and no longer hold** for
+      such a slice (a list not drawn empty, or with fewer than
+      twenty rows): a script cannot tell whether a criterion fills
+      the list.
+    - **A plan without a core document is planned exactly as
+      before**: every merged plan, fixture and case.
+    - **Not proven without a real plan:** how many questions are
+      drawn, how long planning takes, and what a builder then lacks.
+      Tried on the next slice of a real project, then built.

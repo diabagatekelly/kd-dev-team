@@ -676,7 +676,7 @@ class KeptInMind(Folder):
 
     def test_the_answers_text_weighs_each_answer_and_hands_nothing_to_a_review(self):
         text = " ".join((pathlib.Path(answers.__file__).resolve().parent.parent / "steps" / "08-answers" / "eval" / "answers-skill.md").read_text(encoding="utf-8").split())
-        for words in ("Weight: core | in mind", "Because: on the path | cannot be undone", "**Core or kept in mind.**", "**The drawing.** Then run `draw`",
+        for words in ("Weight: core | in mind", "Because: R<n> | cannot be undone: <how>", "**Core or kept in mind.**", "**The drawing.** Then run `draw`",
                       "a thing only said is a thing nobody tests, so a core answer has its criterion"):
             self.assertIn(words, text)
         self.assertNotIn("`review`", text)
@@ -685,3 +685,36 @@ class KeptInMind(Folder):
         (self.slice / "007_questions" / "kept.md").write_text("# Kept\n\n## States reached\n- nothing\n", encoding="utf-8")
         said = self.refused(THIN)
         self.assertIn("A1 (line 3): a chosen answer that arises in the slice is `Weight: core` or `Weight: in mind`", said)
+
+
+class WithACore(Folder):
+    """A slice with a drawn core: a core answer says the core's rule it belongs to (`Because: R2`), a rule the core has; `on the path` still holds."""
+
+    def setUp(self):
+        super().setUp()
+        (self.slice / "004_slice.md").write_text(THIN_SLICE)
+        (self.slice / "007_questions" / "questions.md").write_text(THIN_QUESTIONS)
+        (self.slice / "006_cored.md").write_text("# The core\n\n## Rules\n\n- R1: Her records are read once.\n- R2: Nothing is shown before they are.\n", encoding="utf-8")
+
+    def because(self, words):
+        return WEIGHED.replace("Because: on the path: reading her records is the criterion's own call", f"Because: {words}")
+
+    def test_a_core_answer_that_names_a_rule_of_the_core_is_drawn(self):
+        for words in ("R2", "R1, R2", "`R1`: reading her records is its own call", "on the path: reading her records is the criterion's own call"):
+            with self.subTest(words=words):
+                self.write(self.because(words))
+                code, said = self.run_it("draw")
+                self.assertEqual(code, 0, said)
+
+    def test_a_rule_the_core_does_not_have_is_named_with_the_rules_there_are(self):
+        said = self.refused(self.because("R7"))
+        self.assertIn("A1 (line 3): `Because: R7`: the core has no rule R7 (R1, R2): name the rule of the core document this answer belongs to", said)
+
+    def test_a_core_answer_with_no_test_is_told_it_may_name_a_rule(self):
+        said = self.refused(self.because("it matters"))
+        self.assertIn("A1 (line 3): a core answer says which test it passes: `Because: R1`, the core's rule it belongs to, or `Because: cannot be undone`", said)
+
+    def test_a_rule_named_where_the_slice_has_no_drawn_core_is_refused_as_before(self):
+        (self.slice / "006_cored.md").unlink()
+        said = self.refused(self.because("R2"))
+        self.assertIn("A1 (line 3): a core answer says which test it passes: `Because: on the path` or `Because: cannot be undone`", said)

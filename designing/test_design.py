@@ -605,6 +605,38 @@ class NoSuchFolder(unittest.TestCase):
                 os.chdir(here)
 
 
+class WithACore(Slice):
+    """A slice with a drawn core: a state written with its name alone is beyond the slice and wants no home, unless a criterion reaches it;
+    everything else settled before still does. A slice with none wants a home for every state, as it always did."""
+
+    def setUp(self):
+        super().setUp()
+        self.lay({"slice-001/006_research/states.md": STATES + "| `ended` | | | | \"an ended renewal\" (https://docs.payright.example/renewals) |\n"})
+
+    def core(self):
+        self.lay({"slice-001/006_cored.md": "# The core\n\n## Rules\n\n- R1: A renewal is paid once.\n"})
+
+    def test_a_state_with_its_name_alone_wants_no_home_and_every_other_still_does(self):
+        self.core()
+        said = self.run_("next", None)[1]
+        self.assertIn("0 of 9 things settled before have their home", said)
+        self.assertIn("- renewal-payment.lost: a state of A renewal payment", said)
+        self.assertNotIn("renewal-payment.ended", said)
+
+    def test_a_state_with_its_name_alone_that_a_criterion_reaches_still_wants_its_home(self):
+        self.core()
+        self.lay({"slice-001/007_questions/kept.md": KEPT + "\n## States reached\n- A renewal payment: ended (renew-and-pay / 1)\n"})
+        self.assertIn("- renewal-payment.ended: a state of A renewal payment", self.run_("next", None)[1])
+
+    def test_a_part_may_still_hold_a_state_beyond_the_slice(self):
+        self.core()
+        code, said = self.run_("next", DESIGN.replace("Holds: a renewal payment: pending", "Holds: a renewal payment: pending, ended", 1))
+        self.assertNotIn("'renewal-payment.ended' is given a home and is nothing the slice has", said)
+
+    def test_a_slice_with_no_drawn_core_wants_a_home_for_every_state(self):
+        self.assertIn("- renewal-payment.ended: a state of A renewal payment", self.run_("next", None)[1])
+
+
 if __name__ == "__main__":
     unittest.main()
 

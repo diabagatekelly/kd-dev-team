@@ -569,11 +569,20 @@ def load(folder):
 
 
 def wanted(read_):
-    """{id: what it is} for what may reach a person: the slice's criteria, the states research found, every answer that carries a criterion, every open fact."""
+    """{id: what it is} for what may reach a person: the slice's criteria, the states research found, every answer that carries a criterion, every open fact.
+    With a drawn core, of the states only those a criterion of the slice reaches (kept.md's `## States reached`, where it has one): the screens' text
+    asks for a state of a lasting thing that a criterion shows a person or lets them act in, and leaves the rest to the builder."""
     everything = design.wanted({**read_, "blocks": read_["design"]})
     criteria = {answer["name"] for answer in read_["facts"]["answers"] if answer["fields"].get("Criterion")}
+    reached = read_.get("kept", {}).get("reached")
+    reached = None if reached is None or not core(read_) else {f"{questions.slug(thing)}.{state}" for thing, state, _criterion in reached}
     return {name: what for name, what in everything.items()
-            if what == "a criterion of the slice" or what.startswith(("a state of ", "an open fact")) or name in criteria}
+            if what == "a criterion of the slice" or what.startswith("an open fact") or name in criteria or (what.startswith("a state of ") and (reached is None or name in reached))}
+
+
+def core(read_):
+    """Whether the slice has a drawn core: the screens are then asked for what its path reaches, and what grows is reported, not refused."""
+    return questions.cored(read_["folder"]) is not None
 
 
 def shown(read_):
@@ -783,6 +792,7 @@ def example_problems(read_, pages):
 def problems(read_, command=None):
     """(every reason the screens cannot be drawn from, a line each; what no state shows: {id: what it is}); with a browser's command, each page is opened too."""
     found = [f"design system: {each}" for each in system_problems(read_["system"])]
+    read_["reported"] = reported = []     # with a drawn core, what is said and holds nothing (`main` prints it)
     colours = {value.lower()[:7] for name, value in (read_["system"]["tokens"] if read_["system"] else {}).items() if kind_of(name) == "colour"}
     colours |= {"#" + "".join(digit * 2 for digit in each[1:]) for each in colours if len(each) == 4}
     states = [block for block in read_["blocks"] if block["letter"] == "S"]
@@ -881,14 +891,17 @@ def problems(read_, command=None):
                 others = [name for words, names in said.items() if words != most for name in names]
                 found.append(f"the screen '{screen}' has not one {what} on all its pages ({', '.join(others[:6])} differ from the rest): a state is the whole screen as it is "
                              "then, its frame the same and only what changed changed. A state that is another place is another `Screen:`")
+        # With a core, only a list a criterion fills is drawn empty and full, and no page says which list that is: the two are said, and hold nothing.
+        grew = reported if core(read_) else found
         grows = [(block, max(page.growing)) for block, page in these if page.growing]
         if grows and max(rows for _block, rows in grows) < MANY:
-            found.append(f"the screen '{screen}' shows what can grow (a table, a list) and no page of it has {MANY} rows or more: draw it full, where it breaks")
+            grew.append(f"the screen '{screen}' shows what can grow (a table, a list) and no page of it has {MANY} rows or more: draw it full, where it breaks"
+                        + (" (where a criterion of the slice fills it)" if grew is reported else ""))
         if grows and min(rows for _block, rows in grows) > 0 and not any(one(block, "Never empty") for block, _page in these):
-            found.append(f"the screen '{screen}' shows what can grow and no state shows it with nothing in it: draw the empty state and what it says, "
-                         "or `Never empty: <why>` on one of its states")
+            grew.append(f"the screen '{screen}' shows what can grow and no state shows it with nothing in it: draw the empty state and what it says, "
+                        "or `Never empty: <why>` on one of its states" + (" (where a criterion of the slice fills it)" if grew is reported else ""))
     needed, (given, none) = wanted(read_), shown(read_)
-    for name in sorted({*given, *none} - set(design.wanted({**read_, "blocks": read_["design"]})) - set(needed)):
+    for name in sorted({*given, *none} - set(design.wanted({**read_, "blocks": read_["design"]}, every=True)) - set(needed)):
         found.append(f"'{name}' is shown and is nothing the slice has: a criterion (`item / 1`), an answer (`A12`), an open test (`T2`), a state (`thing.state`)")
     for name, why in none.items():
         if name in needed and not why:
@@ -1035,6 +1048,7 @@ def main(arguments, out=sys.stdout):
             print(f"\nThe design system has {len(read_['system']['tokens'])} tokens and {len(read_['system']['pairs'])} pairs: a page uses these and no other colour.", file=out)
         if found:
             print("\nNot holding as written:\n" + "\n".join(found), file=out)
+        say_reported(read_, out)
         return 0
     if read_["document"] is None:
         print("no screens yet: write NNN_screens.md in the slice's folder, NNN the next number there, and its pages in the folder NNN_screens/", file=out)
@@ -1057,9 +1071,19 @@ def main(arguments, out=sys.stdout):
     found, _left = problems(read_, command)
     if found:
         print("\n".join(found), file=out)
+        say_reported(read_, out)
         return 1
     drawn, said = drawing(read_, command)
-    return keep(read_, drawn, said + ("; every page opened 360 across and measured" if command else "; NO PAGE OPENED"), out)
+    code = keep(read_, drawn, said + ("; every page opened 360 across and measured" if command else "; NO PAGE OPENED"), out)
+    say_reported(read_, out)
+    return code
+
+
+def say_reported(read_, out):
+    """What a slice with a core is told and not held to: whether a list is one a criterion fills is the session's to know, not the script's."""
+    if read_.get("reported"):
+        print("\nSaid, and holding nothing (the slice has a core: only a list a criterion of the slice fills is drawn empty and full):\n"
+              + "\n".join(read_["reported"]), file=out)
 
 
 if __name__ == "__main__":
