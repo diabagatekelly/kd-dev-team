@@ -101,10 +101,20 @@ class Owner(ts.Fake):
         return super().here(command, timeout, shell, given, at)
 
     def planted(self, at):
-        """{the kind of a fault `gates` planted in this clean copy: its file}; a function no test runs is put at the end of a file there already."""
-        found = {re.sub(r"[-_][ab]$", "", re.split(r"kd[-_]gate[-_]", path.name.split(".")[0])[1].replace("_test", "")).replace("_", "-"): path.relative_to(at).as_posix()
-                 for path in pathlib.Path(at).rglob("*") if re.search(r"kd[-_]gate[-_]", path.name) and "building" not in path.parts}
-        found.update({"no-test": path.relative_to(at).as_posix() for path in pathlib.Path(at).glob("src/*") if path.is_file() and re.search(r"kd_?gate_?no_?test", path.read_text(encoding="utf-8"), re.I)})
+        """{the kind of a fault `gates` planted in this clean copy: its file}; a function no test runs is put at the end of a file there already. A
+        control (the same file with its fault taken out) and the planted test that loads the planted code are no fault."""
+        faults = {"types": lambda text: "kd-gate'" in text or 'kd-gate"' in text, "lint": lambda text: "debugger" in text or "import os" in text,
+                  "unused": lambda text: True, "duplicate": lambda text: "total + seats" in text, "fails": lambda text: re.search(r"toBe\(2\)|1 == 2|\(1, 2\)", text)}
+        found = {}
+        for path in sorted(pathlib.Path(at).rglob("*")):
+            if not re.search(r"kd[-_]gate[-_]", path.name) or "building" in path.parts or re.search(r"kd[-_]gate[-_]duplicate[-_]a|kd[-_]gate[-_]uses", path.name):
+                continue
+            kind = re.sub(r"[-_][ab]$", "", re.split(r"kd[-_]gate[-_]", path.name.split(".")[0])[1].replace("_test", "")).replace("_", "-")
+            if faults[kind](path.read_text(encoding="utf-8")):
+                found[kind] = path.relative_to(at).as_posix()
+        loads = "".join(path.read_text(encoding="utf-8") for path in pathlib.Path(at).rglob("*") if re.search(r"kd[-_]gate[-_]uses", path.name))
+        found.update({"no-test": path.relative_to(at).as_posix() for path in pathlib.Path(at).glob("src/*") if path.is_file()
+                      and re.search(r"kd_?gate_?no_?test", path.read_text(encoding="utf-8"), re.I) and not re.search(r"kd_?gate_?no_?test_?0\(", loads, re.I)})
         return found
 
     def check_says(self, command, at):
@@ -117,8 +127,11 @@ class Owner(ts.Fake):
             return next(((1, said[kind].format(path)) for kind, path in sorted(there.items()) if kind in self.bites), (0, "all good"))
         script = command.rsplit(" ", 1)[-1]
         kinds = self.scripts.get(script, ())
-        if script == "check:unused" and there and "unused" in self.bites:       # a tool that finds unused files names every planted file
-            return 1, f"Unused files ({len(there)})\n" + "\n".join(sorted(there.values()))
+        if script == "check:unused" and "unused" in self.bites:       # a tool that finds unused files names every planted file nothing loads
+            loads = "".join(path.read_text(encoding="utf-8") for path in at.rglob("*kd-gate-uses*"))
+            unused = sorted(path.relative_to(at).as_posix() for path in at.rglob("*kd-gate*") if not re.search(r"uses|fails", path.name) and path.stem not in loads)
+            if unused:
+                return 1, f"Unused files ({len(unused)})\n" + "\n".join(unused)
         if "fails" in kinds and "fails" in there and "fails" in self.bites:     # a failing test ends the run before coverage is weighed
             return 1, said["fails"].format(there["fails"])
         hit = [said[kind].format(there[kind]) for kind in kinds if kind in there and kind in self.bites]
@@ -466,7 +479,8 @@ class Gates(Building):
         head = self.built({"src/price.py": PRICE, "tests/test_price.py": A_TEST})
         self.machine.bites -= {"duplicate"}
         said = self.says("gates")
-        self.assertIn(f"4 faults planted in a clean copy of {head[:7]} (Python), one at a time, and the check (`sh check.sh`) run on each. It takes about 4 checks.", said)
+        self.assertIn(f"4 faults planted in a clean copy of {head[:7]} (Python), one at a time, and the check (`sh check.sh`) run on each, and first with each fault "
+                      "taken out. It takes about 5 checks.", said)
         self.assertIn("- types (a text given where a number is declared): caught by `sh check.sh`\n", said)
         self.assertIn("- lint (an import nothing uses): caught by `sh check.sh`\n", said)
         self.assertIn("- duplicate (one block of some 40 lines written twice): NOT CAUGHT: the check passes with it in the code. A gate that cannot fail holds nothing: the "
@@ -481,6 +495,93 @@ class Gates(Building):
         self.assertEqual(sum("with a planted fault" in each for each in self.machine.asked), 4, "the check is run once a fault")
         self.assertEqual([path.name for path in self.copy.rglob("*kd*gate*")], [], "nothing is planted in the worktree")
         self.assertEqual(self.git("status", "--porcelain", where=self.copy), "")
+
+    def found_by(self, check, files):
+        """What `gates` says where the check is the made-up `check(planted, uses)`: {a planted file: its text} and the text of the test that loads them."""
+        self.begun()
+        self.built(files)
+
+        def says(command, at):
+            planted = {path.relative_to(at).as_posix(): path.read_text(encoding="utf-8") for path in pathlib.Path(at).rglob("*kd-gate*") if path.is_file()}
+            return check(planted, "".join(text for path, text in planted.items() if "kd-gate-uses" in path))
+        with mock.patch.object(self.machine, "check_says", says), mock.patch.object(self.machine, "planted", lambda at: {"any": 1} if any(pathlib.Path(at).rglob("*kd-gate*")) else {}):
+            return self.says("gates")
+
+    @staticmethod
+    def unused_then_copies(planted, uses):
+        """A check of types, then of files nothing loads, then a duplication tool that prints what it finds and ends with 0, then the tests."""
+        if any("'kd-gate'" in text for text in planted.values()):
+            return 2, "src/kd-gate-types.ts(1,14): error TS2322: Type 'string' is not assignable to type 'number'."
+        unused = [path for path in planted if not re.search(r"kd-gate-(uses|fails)", path) and pathlib.PurePosixPath(path).stem not in uses]
+        copies = ("Clone found (typescript): src/kd-gate-duplicate-a.ts [2:1 - 38:2] and src/kd-gate-duplicate-b.ts [2:1 - 38:2]\nFound 1 clones."
+                  if "total + seats" in planted.get("src/kd-gate-duplicate-b.ts", "") else "Found 0 clones.")
+        if unused:
+            return 1, f"Unused files ({len(unused)})\n" + "\n".join(unused) + "\n" + copies
+        if any("toBe(2)" in text for text in planted.values()):
+            return 1, " FAIL  tests/kd-gate-fails.test.ts > kd-gate-fails\nAssertionError: expected 1 to be 2"
+        return 0, copies
+
+    def test_a_fault_is_caught_only_where_its_own_gate_is_what_fails_the_check(self):
+        # A real build, 2026-12-26: the duplication tool printed the copy and ended with 0; the tool that finds unused files failed on the copy's
+        # two planted files, and the copy was said to be caught.
+        said = self.found_by(self.unused_then_copies, {"src/price.ts": "export const price = (seats: number): number => seats * 10\n",
+                                                       "tests/price.test.ts": "import { expect, test } from 'vitest'\nimport { price } from '../src/price'\n\n"
+                                                                              "test('renew-and-pay / 1', () => {\n  expect(price(1)).toBe(10)\n})\n"})
+        self.assertIn("- duplicate (one block of some 40 lines written twice): NOT CAUGHT: the check passes with it in the code.", said)
+        self.assertIn("- types (a text given where a number is declared): caught by `sh check.sh`\n", said)
+        self.assertIn("- unused (a file and a name nothing uses): caught by `sh check.sh`\n", said)
+        self.assertIn("- test (a test that fails): caught by `sh check.sh`\n", said)
+
+    def test_where_the_planted_code_cannot_be_loaded_a_check_that_fails_on_it_without_the_fault_proves_nothing(self):
+        # The tests reach the product by an alias this script does not follow: the planted files are loaded by nothing, and fail the unused gate.
+        said = self.found_by(self.unused_then_copies, {"src/price.ts": "export const price = (seats: number): number => seats * 10\n",
+                                                       "tests/price.test.ts": "import { expect, test } from 'vitest'\nimport { price } from '@/price'\n\n"
+                                                                              "test('renew-and-pay / 1', () => {\n  expect(price(1)).toBe(10)\n})\n"})
+        self.assertIn("- duplicate (one block of some 40 lines written twice): not proved: `sh check.sh` fails as much with the fault taken out (the same code planted "
+                      "without it; it said: src/kd-gate-duplicate-a.ts): another gate is what fails, and this one is seen by hand, once\n", said)
+        self.assertIn("- unused (a file and a name nothing uses): not proved: `sh check.sh` fails as much with the fault taken out", said)
+        self.assertIn("- types (a text given where a number is declared): caught by `sh check.sh`\n", said, "the check failed on the type before it reached the unused files")
+
+    def test_a_script_of_the_check_that_fails_on_one_fault_and_prints_another_is_credited_with_its_own_alone(self):
+        # One script runs the duplication tool, which ends with 0, and then the linter: with every fault planted at once it fails, and names both.
+        self.begun()
+        scripts = {"check": 'pnpm run "/^check:/"', "check:types": "tsc --noEmit", "check:static": "jscpd src --exit-code=0; eslint .", "check:unit": "vitest run"}
+        self.built({"package.json": json.dumps({"scripts": scripts}), "src/price.ts": "export const price = (seats: number): number => seats * 10\n",
+                    "tests/price.test.ts": "import { expect, test } from 'vitest'\nimport { price } from '../src/price'\n\ntest('renew-and-pay / 1', () => {\n  expect(price(1)).toBe(10)\n})\n"})
+        self.machine.scripts = {"check:types": ("types",), "check:static": ("lint",), "check:unit": ("fails",)}
+        check_says = self.machine.check_says
+
+        def says(command, at):
+            code, said = check_says(command, at)
+            copy = pathlib.Path(at) / "src/kd-gate-duplicate-b.ts"
+            twice = command.endswith("check:static") and copy.exists() and "total + seats" in copy.read_text(encoding="utf-8")
+            return code, said + ("\nClone found (typescript): src/kd-gate-duplicate-a.ts and src/kd-gate-duplicate-b.ts" if twice else "")
+        command_of = build.start.command_of
+        with mock.patch.object(build.start, "command_of", lambda read, name: {"check": "pnpm run check", "install": ""}.get(name, command_of(read, name))), \
+                mock.patch.object(self.machine, "check_says", says):
+            said = self.says("gates")
+        self.assertIn("- lint (a `debugger` left in the code): caught by `pnpm run check:static`\n", said)
+        self.assertIn("- duplicate (one block of some 40 lines written twice): NOT CAUGHT", said)
+
+    def test_the_planted_code_is_loaded_by_a_planted_test_as_the_projects_tests_load_the_product_and_each_fault_differs_from_its_control_by_itself(self):
+        self.begun()
+        self.built({"src/playhouse/price.py": PRICE, "tests/test_price.py": "import unittest\nfrom playhouse.price import price\n\n\nclass Price(unittest.TestCase):\n"
+                                                                          "    def test_it(self):\n        self.assertEqual(price(1), 10)\n",
+                    "pyproject.toml": "[tool.coverage.report]\nfail_under = 100\n"})
+        tongue, faults = build.plants(self.read(), self.machine.within(self.copy))
+        kinds = {fault["kind"]: fault for fault in faults}
+        self.assertEqual(sorted(kinds["duplicate"]["files"]), ["src/playhouse/kd_gate_duplicate_a.py", "src/playhouse/kd_gate_duplicate_b.py"], "beside the file the tests load")
+        lines = lambda parts: {line for part in parts for text in [*part["files"].values(), (part["onto"] or ("", ""))[1]] for line in text.splitlines()}      # noqa: E731
+        for kind, fault in kinds.items():
+            others = [(each, False) for each in faults if each is not fault]
+            self.assertTrue(lines(build.laid([(fault, True), *others])) ^ lines(build.laid([(fault, False), *others])), f"{kind} differs from its control")
+        uses = build.laid([(fault, True) for fault in faults if fault["kind"] != "test"])[-1]["files"]["tests/test_kd_gate_uses.py"]
+        self.assertIn("from playhouse.kd_gate_duplicate_a import kd_gate_duplicate_a\n", uses)
+        self.assertIn("from playhouse.price import kd_gate_no_test_0\n", uses, "from the file the tests load, where the code no test runs is put")
+        self.assertNotIn("unused", uses, "a file nothing loads stays so")
+        self.assertNotIn("kd_gate_no_test_0(", uses, "code no test runs is named and not run")
+        self.assertIn("kd_gate_no_test_0(0) + kd_gate_no_test_0(1000000)", build.laid([(fault, False) for fault in faults])[-1]["files"]["tests/test_kd_gate_uses.py"])
+        compile(uses, "uses", "exec")
 
     def test_a_check_that_fails_for_another_reason_does_not_prove_a_gate(self):
         records = self.begun()
@@ -512,7 +613,8 @@ class Gates(Building):
         command_of = build.start.command_of
         with mock.patch.object(build.start, "command_of", lambda read, name: {"check": "pnpm run check", "install": ""}.get(name, command_of(read, name))):
             said = self.says("gates")
-        self.assertIn(f"6 faults planted in a clean copy of {head[:7]} (TypeScript), and each of the check's 7 scripts run by itself (`pnpm run NAME`). It takes about two checks.", said)
+        self.assertIn(f"6 faults planted in a clean copy of {head[:7]} (TypeScript), and each of the check's 7 scripts run by itself (`pnpm run NAME`), and first with each "
+                      "fault taken out. It takes about three checks.", said)
         self.assertIn("- types (a text given where a number is declared): caught by `pnpm run check:types`\n", said)
         self.assertIn("- lint (a `debugger` left in the code): caught by `pnpm run check:lint`\n", said)
         self.assertIn("- unused (a file and a name nothing uses): caught by `pnpm run check:unused`\n", said, "though that tool names every planted file, it proves its own kind only")
