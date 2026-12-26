@@ -6899,3 +6899,32 @@ asking is listed apart, so it can be overturned.
       script, and the builder took two of them in.
     - **Not proven without a real build:** each of the four mends
       against real tools.
+
+154. **What a fifth real build showed: what a picture cannot show**
+     (2026-12-26).
+    - **Seen:** the build met the bar on time, mutation, criteria and
+      the check, and none of the mends of decision 153 got in its
+      way. A shade laid behind a phrase covered part of a small mark
+      beside it, and the builder, looking at its pictures, wrote that
+      every mark stood clear. In the picture of the whole page such a
+      mark is a few pixels; the picture "at twice the size" is the
+      page drawn half as wide, where a letter is no larger; and a long
+      page is shown smaller still. Drawn at twice the pixel density,
+      the same place shows the fault plainly. A limit on coverage set
+      in the test command's own words was not seen, and the six lines
+      planted would not have brought a product of 1,600 lines under
+      it. A note on a gate was refused for the everyday word for it.
+    - **Mended in the script:** `screens` asks, for each state with
+      small type, marks or something laid over text, for one window
+      of the page at twice the pixel density, lists each such picture
+      to look at, and says of one that is no closer than the page
+      that it is not; the code planted to prove a limit on coverage
+      is as much again as the product has, in small functions, and a
+      limit in the test command's flags is seen; a note names a gate
+      by its kind or by the word a person would use.
+    - **The skill and the shared pages unchanged:** the skill already
+      names a mark hidden or run through as a fault. What was missing
+      was a picture in which it can be seen, and that is the script's.
+    - **Not proven without a real build:** that a builder saves the
+      close picture where it matters and sees the fault in it; the
+      larger planted code against a real coverage tool.

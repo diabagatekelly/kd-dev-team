@@ -27,7 +27,7 @@ file read.
         Changes: nothing of the worktree. Takes: an install and the check. Reports only; a failing check prints what to do.
     python3 -I build.py gates SLICE
         Does: plants one small fault of each kind in a clean copy of the head commit (a type error, a lint error, an unused name, a block
-        written twice, a failing test, and a function no test runs where coverage has a limit), in TypeScript, JavaScript or Python, and
+        written twice, a failing test, and code no test runs where coverage has a limit), in TypeScript, JavaScript or Python, and
         sees the check fail on each: by each script of the check run by itself where it runs a package.json's scripts, else by the whole
         check once a fault. Run once the foundation's check passes, before anything is built on it.
         Changes: the build's records. Takes: about two checks, or one a fault. Reports only: a gate that cannot fail is named with what to do.
@@ -106,6 +106,7 @@ RAN_AND_FAILED = r"1 !==? 2|expected 1 to be 2|Received:\s*1|AssertionError|ERR_
 PLANT_NAMES = re.compile(r"kd[-_]?gate[-_]?\w*", re.I)       # the names its planted faults go by, taken out of what a tool said before its kind is looked for
 REPORT, REPORT_KEPT = "reports/mutation/mutation.json", "mutation-report.json"      # where the tool writes its report unless told, and its copy in the records
 WIDTH, HEIGHT = 360, 800           # the window a screen is drawn in: as wide as planning measures a page, the whole page long
+CLOSE = "-close"                    # one window of a page at twice the pixel density or more, where its small things are: STATE-close.png, STATE-close-NAME.png
 TWICE = "-twice"                    # a page at twice its size is the page drawn half as wide, as a browser shows it at 200%: STATE-twice.png
 ROWS, GAP = 2400, 24                # the rows of a page a picture of two side by side holds (three screens), and the band between the two
 SAVED_SCREENS = "screens"           # in the build's records: STATE.png (the whole page, WIDTH across, at scale 1) or STATE.html, saved by the builder
@@ -306,7 +307,7 @@ COMMANDS = (
     ("note", ('KIND "WHAT" "WHY"',), "one note kept as it happens (chose, disagreed, looked-up, set-aside, saved, missed, in-the-way, not-built). No time."),
     ("check", (), "the stack's install and check on a clean copy of the head commit, in a temporary folder, with nothing set; names what may have changed a gate "
                   "and checks silenced. As long as the check; a failure prints the end of what it said, where the whole is kept, and what to do."),
-    ("gates", (), "one small fault of each kind (a type, a lint error, an unused name, a copied block, a failing test, a function no test runs where "
+    ("gates", (), "one small fault of each kind (a type, a lint error, an unused name, a copied block, a failing test, code no test runs where "
                   "coverage has a limit) planted in a clean copy, and the check seen to fail on each: run once the foundation's check passes. About two "
                   "checks' time. A gate that cannot fail is mended, or noted `chose` as `gate KIND: ...` with its reason."),
     ("holds", (), "each criterion with the test files that name it (`A7.8` in a test's name or a comment is enough), each part with the files written beside it in parts.md. Seconds."),
@@ -452,7 +453,8 @@ def begin(read, machine, out, yes=False, name=None):
           "file it says not measured, and nothing stands in for the tool", file=out)
     tool = playwright_of(machine.within(tree))
     print(f"- {SAVED_SCREENS}/STATE.png and STATE{TWICE}.png, or STATE.html alone: each state of a screen as the product shows it, the whole page {WIDTH} across at scale 1, "
-          f"and at twice the size, which is the whole page {WIDTH // 2} across (`screens` sets each beside its approved page, "
+          f"and at twice the size, which is the whole page {WIDTH // 2} across; and STATE{CLOSE}.png, one window at twice the pixel density where a state has small "
+          f"type or marks (`screens` sets each beside its approved page, "
           + ("drawn with the project's Playwright" if tool else "drawn with the project's Playwright once it is installed, else "
              f"with this machine's browser, which may not go as narrow as {WIDTH} and draws nothing at twice the size") + ")", file=out)
     print(f"- {TEXT}: the pull request's text, its title the first line (`deliver` reads it)", file=out)
@@ -786,7 +788,9 @@ def plants(read, build):
                    if any(re.search(rf"[/'\".\s]{re.escape(pathlib.PurePosixPath(path).stem)}['\".\s]", text) for text in tests.values())), None)
     limits = "\n".join(start.text_of({"project": build.project}, path) or "" for path in builder.files(build)
                        if SETTINGS.search(path) or path.rsplit("/", 1)[-1] in ("package.json", "pyproject.toml", "Makefile", "justfile"))
-    limited = bool(re.search(r"threshold|fail[_-]under|check-coverage|min-coverage|--100\b", limits, re.I))
+    limited = bool(re.search(r"threshold|fail[_-]under|check-coverage|min-coverage|--100\b|--test-coverage-(lines|branches|functions)", limits, re.I))
+    # A limit on the whole of the code is not reached by a few lines: as many lines no test runs as the product has, in functions too small to trip another gate.
+    many = max(1, sum(1 for path in files for line in (start.text_of({"project": build.project}, path) or "").splitlines() if line.strip()) // 3)
     if tongue == "py":
         body = "".join(f"    if seats == {number}:\n        total = total + seats * {number + 3}\n" for number in range(1, 19))
         twin = lambda name: f"def {name}(seats):\n    total = 0\n{body}    return total\n"      # noqa: E731
@@ -797,7 +801,7 @@ def plants(read, build):
                  {"kind": "duplicate", "what": "one block of some 40 lines written twice", "files": {at("kd_gate_duplicate_a"): twin("kd_gate_duplicate_a"), at("kd_gate_duplicate_b"): twin("kd_gate_duplicate_b")},
                   "says": r"duplicat|jscpd|clones? found|copy.?paste|similar lines|\bR0801\b"}]
         new_test = sample and (sample[0].rpartition("/")[0], "kd_gate_fails_test.py" if sample[0].endswith("_test.py") else "test_kd_gate_fails.py")
-        no_test = "\n\ndef kd_gate_no_test(seats):\n    if seats > 4:\n        return seats * 9\n    return seats * 10\n"
+        no_test = "".join(f"\n\ndef kd_gate_no_test_{number}(seats):\n    if seats > {number}:\n        return seats * {number + 9}\n    return seats * {number + 10}\n" for number in range(many))
     else:
         typed = tongue == "ts"
         body = "".join(f"  if (seats === {number}) {{\n    total = total + seats * {number + 3}\n  }}\n" for number in range(1, 13))
@@ -811,10 +815,11 @@ def plants(read, build):
                   {"kind": "duplicate", "what": "one block of some 40 lines written twice", "files": {at("kd-gate-duplicate-a"): twin("kdGateDuplicateA"), at("kd-gate-duplicate-b"): twin("kdGateDuplicateB")},
                    "says": r"duplicat|jscpd|clones? found|copy.?paste"}]
         new_test = sample and (sample[0].rpartition("/")[0], "kd-gate-fails." + sample[0].rsplit("/", 1)[-1].split(".", 1)[-1])
-        no_test = f"\nexport function kdGateNoTest(seats{': number' if typed else ''}){': number' if typed else ''} {{\n  if (seats > 4) {{\n    return seats * 9\n  }}\n  return seats * 10\n}}\n"
+        no_test = "".join(f"\nexport function kdGateNoTest{number}(seats{': number' if typed else ''}){': number' if typed else ''} {{\n  if (seats > {number}) {{\n    return seats * {number + 9}\n  }}\n"
+                          f"  return seats * {number + 10}\n}}\n" for number in range(many))
     for each in found:
         each["names"] = r"kd[-_]?gate[-_]?" + each["kind"]
-    found.append({"kind": "no-test", "what": "a function no test runs, in a file the tests load", "files": {}, "onto": (loaded, no_test) if loaded else None, "names": None,
+    found.append({"kind": "no-test", "what": "code no test runs, as much again as the product has, in a file the tests load", "files": {}, "onto": (loaded, no_test) if loaded else None, "names": None,
                   "says": r"threshold|does not meet|fail[_-]under|coverage.{0,40}(below|less than|required|minimum|not met)|required.{0,20}coverage",
                   "skip": "" if limited and loaded else ("the project sets no limit on coverage that this script can see: coverage is then a figure and no gate, which is "
                                                          "the project's to choose" if not limited else "no file of the product's code is named by a test")})
@@ -955,9 +960,14 @@ def gates_stale(build, kept, head):
     return code != 0 or any(SETTINGS.search(path) or path.rsplit("/", 1)[-1] in ("package.json", "pyproject.toml", "Makefile", "justfile") for path in said.splitlines())
 
 
+GATE_WORDS = {"types": r"typ\w+", "lint": r"lint\w*", "unused": r"unused\w*", "duplicate": r"duplicat\w+", "no-test": r"no[- ]tests?|coverage", "test": r"(failing )?tests?"}
+
+
 def gates_open(kept, notes):
-    """The kinds of fault the check did not catch that no note gives a reason for."""
-    return [kind for kind, each in ((kept or {}).get("found") or {}).items() if each.get("caught") is False and not said_in_notes(notes, f"gate {kind}", ("chose",))]
+    """The kinds of fault the check did not catch that no note gives a reason for. A note names a gate by its kind here or by the word a person
+    would use for it (a real build, 2026-12-26: "gate duplication:" was written, refused for "gate duplicate:", and written again)."""
+    said = lambda kind: any(each["kind"] == "chose" and re.match(rf"\s*gate\s+({GATE_WORDS.get(kind, re.escape(kind))})(?![\w.])", each["what"], re.I) for each in notes)      # noqa: E731
+    return [kind for kind, each in ((kept or {}).get("found") or {}).items() if each.get("caught") is False and not said(kind)]
 
 
 # --- holds ---------------------------------------------------------------------------------------------------------------------------
@@ -1263,6 +1273,12 @@ def beside(left, right, into):
     return (one_wide, other_wide), (length_of(left), length_of(right))
 
 
+def width_of(path):
+    """How many pixels across a PNG is, by its header."""
+    head = pathlib.Path(path).read_bytes()[:24]
+    return struct.unpack(">I", head[16:20])[0] if head[:8] == b"\x89PNG\r\n\x1a\n" else 0
+
+
 def length_of(path):
     """How many rows a PNG has, by its header."""
     head = pathlib.Path(path).read_bytes()[:24]
@@ -1320,6 +1336,9 @@ def screened(read, build, records, out):
             states[state] += f"; at twice the size: not saved ({twice.name}, the whole page {half} across)"
         else:
             states[state] += "; at twice the size: " + pair(state, page, twice, half, TWICE)
+        near = sorted(path for path in saved.glob(f"{state}{CLOSE}*.png") if path.stem == state + CLOSE or path.stem.startswith(state + CLOSE + "-"))
+        far = [f"{path.name} is {width_of(path)} across, no closer than the page: a close picture is {WIDTH * 2} across or more" for path in near if width_of(path) < WIDTH * 2]
+        states[state] += "; close: " + ("; ".join(far) if far else ", ".join(path.as_posix() for path in near) if near else "none saved")
     print(f"The states of a screen with an approved page: {len(pages)}. In each picture the approved page is on the left and yours on the right, {WIDTH} across"
           + (f", drawn by {by}" if by else "") + ". Nothing is counted: an example's words and the real ones never match.", file=out)
     for state, stands in states.items():
@@ -1328,6 +1347,11 @@ def screened(read, build, records, out):
         print(f"Look at each picture, and at the one at twice the size ({half} across, as a browser at 200% shows the page). What to look for: a part missing or "
               "one too many, a colour, a size, a space, a word broken across two lines, a mark hidden or run through. An example's own words and figures "
               "differ rightly. What differs is mended, or said with its reason: " + own("note", read, "chose", '"STATE: what differs"', '"WHY"'), file=out)
+        print(f"In a picture of the whole page a letter is a few pixels, and the one at twice the size shows it no larger: small type, a mark above or beside a "
+              "letter, and whatever is laid over or under text (a shade, a line, a badge) cannot be judged there. For each state that has any of these, save "
+              f"one window of the page where they are at twice the pixel density or more, {WIDTH * 2} across, as {(saved / f'STATE{CLOSE}.png').as_posix()} "
+              f"(more of one state: STATE{CLOSE}-NAME.png; with Playwright, a page opened with `deviceScaleFactor: 2` and `viewport: {{width: {WIDTH}, height: {HEIGHT}}}`, "
+              "scrolled to the place), and look at each: a mark that looks cut, covered or touched in it is a fault, and is looked for in every place of its kind.", file=out)
     if tool is None:
         print(f"With Playwright among the project's own tools the pages are drawn at {WIDTH} whatever the machine's browser allows, and at twice the size; "
               "until then each screen is also looked at in a browser at 200%, and that is said in the pull request's text.", file=out)

@@ -458,7 +458,7 @@ class Gates(Building):
         self.assertIn("- lint (an import nothing uses): caught by `sh check.sh`\n", said)
         self.assertIn("- duplicate (one block of some 40 lines written twice): NOT CAUGHT: the check passes with it in the code. A gate that cannot fail holds nothing: the "
                       "duplication tool is run by the check over the product's code and fails on a copy", said)
-        self.assertIn("- no-test (a function no test runs, in a file the tests load): not proved: the project sets no limit on coverage that this script can see", said)
+        self.assertIn("- no-test (code no test runs, as much again as the product has, in a file the tests load): not proved: the project sets no limit on coverage that this script can see", said)
         self.assertIn("- test (a test that fails): caught by `sh check.sh`\n", said)
         self.assertRegex(said.strip().splitlines()[-1], r'^Next: mend the check\'s settings so that each fails \(duplicate\), commit, and .*build\.py" gates planning/slice-001; or, '
                          r'where the project means to have no such gate, say so with its reason: .*build\.py" note planning/slice-001 chose "gate duplicate: WHAT" "WHY"$')
@@ -504,7 +504,7 @@ class Gates(Building):
         self.assertIn("- lint (a `debugger` left in the code): caught by `pnpm run check:lint`\n", said)
         self.assertIn("- unused (a file and a name nothing uses): caught by `pnpm run check:unused`\n", said, "though that tool names every planted file, it proves its own kind only")
         self.assertIn("- duplicate (one block of some 40 lines written twice): NOT CAUGHT: no script of the check fails on it in words that name it.", said, "the tool found the copy and ended with 0")
-        self.assertIn("- no-test (a function no test runs, in a file the tests load): caught by `pnpm run check:unit`\n", said)
+        self.assertIn("- no-test (code no test runs, as much again as the product has, in a file the tests load): caught by `pnpm run check:unit`\n", said)
         self.assertIn("- test (a test that fails): caught by `pnpm run check:unit`\n", said, "and not by the tool that lists the test's file as unused")
         self.assertIn("Scripts of the check no planted fault made fail: check:duplication, check:secrets, journeys.", said)
         ran = [each.split(" (")[0] for each in self.machine.asked if "with a planted fault" in each]
@@ -513,6 +513,33 @@ class Gates(Building):
                          "every script once with the faults, then again with the failing test alone, as far as the script that fails on it")
         kept = json.loads((records / "gates.json").read_text(encoding="utf-8"))["found"]
         self.assertEqual((kept["no-test"]["by"], kept["duplicate"]["caught"]), ("pnpm run check:unit", False))
+
+    def test_a_limit_on_coverage_in_the_test_commands_own_words_is_a_gate_and_the_planted_code_is_enough_to_fall_under_it(self):
+        # A real build, 2026-12-26: a limit of 80% stood in the test command (`--test-coverage-lines=80`), was not seen, and six planted lines
+        # would not have brought a product of 1,600 lines under it.
+        self.begun()
+        product = "".join(f"export const price{number} = (seats: number): number => seats * {number}\n" for number in range(90))
+        self.built({"package.json": json.dumps({"scripts": {"check": 'pnpm run "/^check:/"', "check:types": "tsc --noEmit", "check:unit": "node --test --experimental-test-coverage --test-coverage-lines=80"}}),
+                    "src/price.ts": product, "tests/price.test.ts": "import test from 'node:test'\nimport { price1 } from '../src/price.ts'\n\ntest('renew-and-pay / 1', () => {\n  price1(1)\n})\n"})
+        self.machine.scripts = {"check:types": ("types",), "check:unit": ("fails", "no-test")}
+        command_of, plants, seen = build.start.command_of, build.plants, []
+        with mock.patch.object(build.start, "command_of", lambda read, name: {"check": "pnpm run check", "install": ""}.get(name, command_of(read, name))), \
+                mock.patch.object(build, "plants", lambda read, build_: seen.append(plants(read, build_)) or seen[-1]):
+            said = self.says("gates")
+        self.assertIn("- no-test (code no test runs, as much again as the product has, in a file the tests load): caught by `pnpm run check:unit`\n", said, "the limit is seen")
+        path, text = next(each for each in seen[0][1] if each["kind"] == "no-test")["onto"]
+        self.assertEqual(path, "src/price.ts")
+        self.assertGreaterEqual(sum(1 for line in text.splitlines() if re.match(r"\s+return ", line)), 90 * 2 // 3, "lines no test runs, about as many as the product's own")
+        self.assertEqual(len(set(re.findall(r"function (kdGateNoTest\d+)\(", text))), 30, "in small functions, each with a name of its own")
+
+    def test_a_note_names_a_gate_by_its_kind_or_by_the_word_a_person_would_use(self):
+        kept = {"found": {"duplicate": {"caught": False}, "no-test": {"caught": False}, "lint": {"caught": False}}}
+        note = lambda what: {"kind": "chose", "what": what, "why": "the plan's stack"}      # noqa: E731
+        self.assertEqual(build.gates_open(kept, []), ["duplicate", "no-test", "lint"])
+        self.assertEqual(build.gates_open(kept, [note("gate duplication: a figure, not a gate")]), ["no-test", "lint"])
+        self.assertEqual(build.gates_open(kept, [note("gate duplicate: a figure"), note("gate coverage: a figure"), note("Gate lint: added later")]), [])
+        self.assertEqual(build.gates_open(kept, [note("the gate of duplication is a figure"), {"kind": "saved", "what": "gate lint: later", "why": ""}]), ["duplicate", "no-test", "lint"],
+                         "said at the start of a note of what was chosen, and nowhere else")
 
     def test_a_failing_test_is_proved_only_by_a_tool_that_ran_it_and_never_by_one_that_read_its_file(self):
         # A real build, 2026-12-25: the formatter failed on the planted test's file, showed its lines, and was taken for the proof.
@@ -738,7 +765,7 @@ class Screens(Building):
         said = self.says("screens")
         kept = json.loads((records / "screens.json").read_text(encoding="utf-8"))
         states = kept["states"]
-        self.assertEqual(states["S1"], (compared / "S1.png").as_posix() + "; at twice the size: not drawn, which needs the project's own Playwright")
+        self.assertEqual(states["S1"], (compared / "S1.png").as_posix() + "; at twice the size: not drawn, which needs the project's own Playwright; close: none saved")
         self.assertTrue(states["S2"].startswith((compared / "S2.png").as_posix() + "; "))
         self.assertIn("(yours is 720 across and not 360 (save the whole page 360 across, at scale 1))", states["S3"])
         self.assertTrue(states["S4"].startswith((compared / "S4.png").as_posix()), "a page saved as HTML is drawn by the same browser")
@@ -758,6 +785,25 @@ class Screens(Building):
         self.assertIn("With Playwright among the project's own tools the pages are drawn at 360 whatever the machine's browser allows, and at twice the size", said)
         self.assertRegex(said, r"Next: save each of S6, .* as the product shows it, .*/screens/STATE\.png \(the whole page 360 across, at scale 1\)")
 
+    def test_a_close_picture_of_a_state_is_listed_to_look_at_and_one_no_closer_than_the_page_is_said(self):
+        # A real build, 2026-12-26: a shade covered part of a small mark beside it; in the page's own picture the mark was a few pixels, and
+        # the picture "at twice the size" is the page drawn half as wide, where a letter is no larger.
+        records = self.begun()
+        saved = records / "screens"
+        saved.mkdir()
+        for name, across in (("S1.png", 360), ("S1-close.png", 720), ("S1-close-marks.png", 1080), ("S2.png", 360), ("S2-close.png", 360), ("S3.png", 360)):
+            (saved / name).write_bytes(png(across, 4, WHITE))
+        said = self.says("screens")
+        states = json.loads((records / "screens.json").read_text(encoding="utf-8"))["states"]
+        self.assertTrue(states["S1"].endswith(f"; close: {(saved / 'S1-close-marks.png').as_posix()}, {(saved / 'S1-close.png').as_posix()}"), states["S1"])
+        self.assertTrue(states["S2"].endswith("; close: S2-close.png is 360 across, no closer than the page: a close picture is 720 across or more"), states["S2"])
+        self.assertTrue(states["S3"].endswith("; close: none saved"), states["S3"])
+        self.assertIn("In a picture of the whole page a letter is a few pixels, and the one at twice the size shows it no larger: small type, a mark above or beside a "
+                      "letter, and whatever is laid over or under text (a shade, a line, a badge) cannot be judged there. For each state that has any of these, save "
+                      "one window of the page where they are at twice the pixel density or more, 720 across", said)
+        self.assertIn("screens/STATE-close.png", said)
+        self.assertIn("a mark that looks cut, covered or touched in it is a fault", said)
+
     def test_the_projects_own_playwright_draws_the_pages_at_the_plans_width_and_at_twice_the_size(self):
         records = self.begun()
         self.lay({"node_modules/.bin/playwright": "#!/bin/sh\n", "node_modules/.bin/playwright.cmd": "@echo off\n", ".gitignore": "node_modules/\n"}, self.copy)
@@ -769,10 +815,10 @@ class Screens(Building):
         (saved / "S4.html").write_text("<h1>Refused</h1>", encoding="utf-8")
         said = self.says("screens")
         states = json.loads((records / "screens.json").read_text(encoding="utf-8"))["states"]
-        self.assertEqual(states["S1"], f"{(compared / 'S1.png').as_posix()}; at twice the size: {(compared / 'S1-twice.png').as_posix()}")
+        self.assertEqual(states["S1"], f"{(compared / 'S1.png').as_posix()}; at twice the size: {(compared / 'S1-twice.png').as_posix()}; close: none saved")
         self.assertEqual(build.end.pixels(compared / "S1-twice.png")[:2], (180 + build.GAP + 180, 6))
-        self.assertEqual(states["S2"], f"{(compared / 'S2.png').as_posix()}; at twice the size: not saved (S2-twice.png, the whole page 180 across)")
-        self.assertEqual(states["S4"], f"{(compared / 'S4.png').as_posix()}; at twice the size: {(compared / 'S4-twice.png').as_posix()}", "a page saved as HTML is drawn at both sizes")
+        self.assertEqual(states["S2"], f"{(compared / 'S2.png').as_posix()}; at twice the size: not saved (S2-twice.png, the whole page 180 across); close: none saved")
+        self.assertEqual(states["S4"], f"{(compared / 'S4.png').as_posix()}; at twice the size: {(compared / 'S4-twice.png').as_posix()}; close: none saved", "a page saved as HTML is drawn at both sizes")
         self.assertIn(", drawn by the project's Playwright.", said)
         words = self.machine.drew[0]
         self.assertEqual(words[:4], ["screenshot", "--viewport-size", "360,800", "--full-page"])
