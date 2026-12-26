@@ -821,12 +821,49 @@ class WithACore(unittest.TestCase):
         self.assertEqual(code, 0, said)
         return (folder / "007_questions" / "questions.md").read_text(encoding="utf-8")
 
-    def test_a_reached_state_is_asked_of_each_criterion_and_each_thing_committed_to_and_of_no_event_of_every_slice(self):
+    def test_a_reached_state_is_asked_of_the_criteria_that_reach_it_and_of_each_system_the_slice_calls_and_of_no_event_of_every_slice(self):
+        # Two real plans, 2026-12-26: every state reached was drawn against every criterion and every outside system, though kept.md named one
+        # criterion for each state and the slice never called one of the systems while it was used.
         text = self.drawn()
         ids = re.findall(r"^- (S\.[^:]+):", text, re.M)
-        self.assertEqual(ids, ["S.renewal-payment.pending.renew-and-pay-1", "S.renewal-payment.pending.renew-and-pay-2",
-                               "S.renewal-payment.pending.payright-down", "S.renewal-payment.pending.payright-slow"])   # lost: asked by call-external-01
+        self.assertEqual(ids, ["S.renewal-payment.pending.renew-and-pay-1", "S.renewal-payment.pending.payright-down",
+                               "S.renewal-payment.pending.payright-slow"], "renew-and-pay / 2 does not reach it; lost: asked by call-external-01")
         self.assertNotIn("- S.renewal-payment.pending.again:", text)
+        self.assertIn(f"\n{questions.NARROWED}\n", text)
+
+    def test_an_outside_system_the_slice_does_not_call_while_it_is_used_is_asked_of_no_state_and_said_so_once(self):
+        folder, library = project(kept=REACHED, approach=APPROACH + "- PostRight: https://docs.postright.example/, for sending the ticket overnight.\n")
+        (folder / "006_cored.md").write_text(CORED, encoding="utf-8")
+        code, said = run("draw", folder, library)
+        self.assertEqual(code, 0, said)
+        text = (folder / "007_questions" / "questions.md").read_text(encoding="utf-8")
+        self.assertNotIn(".postright-", text)
+        self.assertIn("- S.renewal-payment.pending.payright-down:", text)
+        self.assertIn("\nNot drawn against the states, the events of PostRight (cannot be reached, answers very slowly, its reply lost): kept.md keeps no "
+                      "question of calling it (call-external), so the slice does not call it while it is used.\n", text)
+        folder, library = project(kept=REACHED, approach=APPROACH + "- PostRight: https://docs.postright.example/, for sending the ticket overnight.\n")
+        code, said = run("draw", folder, library)
+        self.assertIn(".postright-down:", (folder / "007_questions" / "questions.md").read_text(encoding="utf-8"), "without a core, every system as before")
+
+    def test_a_slice_drawn_and_answered_before_the_narrowing_keeps_its_drawing(self):
+        folder, library = project(kept=REACHED)
+        (folder / "006_cored.md").write_text(CORED, encoding="utf-8")
+        run("draw", folder, library)
+        drawn = folder / "007_questions" / "questions.md"
+        narrow = drawn.read_text(encoding="utf-8")
+        wide = narrow.replace(f"\n{questions.NARROWED}\n", "\n").replace("- S.renewal-payment.pending.renew-and-pay-1:",
+                                                                         "- S.renewal-payment.pending.renew-and-pay-2: x\n- S.renewal-payment.pending.renew-and-pay-1:")
+        drawn.write_text(wide, encoding="utf-8")
+        self.assertEqual(run("check", folder, library)[0], 1, "not answered yet: drawn again, it is narrowed")
+        (folder / "008_answers.md").write_text("# Answers\n", encoding="utf-8")
+        code, said = run("draw", folder, library)
+        self.assertEqual(code, 0, said)
+        self.assertIn("the states drawn as they were when the slice was answered", said)
+        again = drawn.read_text(encoding="utf-8")
+        self.assertIn("- S.renewal-payment.pending.renew-and-pay-2:", again, "its answers keep the questions they settle")
+        self.assertNotIn(questions.NARROWED, again)
+        self.assertEqual(run("check", folder, library), (0, "ok\n"))
+        self.assertEqual(questions.state(folder, library), "drawn")
 
     def test_a_value_taken_in_has_one_line_and_no_setting_is_asked(self):
         text = self.drawn()
