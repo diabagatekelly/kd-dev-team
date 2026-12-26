@@ -3,7 +3,9 @@ import importlib.util
 import io
 import os
 import pathlib
+import re
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -586,6 +588,105 @@ class Opened(Slice):
         self.assertEqual(kinds, {"off", "contrast"}, measured)
         path.write_text(page('<h1>Renewals</h1><p>fits</p><button>Refund</button>', style="body{color:#1a1a1a;background:#ffffff}button{min-height:44px}"), encoding="utf-8")
         self.assertEqual(screens.opened(path, REAL), [])
+
+
+PICTURING = """#!%s
+import struct, sys, zlib
+words = sys.argv[1:]
+shot = next((word.split("=", 1)[1] for word in words if word.startswith("--screenshot=")), None)
+if shot is None:
+    print("<pre>KD-MEASURED 360 1200|\\nKD-END</pre>")
+    sys.exit(0)
+wide, long = (int(each) for each in next(word for word in words if word.startswith("--window-size=")).split("=")[1].split(","))
+scale = int(next((word for word in words if word.startswith("--force-device-scale-factor=")), "=1").split("=")[1])
+%s
+"""
+
+
+@unittest.skipIf(sys.platform == "win32", "the stand-in browser is a script run by its first line, which Windows does not read")
+class Looked(Slice):
+    """Each state's page kept as pictures for the session to look at: the whole page 360 across, and again at twice the pixel density. A real
+    build, 2026-12-26: an approved page laid an opaque shade over a small mark, nobody saw it in the page's source, and three builds took it."""
+
+    def setUp(self):
+        super().setUp()
+        data = self.planning.parent / "data"
+        patched = mock.patch.dict(os.environ, {"CLAUDE_PLUGIN_DATA": str(data)})
+        patched.start()
+        self.addCleanup(patched.stop)
+        self.browser(True)
+
+    def browser(self, draws):
+        path = self.planning.parent / "browser"
+        drawn = ('head = struct.pack(">IIBBBBB", wide * scale, long * scale, 8, 2, 0, 0, 0)\n'
+                 'open(shot, "wb").write(b"\\x89PNG\\r\\n\\x1a\\n" + struct.pack(">I", 13) + b"IHDR" + head + struct.pack(">I", zlib.crc32(b"IHDR" + head)))'
+                 if draws else 'print("cannot draw", file=sys.stderr)\nsys.exit(1)')
+        path.write_text(PICTURING % (sys.executable, drawn), encoding="utf-8")
+        path.chmod(path.stat().st_mode | stat.S_IEXEC)
+        os.environ["KD_BROWSER"] = str(path)
+
+    def pictures(self, said):
+        return [pathlib.Path(each) for each in re.findall(r"(/\S+\.png)", said)]
+
+    def test_at_draw_each_page_is_kept_whole_at_360_and_at_twice_the_pixel_density_in_no_commit_and_among_no_planning_document(self):
+        code, said = self.ask()
+        self.assertEqual(code, 0, said)
+        self.assertIn("drawn: ", said)
+        self.assertIn("it counts nothing: look at each.", said)
+        shown = self.pictures(said)
+        self.assertEqual(len(shown), 2 * len(screens.load(self.folder)["files"]), said)
+        for path in shown:
+            self.assertTrue(path.is_file(), path)
+            self.assertEqual(screens.width_of(path), 720 if path.stem.endswith("-close") else 360, path)
+            self.assertFalse(path.is_relative_to(self.planning), "not among the planning documents")
+        self.assertIn("- S1 (renew.html): ", said)
+        self.assertIn("a mark cut, covered or touched", said)
+
+    def test_in_a_repository_they_are_kept_where_its_own_list_leaves_them_out(self):
+        top = self.planning.parent
+        subprocess.run(["git", "init", "-q", str(top)], check=True)
+        said = self.ask("look")[1]
+        shown = self.pictures(said)
+        self.assertTrue(shown and all(path.is_relative_to(top / "building" / "slice-001" / "looks") for path in shown), said)
+        self.assertIn("/building/", (top / ".git" / "info" / "exclude").read_text(encoding="utf-8").splitlines())
+        listed = subprocess.run(["git", "-C", str(top), "status", "--porcelain", "--untracked-files=all"], capture_output=True, text=True).stdout
+        self.assertNotIn("building/", listed)
+
+    def test_look_keeps_the_pictures_before_the_screens_hold_and_draws_nothing(self):
+        self.lay(self.screens("Says: \"Refunded.\"", "Says: \"Not on the page.\""))
+        code, said = self.ask("look")
+        self.assertEqual(code, 0, said)
+        self.assertTrue(self.pictures(said))
+        self.assertFalse((self.folder / "011_screened.md").exists())
+
+    def test_a_picture_not_made_is_said_and_holds_nothing_up(self):
+        self.browser(False)
+        code, said = self.ask()
+        self.assertEqual(code, 0, said)
+        self.assertIn("renew.png: not made (the browser drew nothing)", said)
+
+    def test_with_no_browser_look_says_so_and_told_to_open_nothing_no_picture_is_made(self):
+        os.environ["KD_BROWSER"] = "none"
+        code, said = self.ask()
+        self.assertEqual(code, 0, said)
+        self.assertNotIn("Pictures of each page", said, "the drawing says no page was opened")
+        code, said = self.ask("look")
+        self.assertEqual(code, 1, said)
+        self.assertIn("No picture of a page was made: no page was opened.", said)
+        os.environ["KD_BROWSER"] = ""
+        with mock.patch.object(screens, "BROWSERS", ("kd-no-such-browser",)):
+            code, said = self.ask("look")
+        self.assertEqual(code, 1, said)
+        self.assertIn("no browser of the Chromium family was found on this machine", said)
+
+    @unittest.skipUnless(REAL, "no browser on this machine")
+    def test_a_real_browser_draws_the_whole_page_at_360_and_at_720_across(self):
+        os.environ["KD_BROWSER"] = REAL
+        code, said = self.ask("look")
+        shown = [path for path in self.pictures(said) if path.name.startswith("renew")]
+        if code != 0 or not all(screens.width_of(path) for path in shown):
+            self.skipTest(f"the browser on this machine drew no picture: {said[-300:]}")
+        self.assertEqual(sorted(screens.width_of(path) for path in shown), [360, 720], said)
 
 
 class TheSystem(Slice):
