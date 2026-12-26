@@ -8,22 +8,21 @@ on:
     paths-ignore: ['DECISIONS.md', 'design/**']
 permissions:
   contents: read
-# A newer push to the same branch ends the run of the older one: runs had queued three deep, each an hour on Windows.
+# A newer push to the same branch ends the run of the older one.
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   unit:
-    name: unit (${{ matrix.os }}, ${{ matrix.part }})
+    name: unit (${{ matrix.part }})
     strategy:
       fail-fast: false
       matrix:
-        # macOS on main only: on pull requests its hosted runners failed to take about one job in five for days (the code host's own note:
-        # capacity), each waiting fifteen minutes and holding the merge; every suite is run on macOS on the owner's machine before a push.
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
-        # The folders in three parts side by side: the build's tests alone took most of an hour on Windows.
+        # One system: the scripts use the standard library alone and name no path or command of one system, and every suite is run on the
+        # owner's machine before a push. Runs on three systems took up to an hour each and were held by runners that never started.
+        # The folders in three parts side by side.
         part: [planning, build, examples]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
