@@ -8,7 +8,9 @@ drawn here, from the documents as they stand:
   - a line for each kept question and each thing it applies to;
   - each value taken in against the ways a value of its kind can be wrong;
   - each class of sensitive values against the five places it can leak to;
-  - each state of each lasting thing (research's `states.md`) against each event that can reach it;
+  - each state of each lasting thing (research's `states.md`) against each event that can reach it; with a drawn
+    core, against the criteria kept.md names for it, and the failures of an outside system only where a question
+    of calling it is kept (a slice drawn and answered before this keeps its drawing);
   - the questions asked of every slice, whatever it does;
   - what research left open, carried as it is.
 
@@ -168,6 +170,10 @@ STAMP = "<!-- drawn from: %s -->"
 # With a drawn core, what is planned when a slice is about it: these kinds kept draw the three questions of every slice on targets and notice.
 OPERATIONS = ("limits", "logging", "configuration")
 WHOLE_OPERATIONS = ("unavailable", "target", "noticed")
+# With a drawn core, a state is asked of what reaches it alone; the line says so, and marks a drawing made so.
+NARROWED = ("Drawn for the core: a state is asked of the criteria kept.md's \"States reached\" names for it, and of an outside system's events only "
+            "where the slice calls it while it is used.")
+CALLING = "call-external"     # the library's kind of question kept for a system the slice calls
 
 
 def cored(folder):
@@ -595,9 +601,17 @@ def draw(read, kept, entries):
     lines += section("Each class of sensitive values, each place it can leak to", drawn, spared, None if exposed else "No value taken in is marked sensitive.")
 
     drawn, spared = [], 0
+    narrow = core and not drawn_wide(read)
+    systems = committed(read["approach"])
+    called = calls(kept, judged, by_id) if narrow else None
     events = [(slug(name), slug(name), f"what {name} describes is done") for name in criteria(read["slice"])]
     events += [] if core else [(key, key, words) for key, words in EVENTS.items()]   # with a core, what reaches every slice is the builder's when met
-    events += [(f"{slug(name)}-{key}", key, words % name) for name in committed(read["approach"]) for key, words in OUTSIDE.items()]
+    events += [(f"{slug(name)}-{key}", key, words % name) for name in systems if called is None or slug(name) in called for key, words in OUTSIDE.items()]
+    # With a core, a state is asked of a criterion only where kept.md names that criterion for it (a file kept before names none, and draws every one).
+    by_state = {}
+    for thing, state, criterion in kept.get("reached") or []:
+        by_state.setdefault((slug(thing), state), set()).add(slug(criterion))
+    criterion_of = {slug(name) for name in criteria(read["slice"])}
     unreached = []
     for thing, table in things.items():
         for state, _source, _row in table:
@@ -605,11 +619,20 @@ def draw(read, kept, entries):
                 unreached.append(f"- {thing}: {state}")
                 continue
             for name, key, words in events:
+                if narrow and name in criterion_of and name not in by_state.get((slug(thing), state), set()):
+                    continue
                 if already(thing, key):
                     spared += 1
                     continue
                 drawn.append(f"- S.{slug(thing)}.{state}.{name}: {thing} is `{state}` and {words}: what happens to it, and what is the person shown?")
     lines += section("Each state, each event", drawn, spared, None if things else "No lasting thing has states written for this slice.")
+    if narrow and things:
+        left = [name for name in systems if slug(name) not in called]
+        lines.append(NARROWED)
+        if left:
+            lines.append(f"Not drawn against the states, the events of {', '.join(left)} (cannot be reached, answers very slowly, its reply lost): kept.md keeps no "
+                         f"question of calling {'it' if len(left) == 1 else 'them'} ({CALLING}), so the slice does not call {'it' if len(left) == 1 else 'them'} "
+                         "while it is used.")
     if unreached:          # on record once, for the slice that reaches them (0.1.32)
         lines += section("Not reached by this slice", unreached, 0)
 
@@ -630,6 +653,24 @@ def draw(read, kept, entries):
     lines += section("Carried from research", [f"- {name}: {words}" for name, words in carried(read["research"], {slug(name) for name in committed(read["approach"])})],
                      0, "Nothing was left open.")
     return "\n".join(lines) + "\n"
+
+
+def calls(kept, judged, by_id):
+    """The outside systems the slice calls while it is used, by their short names: those a kept library question of calling an outside system
+    applies to. kept.md says so per system and per criterion (the Why of each question kept names the criterion that makes it arise); the
+    security facts say it of the slice as a whole, and research in words."""
+    if kept.get("skipped"):
+        return None
+    return {slug(thing) for name, applies in judged.items() if by_id.get(name, {}).get("action") == CALLING for thing in applies}
+
+
+def drawn_wide(read):
+    """Whether a slice with a core was drawn and answered before its states were asked of what reaches them alone: its questions.md has not
+    the line that narrowing writes, and answers rest on it. It is drawn as it was, so that no answer settles a question drawn no more and no
+    question changes its meaning; a slice not answered yet is drawn narrowed."""
+    path = read["questions"] / "questions.md" if read.get("questions") else None
+    answered = sorted(pathlib.Path(read["folder"]).glob("[0-9]*_answers.md")) if read.get("folder") else []
+    return bool(path and path.is_file() and answered and NARROWED not in path.read_text(encoding="utf-8"))
 
 
 def cksum(data):
@@ -760,7 +801,9 @@ def main(arguments, out=sys.stdout):
                 f"{count['S']} of states, "
                 + (f"{count['F']} by what the slice is, {count['T']} of what someone would want, " if kept.get("security") is not None else "")
                 + f"{count['W']} of every slice, {count['C']} carried from research; "
-                f"{spared} not drawn, already asked by the library")
+                f"{spared} not drawn, already asked by the library"
+                + ("; the states drawn as they were when the slice was answered (asked of what reaches them alone only where a slice is drawn before "
+                   "it is answered)" if cored(folder) is not None and drawn_wide(read) else ""))
         try:
             target.write_text(text, encoding="utf-8", newline="\n")
         except OSError as error:

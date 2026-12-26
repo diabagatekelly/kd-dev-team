@@ -7007,3 +7007,38 @@ asking is listed apart, so it can be overturned.
     - **Not proven without a real plan:** how many questions are
       drawn, how long planning takes, and what a builder then lacks.
       Tried on the next slice of a real project, then built.
+
+158. **Four mends from the sixth and seventh real builds** (2026-12-26).
+    - **A planted fault is caught only by its own gate.** A check's
+      duplication tool printed a figure and never failed; the
+      unused-code tool failed on the planted copy's two files, and
+      the copy was said caught. Every planted fault now has a control
+      that differs from it by the fault alone, the planted code is
+      loaded by a planted test where a test of the project loads a
+      product file by a path, and each command is run first with the
+      controls. A command that fails as much without the fault proves
+      nothing ("not proved", with the line it failed on); a script
+      that names two faults at once is run again with each alone.
+    - **With a core, a state is asked only of what reaches it**: the
+      criteria `kept.md` names for it, and an outside system's three
+      failures only where a kept question of calling that system
+      says the slice calls it while it is used. The systems left out
+      are named in one line. A slice drawn and answered before keeps
+      its drawing, so no answer settles a question drawn no more; one
+      not answered yet is drawn narrowed.
+    - **The builder's first check makes nothing without the yes given
+      now.** A yes left by an older build, whose worktree was gone,
+      made a worktree and a branch. A yes on record now only picks up
+      a build whose worktree is there; the worktree the stack's proof
+      left is still taken up on the proof's yes, which told the owner
+      it covers the build.
+    - **The screens stage keeps pictures of each page**: the whole page
+      360 across and the same at twice the pixel density, at `draw` and
+      by `look`, in no commit, each path printed with what to look for.
+      They count nothing and the drawing never waits on them.
+    - **The skills and the shared pages unchanged.**
+    - **Not proven without a real build or plan:** the controls on a
+      real check (a formatter that fails on planted code withholds the
+      gates after it, as before); how many questions a core slice now
+      draws; that a session looks at the close picture and sees a
+      covered mark in it.

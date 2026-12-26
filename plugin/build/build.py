@@ -12,7 +12,11 @@ file read.
         build's worktree `PROJECT-builds/SLICE` beside the project on the branch `build/SLICE`, from the default branch, and prints the folder
         to work in, what to read, the facts to check and the stack's commands. `--as NAME` builds the slice again beside an earlier build
         (`PROJECT-builds/SLICE-NAME`, branch `build/SLICE-NAME`). Run again later, it prints the same and makes nothing.
-        Changes: nothing without `--yes`; with it, the worktree, the branch, and the build's records (`building/SLICE/` in the worktree, in no commit).
+        Without `--yes`, a yes on record is used only where this build's worktree is there: the build is picked up, and a worktree the stack's
+        proof left is put on the plan as merged (the proof's yes covers the build, as it told the owner). Where the worktree is gone, it says
+        the yes on record is not used, and makes nothing.
+        Changes: no worktree, branch or record without `--yes`, but the proof's worktree taken up; with it, the worktree, the branch, and the
+        build's records (`building/SLICE/` in the worktree, in no commit).
         Takes: seconds. Says no when: the machine or the plan lacks something (each is named), the yes is not given, or the worktree holds an
         earlier build. A no here stops the build.
     python3 -I build.py note SLICE KIND "WHAT" ["WHY"]
@@ -27,10 +31,13 @@ file read.
         Changes: nothing of the worktree. Takes: an install and the check. Reports only; a failing check prints what to do.
     python3 -I build.py gates SLICE
         Does: plants one small fault of each kind in a clean copy of the head commit (a type error, a lint error, an unused name, a block
-        written twice, a failing test, and code no test runs where coverage has a limit), in TypeScript, JavaScript or Python, and
-        sees the check fail on each: by each script of the check run by itself where it runs a package.json's scripts, else by the whole
-        check once a fault. Run once the foundation's check passes, before anything is built on it.
-        Changes: the build's records. Takes: about two checks, or one a fault. Reports only: a gate that cannot fail is named with what to do.
+        written twice, a failing test, and code no test runs where coverage has a limit), in TypeScript, JavaScript or Python, loaded by a
+        planted test where the project's tests show how, and sees the check fail on each: by each script of the check run by itself where it
+        runs a package.json's scripts, else by the whole check once a fault. A fault is caught only where the command also ran with the same
+        code planted and the fault taken out, and did not fail so: else it is "not proved", with what failed. Run once the foundation's check
+        passes, before anything is built on it.
+        Changes: the build's records. Takes: about three checks, or one a fault and one more. Reports only: a gate that cannot fail is named
+        with what to do.
     python3 -I build.py holds SLICE
         Does: lists every criterion with the test files that name it, and every part of the design with the files written beside it in
         parts.md. Changes: nothing. Takes: seconds. Reports only.
@@ -411,33 +418,41 @@ def begin(read, machine, out, yes=False, name=None):
     if any(answer == NO for _what, answer, _said, _line in found):
         print(f"\nNo: the build does not begin until each line above says yes. Next: put right the first no, then {own('begin', read)}", file=out)
         return 1
-    if allow.yes_kept(allow.data_folder(), read["folder"]) is None:
-        if not yes:
-            print("\nThe owner's one yes covers all of this, and nothing of it is asked again:", file=out)
-            for each in covers(read):
-                print(f"- {each}", file=out)
-            print(f"Still theirs when it comes: {NOT_COVERED}.", file=out)
-            print(f"\nNo: nothing is made before the owner's yes. Next: ask them once, saying the above; on their yes, {own('begin', read, '--yes')}", file=out)
-            return 1
+    kept, tree = allow.yes_kept(allow.data_folder(), read["folder"]), start.worktree_of(read, machine)
+    if not yes and (kept is None or tree is None):
+        # A yes on record is used only to pick up a build whose worktree is there: one given to a build since removed begins nothing (a real
+        # build, 2026-12-26: a yes left by an older build made a worktree and a branch though `begin` was run without `--yes`).
+        print("\nThe owner's one yes covers all of this, and nothing of it is asked again:", file=out)
+        for each in covers(read):
+            print(f"- {each}", file=out)
+        print(f"Still theirs when it comes: {NOT_COVERED}.", file=out)
+        if kept is not None:
+            print(f"\nA yes for this slice is on record (given {kept.get('at') or 'at a time not kept'}, {(data_of(read) / allow.YES).as_posix()}), and no worktree of "
+                  f"this build is there ({place(read).as_posix()}, branch {read['branch']}): that yes is not used.", file=out)
+        print(f"\nNo: nothing is made before the owner's yes. Next: ask them once, saying the above; on their yes, {own('begin', read, '--yes')}", file=out)
+        return 1
+    if yes:
         folder = data_of(read)
         folder.mkdir(parents=True, exist_ok=True)
         start.write(folder / allow.YES, json.dumps({"slice": read["folder"].resolve().as_posix(), "at": start.now(), "covers": covers(read),
                                                     "not covered": NOT_COVERED, "holds": steer.holds(read)}, indent=2, ensure_ascii=False) + "\n")
-    tree = start.worktree_of(read, machine)
     if tree is None:
         tree, why = make(read, machine)
         if tree is None:
             print(f"\nNo: {why}. Next: put that right, then {own('begin', read)}", file=out)
             return 1
-    if not (records_in(read, tree) / PARTS).is_file():
-        # A worktree this script did not begin: an earlier build's is never built over, and the stack's proof's is put on the plan as merged.
+    picked_up = (records_in(read, tree) / PARTS).is_file()
+    if not picked_up:
+        # A worktree this script did not begin: an earlier build's is never built over, and the stack's proof's is put on the plan as merged. The
+        # proof's yes is the build's too, as its own words to the owner say: its worktree is taken up without `--yes`.
         why = (f"{pathlib.Path(tree).as_posix()} holds an earlier build of this slice, on {read['branch']}" if earlier(read, tree) else adopt(read, machine, tree))
         if why:
-            print(f"\nNo: {why}. Next: build the slice beside it under a name of its own, {own('begin', read, '--as', 'NAME')}", file=out)
+            print(f"\nNo: {why}. Next: build the slice beside it under a name of its own, {own('begin', read, '--as', 'NAME', '--yes')}", file=out)
             return 1
-    start.exclude_building(machine)
-    data_of(read).mkdir(parents=True, exist_ok=True)
-    start.write(data_of(read) / BEGUN, json.dumps({"as": read["as"], "branch": read["branch"], "at": begun(read).get("at") or start.now()}, indent=2) + "\n")
+    if yes or not picked_up:
+        start.exclude_building(machine)
+        data_of(read).mkdir(parents=True, exist_ok=True)
+        start.write(data_of(read) / BEGUN, json.dumps({"as": read["as"], "branch": read["branch"], "at": begun(read).get("at") or start.now()}, indent=2) + "\n")
     records = records_in(read, tree)
     records.mkdir(parents=True, exist_ok=True)
     if not (records / PARTS).is_file():
@@ -763,85 +778,186 @@ def product_files(read, build, kinds):
 def test_template(text, tongue):
     """A test that fails, written for the tool an existing test file is written for; '' where that tool is not one this script knows (a
     journey in a browser is none: it is slow, and a failing one proves nothing of the fast tests)."""
+    return written_test(text, tongue, "fails", "a failing test turns the check red", [("1", "2")])
+
+
+def written_test(text, tongue, name, title, pairs, imports=()):
+    """A test file for the tool an existing test file (`text`) is written for, holding one test named kd-gate-NAME that asserts each (what,
+    what it equals) of `pairs`, after `imports` ([(a module, [its names])]); '' where that tool is not one this script knows."""
     if tongue == "py":
+        heads = "".join(f"from {module} import {', '.join(names)}\n" if len(names) < 4 else f"from {module} import (\n" + "".join(f"    {name},\n" for name in names) + ")\n"
+                        for module, names in imports)
+        camel = "KdGate" + "".join(part.title() for part in name.split("_"))
         if re.search(r"\bunittest\b", text):
-            return "import unittest\n\n\nclass KdGateFails(unittest.TestCase):\n    def test_kd_gate_fails(self):\n        self.assertEqual(1, 2)\n"
-        return "def test_kd_gate_fails():\n    assert 1 == 2\n" if re.search(r"^def test_|\bpytest\b", text, re.M) else ""
+            asserts = "".join(f"        self.assertEqual({what}, {equals})\n" for what, equals in pairs)
+            return f"import unittest\n{heads}\n\nclass {camel}(unittest.TestCase):\n    def test_kd_gate_{name}(self):\n{asserts}"
+        asserts = "".join(f"    assert {what} == {equals}\n" for what, equals in pairs)
+        return f"{heads}{chr(10) * 2 if heads else ''}def test_kd_gate_{name}():\n{asserts}" if re.search(r"^def test_|\bpytest\b", text, re.M) else ""
     if "@playwright/test" in text or "cypress" in text:
         return ""
-    says = "test('kd-gate-fails: a failing test turns the check red', () => {\n  %s\n})\n"
-    for tool, head in (("vitest", "import { expect, test } from 'vitest'\n\n"), ("@jest/globals", "import { expect, test } from '@jest/globals'\n\n"),
-                       ("bun:test", "import { expect, test } from 'bun:test'\n\n")):
+    heads = "".join(f"import {{ {', '.join(names)} }} from '{module}'\n" if len(names) < 4 else "import {\n" + "".join(f"  {name},\n" for name in names) + f"}} from '{module}'\n"
+                    for module, names in imports)
+    says = lambda form: f"test('kd-gate-{name}: {title}', () => {{\n" + "".join(f"  {form % (what, equals)}\n" for what, equals in pairs) + "})\n"      # noqa: E731
+    for tool, head in (("vitest", "import { expect, test } from 'vitest'\n"), ("@jest/globals", "import { expect, test } from '@jest/globals'\n"),
+                       ("bun:test", "import { expect, test } from 'bun:test'\n")):
         if re.search(rf"""from\s+['"]{re.escape(tool)}['"]""", text):
-            return head + says % "expect(1).toBe(2)"
+            return head + heads + "\n" + says("expect(%s).toBe(%s)")
     if "node:test" in text:
-        return "import assert from 'node:assert/strict'\nimport test from 'node:test'\n\n" + says % "assert.equal(1, 2)"
-    return says % "expect(1).toBe(2)" if re.search(r"\b(test|it)\(", text) and "expect(" in text else ""
+        return "import assert from 'node:assert/strict'\nimport test from 'node:test'\n" + heads + "\n" + says("assert.equal(%s, %s)")
+    return heads + ("\n" if heads else "") + says("expect(%s).toBe(%s)") if re.search(r"\b(test|it)\(", text) and "expect(" in text else ""
+
+
+def loader(read, build, tests, files, tongue):
+    """Where a test of the project loads a file of its product, so that a planted test can load the planted code the same way: (the test's path,
+    the product file's path, how the test names it: "" for no extension, "own" for the file's own, "js" for `.js` naming a TypeScript file, or
+    "module" for a Python module path), or None where no test loads one by a path this script follows (an alias is not followed)."""
+    known = set(files)
+    for path, text in sorted(tests.items()):
+        if not written_test(text, tongue, "uses", "", [("1", "1")]):
+            continue
+        if tongue == "py":
+            for module in re.findall(r"^\s*(?:from\s+([\w.]+)\s+import\s|import\s+([\w.]+)\s*$)", text, re.M):
+                module = module[0] or module[1]
+                there = next((each for each in sorted(known) if ("/" + each[:-3]).endswith("/" + module.replace(".", "/"))), None)
+                if there:
+                    return path, there, "module:" + module.rpartition(".")[0]
+            continue
+        for spec in re.findall(r"""^\s*import\s[^'"]*?from\s+['"](\.{1,2}/[^'"]+)['"]""", text, re.M):
+            aimed = os.path.normpath(os.path.join(path.rpartition("/")[0] or ".", spec)).replace(os.sep, "/")
+            stem, _, ext = aimed.rpartition(".") if re.search(r"\.[cm]?[jt]sx?$", aimed) else (aimed, "", "")
+            for each in sorted(known):
+                if each.rsplit(".", 1)[0] == stem and (not ext or ext == each.rsplit(".", 1)[-1] or (ext == "js" and each.endswith((".ts", ".tsx")))):
+                    return path, each, "" if not ext else "own" if ext == each.rsplit(".", 1)[-1] else "js"
+    return None
+
+
+def import_name(test, target, style):
+    """How the planted test at `test` names the planted file `target`, in the style `loader` found."""
+    if style.startswith("module:"):
+        prefix = style.split(":", 1)[1]
+        return (prefix + "." if prefix else "") + pathlib.PurePosixPath(target).stem
+    stem, ext = target.rsplit(".", 1)
+    spec = os.path.relpath(stem, test.rpartition("/")[0] or ".").replace(os.sep, "/")
+    spec = spec if spec.startswith(".") else "./" + spec
+    return spec + {"": "", "own": "." + ext, "js": ".js"}[style]
 
 
 def plants(read, build):
     """One small fault for each kind of gate, written in the project's own language: (the language or '', [{"kind", "what", "files": {a new
     file: its text}, "onto": (a file there already, the text put at its end) or None, "names": how what a tool says names the fault, "says":
-    how it names its kind, "skip": why it is not planted}]). TypeScript, JavaScript and Python; none for another language."""
+    how it names its kind, "skip": why it is not planted, "control": the same "files" and "onto" with the fault taken out, "uses": what the
+    planted test that loads the planted code asks of it, or None}]). TypeScript, JavaScript and Python; none for another language.
+
+    A fault is caught only where its own gate is what fails, so every fault has a control that differs from it by the fault alone, and the
+    planted code is loaded by a planted test, each name used and each line run, where a test of the project loads a product file by a path:
+    a copy that nothing loads fails a gate of unused code, and is not caught by the duplication gate for it (a real build, 2026-12-26)."""
     held = {tongue: product_files(read, build, kinds) for tongue, kinds in (("ts", {"ts", "tsx"}), ("js", {"js", "mjs", "jsx", "cjs"}), ("py", {"py"}))}
     tongue = max(held, key=lambda each: len(held[each]))
     if not held[tongue]:
         return "", []
     files = held[tongue]
-    folder = collections.Counter(path.rpartition("/")[0] for path in files).most_common(1)[0][0]
-    plain = collections.Counter(path.rsplit(".", 1)[-1] for path in files if path.rsplit(".", 1)[-1] in ("ts", "js", "mjs"))
-    kind_ = "py" if tongue == "py" else plain.most_common(1)[0][0] if plain else tongue
-    at = lambda name: f"{folder}/{name}.{kind_}" if folder else f"{name}.{kind_}"      # noqa: E731
     tests = {path: start.text_of({"project": build.project}, path) or "" for path in builder.files(build)
              if start.TESTS.search(path) and path.rsplit(".", 1)[-1].lower() in ({"py"} if tongue == "py" else {"ts", "tsx", "js", "mjs", "jsx", "cjs"})
              and not builder.no_code(read, path) and not path.startswith(start.BUILDING + "/")}
+    loads = loader(read, build, tests, files, tongue)
+    folder = loads[1].rpartition("/")[0] if loads else collections.Counter(path.rpartition("/")[0] for path in files).most_common(1)[0][0]
+    plain = collections.Counter(path.rsplit(".", 1)[-1] for path in files if path.rsplit(".", 1)[-1] in ("ts", "js", "mjs"))
+    kind_ = "py" if tongue == "py" else plain.most_common(1)[0][0] if plain else tongue
+    at = lambda name: f"{folder}/{name}.{kind_}" if folder else f"{name}.{kind_}"      # noqa: E731
     slow = re.compile(r"integration|e2e|journey|browser|acceptance", re.I)       # a fast test's file is taken first: the failing test is one of the fast ones
     sample = next(((path, test_template(text, tongue)) for path, text in sorted(tests.items(), key=lambda one: (bool(slow.search(one[0])), one[0])) if test_template(text, tongue)), None)
-    loaded = next((path for path in sorted(files, key=lambda each: (each.rpartition("/")[0] != folder, each.count("/"), each))
-                   if any(re.search(rf"[/'\".\s]{re.escape(pathlib.PurePosixPath(path).stem)}['\".\s]", text) for text in tests.values())), None)
+    loaded = loads[1] if loads else next((path for path in sorted(files, key=lambda each: (each.rpartition("/")[0] != folder, each.count("/"), each))
+                                         if any(re.search(rf"[/'\".\s]{re.escape(pathlib.PurePosixPath(path).stem)}['\".\s]", text) for text in tests.values())), None)
     limits = "\n".join(start.text_of({"project": build.project}, path) or "" for path in builder.files(build)
                        if SETTINGS.search(path) or path.rsplit("/", 1)[-1] in ("package.json", "pyproject.toml", "Makefile", "justfile"))
     limited = bool(re.search(r"threshold|fail[_-]under|check-coverage|min-coverage|--100\b|--test-coverage-(lines|branches|functions)", limits, re.I))
     # A limit on the whole of the code is not reached by a few lines: as many lines no test runs as the product has, in functions too small to trip another gate.
     many = max(1, sum(1 for path in files for line in (start.text_of({"project": build.project}, path) or "").splitlines() if line.strip()) // 3)
+    # What the planted test asks: a name is used (`count`), or a function run on each seats from 0 to 19, every branch of a planted copy (`each_of`).
+    count = (lambda name: f"len([{name}])") if tongue == "py" else (lambda name: f"[{name}].length")      # noqa: E731
+    each_of = (lambda name: f"len(list(map({name}, range(20))))") if tongue == "py" else (lambda name: f"Array.from({{ length: 20 }}, (_, seats) => {name}(seats)).length")      # noqa: E731
     if tongue == "py":
         body = "".join(f"    if seats == {number}:\n        total = total + seats * {number + 3}\n" for number in range(1, 19))
-        twin = lambda name: f"def {name}(seats):\n    total = 0\n{body}    return total\n"      # noqa: E731
+        other = "".join(f"    if seats == {number}:\n        total = total - {number}\n" for number in range(1, 19))     # as long, and like the first in nothing
+        twin = lambda name, lines=body: f"def {name}(seats):\n    total = 0\n{lines}    return total\n"      # noqa: E731
         found = [{"kind": "types", "what": "a text given where a number is declared", "files": {at("kd_gate_types"): 'KD_GATE_TYPES: int = "kd-gate"\n'},
+                  "control": {at("kd_gate_types"): "KD_GATE_TYPES: int = 1\n"}, "used": (["KD_GATE_TYPES"], [(count("KD_GATE_TYPES"), "1")]),
                   "says": r"incompatible type|\[assignment\]|reportAssignmentType|is not assignable|type.{0,20}mismatch"},
                  {"kind": "lint", "what": "an import nothing uses", "files": {at("kd_gate_lint"): "import os\n\n\ndef kd_gate_lint():\n    return 1\n"},
+                  "control": {at("kd_gate_lint"): "def kd_gate_lint():\n    return 1\n"}, "used": (["kd_gate_lint"], [("kd_gate_lint()", "1")]),
                   "says": r"\bF401\b|unused-import|\bW0611\b|imported but unused"},
                  {"kind": "duplicate", "what": "one block of some 40 lines written twice", "files": {at("kd_gate_duplicate_a"): twin("kd_gate_duplicate_a"), at("kd_gate_duplicate_b"): twin("kd_gate_duplicate_b")},
+                  "control": {at("kd_gate_duplicate_a"): twin("kd_gate_duplicate_a"), at("kd_gate_duplicate_b"): twin("kd_gate_duplicate_b", other)},
+                  "used": (["kd_gate_duplicate_a", "kd_gate_duplicate_b"], [(each_of("kd_gate_duplicate_a"), "20"), (each_of("kd_gate_duplicate_b"), "20")]),
                   "says": r"duplicat|jscpd|clones? found|copy.?paste|similar lines|\bR0801\b"}]
         new_test = sample and (sample[0].rpartition("/")[0], "kd_gate_fails_test.py" if sample[0].endswith("_test.py") else "test_kd_gate_fails.py")
         no_test = "".join(f"\n\ndef kd_gate_no_test_{number}(seats):\n    if seats > {number}:\n        return seats * {number + 9}\n    return seats * {number + 10}\n" for number in range(many))
+        no_test_names = [f"kd_gate_no_test_{number}" for number in range(many)]
+        uses_name = loads and ("kd_gate_uses_test.py" if loads[0].endswith("_test.py") else "test_kd_gate_uses.py")
     else:
         typed = tongue == "ts"
         body = "".join(f"  if (seats === {number}) {{\n    total = total + seats * {number + 3}\n  }}\n" for number in range(1, 13))
-        twin = lambda name: f"export function {name}(seats{': number' if typed else ''}){': number' if typed else ''} {{\n  let total = 0\n{body}  return total\n}}\n"      # noqa: E731
+        other = "".join(f"  if (seats === {number}) {{\n    total = total - {number}\n  }}\n" for number in range(1, 13))
+        twin = lambda name, lines=body: f"export function {name}(seats{': number' if typed else ''}){': number' if typed else ''} {{\n  let total = 0\n{lines}  return total\n}}\n"      # noqa: E731
         found = ([{"kind": "types", "what": "a text given where a number is declared", "files": {at("kd-gate-types"): "export const kdGateTypes: number = 'kd-gate'\n"},
+                   "control": {at("kd-gate-types"): "export const kdGateTypes: number = 1\n"}, "used": (["kdGateTypes"], [(count("kdGateTypes"), "1")]),
                    "says": r"error TS\d+|\bTS2322\b|is not assignable"}] if typed else [])
-        found += [{"kind": "lint", "what": "a `debugger` left in the code", "files": {at("kd-gate-lint"): f"export function kdGateLint(){': number' if typed else ''} {{\n  debugger\n  return 1\n}}\n"},
-                   "says": r"debugger"},
-                  {"kind": "unused", "what": "a file and a name nothing uses", "files": {at("kd-gate-unused"): "export const kdGateUnused = 1\n"},
+        lint = lambda debugger: f"export function kdGateLint(){': number' if typed else ''} {{\n{'  debugger' + chr(10) if debugger else ''}  return 1\n}}\n"      # noqa: E731
+        found += [{"kind": "lint", "what": "a `debugger` left in the code", "files": {at("kd-gate-lint"): lint(True)}, "control": {at("kd-gate-lint"): lint(False)},
+                   "used": (["kdGateLint"], [("kdGateLint()", "1")]), "says": r"debugger"},
+                  {"kind": "unused", "what": "a file and a name nothing uses", "files": {at("kd-gate-unused"): "export const kdGateUnused = 1\n"}, "control": {}, "used": None,
                    "says": r"unused|never (used|read)|\bknip\b|dead code|unimported|ts-prune"},
                   {"kind": "duplicate", "what": "one block of some 40 lines written twice", "files": {at("kd-gate-duplicate-a"): twin("kdGateDuplicateA"), at("kd-gate-duplicate-b"): twin("kdGateDuplicateB")},
+                   "control": {at("kd-gate-duplicate-a"): twin("kdGateDuplicateA"), at("kd-gate-duplicate-b"): twin("kdGateDuplicateB", other)},
+                   "used": (["kdGateDuplicateA", "kdGateDuplicateB"], [(each_of("kdGateDuplicateA"), "20"), (each_of("kdGateDuplicateB"), "20")]),
                    "says": r"duplicat|jscpd|clones? found|copy.?paste"}]
         new_test = sample and (sample[0].rpartition("/")[0], "kd-gate-fails." + sample[0].rsplit("/", 1)[-1].split(".", 1)[-1])
         no_test = "".join(f"\nexport function kdGateNoTest{number}(seats{': number' if typed else ''}){': number' if typed else ''} {{\n  if (seats > {number}) {{\n    return seats * {number + 9}\n  }}\n"
                           f"  return seats * {number + 10}\n}}\n" for number in range(many))
+        no_test_names = [f"kdGateNoTest{number}" for number in range(many)]
+        uses_name = loads and "kd-gate-uses." + loads[0].rsplit("/", 1)[-1].split(".", 1)[-1]
+    uses_at = loads and ((loads[0].rpartition("/")[0] + "/") if "/" in loads[0] else "") + uses_name
     for each in found:
         each["names"] = r"kd[-_]?gate[-_]?" + each["kind"]
+        each["control"] = {"files": each["control"], "onto": None}
+        used = each.pop("used")
+        each["uses"] = used and loads and {"imports": [(import_name(uses_at, path, loads[2]), used[0][index:index + 1] if len(each["files"]) > 1 else used[0])
+                                                       for index, path in enumerate(each["files"])], "fault": used[1], "control": used[1]}
+    # Code no test runs is named by the planted test and never run; with its fault taken out, the test runs each branch of it.
+    ran = [(f"{name}(0) + {name}(1000000)", str(1000000 * (number + 9))) for number, name in enumerate(no_test_names)]
     found.append({"kind": "no-test", "what": "code no test runs, as much again as the product has, in a file the tests load", "files": {}, "onto": (loaded, no_test) if loaded else None, "names": None,
+                  "control": {"files": {}, "onto": (loaded, no_test) if loads else None},
+                  "uses": loads and {"imports": [(import_name(uses_at, loaded, loads[2]), no_test_names)], "fault": [(count(name), "1") for name in no_test_names], "control": ran},
                   "says": r"threshold|does not meet|fail[_-]under|coverage.{0,40}(below|less than|required|minimum|not met)|required.{0,20}coverage",
                   "skip": "" if limited and loaded else ("the project sets no limit on coverage that this script can see: coverage is then a figure and no gate, which is "
                                                          "the project's to choose" if not limited else "no file of the product's code is named by a test")})
-    found.append({"kind": "test", "what": "a test that fails", "files": {(f"{new_test[0]}/" if new_test[0] else "") + new_test[1]: sample[1]} if sample else {},
-                  "names": r"kd[-_]?gate[-_]?fails", "says": RAN_AND_FAILED, "skip": "" if sample else "no test file is written for a tool this script knows how to write a failing test for"})
+    failing = (f"{new_test[0]}/" if new_test and new_test[0] else "") + (new_test[1] if new_test else "")
+    found.append({"kind": "test", "what": "a test that fails", "files": {failing: sample[1]} if sample else {}, "names": r"kd[-_]?gate[-_]?fails", "says": RAN_AND_FAILED,
+                  "control": {"files": {failing: written_test(tests[sample[0]], tongue, "fails", "a failing test turns the check red", [("1", "1")])} if sample else {}, "onto": None},
+                  "uses": None, "skip": "" if sample else "no test file is written for a tool this script knows how to write a failing test for"})
     for each in found:
         each.setdefault("onto", None)
         each.setdefault("skip", "")
+        if each["uses"]:
+            each["uses"].update(at=uses_at, sample=tests[loads[0]], tongue=tongue)
     return {"ts": "TypeScript", "js": "JavaScript", "py": "Python"}[tongue], found
+
+
+def laid(chosen):
+    """What one run plants, from [(a fault, True for the fault itself or False for its control)]: each one's files and the text put at the end of
+    a file, and the one planted test that loads the planted code where the project's tests show how."""
+    parts, imports, asked, uses = [], {}, [], None
+    for fault, itself in chosen:
+        part = fault if itself else fault["control"]
+        parts.append({"files": part["files"], "onto": part["onto"]})
+        if fault["uses"]:
+            uses = fault["uses"]
+            for module, names in uses["imports"]:
+                imports.setdefault(module, []).extend(name for name in names if name not in imports.get(module, []))
+            asked += uses["fault" if itself else "control"]
+    if asked:
+        parts.append({"files": {uses["at"]: written_test(uses["sample"], uses["tongue"], "uses", "the planted code is loaded", asked, list(imports.items()))}, "onto": None})
+    return parts
 
 
 class planted:
@@ -885,11 +1001,33 @@ TO_DO = {"types": "the types are checked by a command of the check, over the fol
          "test": "the check runs the fast tests, and fails when one fails"}
 
 
+def same_failure(base, said):
+    """Whether a command that failed with a fault failed as it does with every fault taken out (`base`, what it said then): a line of that
+    failure naming the planted code is in what it says now, or that failure names none of it. A fault is not caught by such a failure."""
+    lines = lambda text: {line.strip() for line in start.COLOURS.sub("", str(text)).splitlines() if line.strip()}      # noqa: E731
+    marks = {line for line in lines(base) if PLANT_NAMES.search(line)}
+    return not marks or bool(marks & lines(said))
+
+
+def ended(said):
+    """The first line of what a command said that names the planted code, else its end."""
+    return next((line.strip() for line in start.COLOURS.sub("", str(said)).splitlines() if PLANT_NAMES.search(line)), None) or start.last(said, 160)
+
+
+def credit(fault, code, said, base):
+    """Whether one run proves the fault's gate: the command failed in words that name the fault and its kind, and either passed with every
+    fault taken out or failed then otherwise. `base` is (the code, what it said) of that run."""
+    return shown_by(fault, code, said) and (base[0] == 0 or not same_failure(base[1], said))
+
+
 def gated(read, build, records, out):
     """Each gate of the check seen to fail once on a planted fault, on a clean copy of the head, said on `out` and kept: {"commit", "found":
-    {a kind of fault: {"caught": yes, no, or None where it was not tried, "by", "why"}}}. Where the check runs a package.json's scripts, every
-    fault but the failing test is planted at once and each script run by itself, then the failing test alone: about two checks' time. Else the
-    whole check is run once a fault. Nothing of the worktree is touched, and the copy is thrown away."""
+    {a kind of fault: {"caught": yes, no, or None where it was not tried, "by", "why"}}}. Every command is run first with each fault taken out
+    (the controls, `plants`): a fault is caught only where its command fails with it in words that name it, and did not fail so without it.
+    Where the check runs a package.json's scripts, each script is run by itself with the controls, then with every fault but the failing test
+    at once, then with the failing test alone: about three checks' time, and a script that names two faults then is run once more with each
+    alone. Else the whole check is run with the controls, then once a fault with the others' controls. Nothing of the worktree is touched,
+    and the copy is thrown away."""
     head = head_of(build)
     install, check = start.command_of(read, "install"), start.command_of(read, "check")
     if not check:
@@ -905,6 +1043,7 @@ def gated(read, build, records, out):
     late = lambda: time.monotonic() - began > BUDGET      # noqa: E731
     found = {fault["kind"]: {"caught": None, "by": "", "why": fault["skip"] or ""} for fault in faults}
     todo = [fault for fault in faults if not fault["skip"]]
+    doubt = {}      # a kind: why a command that failed with it does not prove it
     with end.clean_copy(build, head) as copy:
         if install and clean.shell(install, timeout=1800, at=copy)[0] != 0:
             raise Stopped(f"the install (`{install}`) failed on a clean copy: {own('check', read)}")
@@ -912,39 +1051,62 @@ def gated(read, build, records, out):
         runner = check.split()[0] if check.split() and check.split()[0] in RUNNERS else ""
         leaves = check_scripts(scripts, check) if runner and isinstance(scripts, dict) else []
         leaves = leaves if len(leaves) > 1 else []      # one script that runs everything is the whole check: a fault at a time
+        commands = [f"{runner} run {name}" for name in leaves] or [check]
         print(f"{len(todo)} faults planted in a clean copy of {head[:7]} ({tongue}), "
               + (f"and each of the check's {len(leaves)} scripts run by itself (`{runner} run NAME`)" if leaves else f"one at a time, and the check (`{check}`) run on each")
-              + ". It takes about " + ("two checks" if leaves else f"{len(todo)} checks") + ".", file=out, flush=True)
+              + ", and first with each fault taken out. It takes about " + ("three checks" if leaves else f"{len(todo) + 1} checks") + ".", file=out, flush=True)
+
+        def run(command, chosen):
+            with planted(copy, laid(chosen)):
+                return clean.shell(command, timeout=1800 if leaves else 3600, at=copy)
+
+        def weigh(fault, command, code, said, base):
+            if credit(fault, code, said, base):
+                found[fault["kind"]] = {"caught": True, "by": command, "why": ""}
+            elif shown_by(fault, code, said):
+                doubt[fault["kind"]] = (f"`{command}` fails as much with the fault taken out (the same code planted without it; it said: {ended(base[1])}): "
+                                        "another gate is what fails, and this one is seen by hand, once")
+            elif code != 0 and not leaves:
+                doubt.setdefault(fault["kind"], f"the check failed with it, in words that name no fault of this kind (it ended: {start.last(said, 160)}): seen by hand, once")
+
+        controls = [(fault, False) for fault in todo]
+        with planted(copy, laid(controls)):
+            bases = {command: clean.shell(command, timeout=1800 if leaves else 3600, at=copy) for command in commands}
         never = set(leaves)
         if leaves:
-            for round_ in ([fault for fault in todo if fault["kind"] != "test"], [fault for fault in todo if fault["kind"] == "test"]):
+            for kinds in ([fault["kind"] for fault in todo if fault["kind"] != "test"], ["test"]):
+                round_ = [fault for fault in todo if fault["kind"] in kinds]
                 if not round_:
                     continue
-                with planted(copy, round_):
-                    for name in leaves:
+                twice = []      # a script that names two faults may fail on one and only print the other (a tool told to end with 0): each is run alone
+                with planted(copy, laid([(fault, fault in round_) for fault in todo])):
+                    for name, command in zip(leaves, commands):
                         if late():
                             break
-                        code, said = clean.shell(f"{runner} run {name}", timeout=1800, at=copy)
+                        code, said = clean.shell(command, timeout=1800, at=copy)
                         never -= {name} if code != 0 else set()
-                        for fault in round_:
-                            if found[fault["kind"]]["caught"] is None and shown_by(fault, code, said):
-                                found[fault["kind"]] = {"caught": True, "by": f"{runner} run {name}", "why": ""}
+                        named = [fault for fault in round_ if found[fault["kind"]]["caught"] is None and shown_by(fault, code, said)]
+                        for fault in named if len(named) == 1 else ():
+                            weigh(fault, command, code, said, bases[command])
+                        twice += [(fault, command) for fault in named] if len(named) > 1 else []
                         if all(found[fault["kind"]]["caught"] for fault in round_):
                             break
-                    for fault in round_:
-                        if found[fault["kind"]]["caught"] is None:
-                            found[fault["kind"]] = {"caught": None, "by": "", "why": "out of time"} if late() else {"caught": False, "by": "", "why": ""}
+                for fault, command in twice:
+                    if not found[fault["kind"]]["caught"]:
+                        weigh(fault, command, *run(command, [(each, each is fault) for each in todo]), bases[command])
         else:
             for fault in todo:
                 if late():
                     found[fault["kind"]]["why"] = "out of time"
                     continue
-                with planted(copy, [fault]):
-                    code, said = clean.shell(check, timeout=3600, at=copy)
-                # A check that passes with the fault in the code cannot fail on it. One that fails in words this script does not know as the
-                # fault's kind (another gate reached first, or a tool's own wording) proves nothing either way, and holds nothing.
-                found[fault["kind"]] = {"caught": True, "by": check, "why": ""} if shown_by(fault, code, said) else {"caught": False, "by": "", "why": ""} if code == 0 else {
-                    "caught": None, "by": "", "why": f"the check failed with it, in words that name no fault of this kind (it ended: {start.last(said, 160)}): seen by hand, once"}
+                code, said = run(check, [(each, each is fault) for each in todo])
+                weigh(fault, check, code, said, bases[check])
+        for fault in todo:
+            each = found[fault["kind"]]
+            if each["caught"] is None and fault["kind"] in doubt:
+                each["why"] = doubt[fault["kind"]]
+            elif each["caught"] is None and not each["why"]:
+                found[fault["kind"]] = {"caught": None, "by": "", "why": "out of time"} if late() else {"caught": False, "by": "", "why": ""}
     record["found"] = found
     for fault in faults:
         each = found[fault["kind"]]
