@@ -14,13 +14,12 @@ file read.
         holds what the build relies on, with what the other adds; the research's sources apart, not to read whole), the facts to check and
         the stack's commands. `--as NAME` builds the slice again beside an earlier build
         (`PROJECT-builds/SLICE-NAME`, branch `build/SLICE-NAME`). Run again later, it prints the same and makes nothing.
-        Without `--yes`, a yes on record is used only where this build's worktree is there: the build is picked up, and a worktree the stack's
-        proof left is put on the plan as merged (the proof's yes covers the build, as it told the owner). Where the worktree is gone, it says
-        the yes on record is not used, and makes nothing.
-        Changes: no worktree, branch or record without `--yes`, but the proof's worktree taken up; with it, the worktree, the branch, and the
-        build's records (`building/SLICE/` in the worktree, in no commit).
+        Without `--yes`, a yes on record is used only where this build's worktree is there and this script began it: the build is picked up.
+        Where the worktree is gone, it says the yes on record is not used, and makes nothing.
+        Changes: no worktree, branch or record without `--yes`; with it, the worktree, the branch, and the build's records (`building/SLICE/` in
+        the worktree, in no commit).
         Takes: seconds. Says no when: the machine or the plan lacks something (each is named), the yes is not given, or the worktree holds an
-        earlier build. A no here stops the build.
+        earlier build or what an earlier proof of the stack left. A no here stops the build.
     python3 -I build.py note SLICE KIND "WHAT" ["WHY"]
         Does: keeps one note as it happens and draws them all as notes.md. KIND is chose, disagreed, looked-up, set-aside, saved, missed,
         in-the-way or not-built (WHAT is then the plan's own name of what is not built, and WHY is needed).
@@ -98,10 +97,15 @@ def _load(name, path):
     return module
 
 
-steer = _load("steer", _HERE / "steer.py")          # and through it one copy of each script this one borrows from
-conduct, start, requesting, sessions, allow, builder = steer.conduct, steer.start, steer.requesting, steer.sessions, steer.allow, steer.builder
-end, reading = requesting.end, requesting.reading
-YES, NO, UNSHOWN = steer.YES, steer.NO, steer.UNSHOWN
+planned = _load("planned", _HERE / "planned.py")         # the plan as the build reads it, and through it the machine (`machinery.py`)
+machinery = planned.machinery
+reader = _load("reader", _HERE / "reader.py")             # the one reader: its cold copy, its session and its findings
+allow = _load("allow", ROOT / "startup" / "allow.py")     # where the plugin's data is, and the owner's yes: one reading, the hook's and this script's
+YES, NO, UNSHOWN = planned.YES, planned.NO, planned.UNSHOWN
+# Said before the yes in one plain sentence, in place of a sandbox's promise: the owner's decision of 2026-12-22.
+AS_YOU = ("every session of the build runs on this machine as you: it can run any command you can, with your own sign-ins. The scripts start each "
+          "in the build's worktree, leave the code host's and cloud accounts' sign-ins out of its environment and let its file tools write only there; "
+          "those are guards, not a lock")
 
 SHARED = ROOT / "shared"            # the pages every session that writes or changes code is given
 PAGES = ("how-we-write-code.md", "how-we-write-tests.md", "how-a-question-is-handled.md")
@@ -133,7 +137,7 @@ MOST = 60000                        # characters of a pull request's text: the c
 SHOWN = 12                          # how many of one file's breaks, or of one file's tests, a list names before it counts the rest
 # The order notes are kept in where a pull request's text has no room for all of them: what the owner must see first.
 WEIGHT = ("set-aside", "not-built", "missed", "disagreed", "saved", "in-the-way", "chose", "looked-up")
-CODE = builder.CODE_KINDS | {"vue", "svelte", "css", "scss", "html"}
+CODE = planned.CODE_KINDS | {"vue", "svelte", "css", "scss", "html"}
 # A file that holds a tool's settings, a limit or an ignore list, by its own name.
 SETTINGS = re.compile(
     r"(^|/)(\.eslintrc[\w.]*|eslint\.config\.\w+|\.eslintignore|tsconfig[\w.-]*\.json|\.prettierrc[\w.]*|\.prettierignore|prettier\.config\.\w+"
@@ -149,6 +153,7 @@ SILENCES = re.compile(
 IGNORES = re.compile(r"(^|/)(\.eslintignore|\.prettierignore|\.gitleaksignore|\.semgrepignore)$")       # a list of what a check passes over, a line each
 LOOSER = re.compile(r"\boff\b|\bwarn\b|ignore|exclude|disable|skip|allow|threshold|\bmax|\bmin", re.I)    # a new line of a tool's settings that may loosen it
 RUNNERS = ("npm", "pnpm", "yarn", "bun")
+LAID = "refs/kd/plan"               # where an older plugin laid the plan for the stack's proof, before the plan's pull request
 FAILED, TAIL, TAIL_MOST = "check-failed.txt", 60, 5000      # the whole of what a failing check said, in the records; how much of its end is printed
 GATES = ((r"complex", r"complex|max-depth|max-lines|max-params|max-statements|too many (branches|statements|arguments|returns)|\bC901\b|\bPLR09|cognitive"),
          (r"duplicat", r"duplicat|jscpd|clones? found"),
@@ -189,18 +194,18 @@ def named(read, name=None):
 
 def place(read):
     """Where the build's worktree is made: beside the project, as the start makes it, and under its own name for a second build of a slice."""
-    usual = start.worktree_place(read)
+    usual = machinery.worktree_place(read)
     return usual.with_name(f"{usual.name}-{read['as']}") if read.get("as") else usual
 
 
 def records_in(read, tree):
-    return pathlib.Path(tree) / start.BUILDING / read["folder"].name
+    return pathlib.Path(tree) / machinery.BUILDING / read["folder"].name
 
 
 def own(verb, read, *more):
     """This script's own command, as the session runs it."""
     more = [*more, *(("--as", read["as"]) if read.get("as") and "--as" not in more else ())]
-    return " ".join([f'python3 -I "{(_HERE / "build.py").as_posix()}"', verb, start.quoted(start.relative(read, read["folder"])), *more])
+    return " ".join([f'python3 -I "{(_HERE / "build.py").as_posix()}"', verb, machinery.quoted(machinery.relative(read, read["folder"])), *more])
 
 
 def branch_of(read):
@@ -211,27 +216,27 @@ def branch_of(read):
 def builds_of(read, machine):
     """{the name a build of this slice goes by ('' its own): its worktree}, of every build that has a worktree."""
     usual = "refs/heads/" + branch_of(read)
-    return {each["branch"][len(usual) + 1:]: each["path"] for each in start.worktrees(machine) or []
+    return {each["branch"][len(usual) + 1:]: each["path"] for each in machinery.worktrees(machine) or []
             if each["branch"] == usual or (each["branch"].startswith(usual + "-") and NAME.match(each["branch"][len(usual) + 1:]))}
 
 
 def home_of(read, machine):
     """A command run inside a build's worktree is of that build: (the plan as the project's own folder holds it, the machine in the project's
     folder, the name that build goes by). (the same reading, the same machine, None) from the project's own folder, or anywhere else."""
-    trees, here = start.worktrees(machine) or [], read["project"].resolve()
+    trees, here = machinery.worktrees(machine) or [], read["project"].resolve()
     mine = next((each for each in trees[1:] if pathlib.Path(each["path"]).resolve() == here), None)
     name = next((name for name, path in builds_of(read, machine).items() if mine and path == mine["path"]), None)
-    folder = pathlib.Path(trees[0]["path"]) / start.relative(read, read["folder"]) if name is not None else None
+    folder = pathlib.Path(trees[0]["path"]) / machinery.relative(read, read["folder"]) if name is not None else None
     if folder is None or not folder.is_dir():
         return read, machine, None
-    return start.load(str(folder)), machine.within(trees[0]["path"]), name
+    return planned.load(str(folder)), machine.within(trees[0]["path"]), name
 
 
 def inside(read, machine):
     """(the plan as read for this build, the worktree, the same machine in the worktree, the build's records there); Stopped where there is none."""
     read = named(read, read.get("as"))
-    tree = start.worktree_of(read, machine)
-    if tree is None or not allow.yes_kept(allow.data_folder(), read["folder"]):
+    tree = machinery.worktree_of(read, machine)
+    if tree is None or not allow.yes_kept(allow.data_folder(), read["folder"]) or not (records_in(read, tree) / PARTS).is_file():
         others = sorted(name or OWN for name in builds_of(read, machine) if name != read["as"])
         raise Stopped(f"the build of {read['folder'].name} has not begun: there is no worktree on {read['branch']}"
                       + (f" (a build of it is there, {', '.join(others)}: `--as NAME` after the command reaches a named one, and a command run "
@@ -245,13 +250,13 @@ def inside(read, machine):
 def head_of(build):
     code, said = build.git("rev-parse", "HEAD")
     if code != 0:
-        raise Stopped(f"git could not say what the worktree's head is ({start.last(said)})")
+        raise Stopped(f"git could not say what the worktree's head is ({machinery.last(said)})")
     return said.strip()
 
 
 def base_of(read, build):
     """The commit the build's branch left the default branch at, or '' where git cannot say."""
-    default = start.default_branch(read, build)
+    default = planned.default_branch(read, build)
     code, said = build.git("merge-base", default, "HEAD") if default else (1, "")
     return said.strip() if code == 0 else ""
 
@@ -264,20 +269,20 @@ def commits(build, base):
 def not_committed(build):
     """The files of the worktree that are in no commit yet, but the build's own records."""
     code, said = build.git("status", "--porcelain")
-    return [line[3:] for line in said.splitlines() if line.strip() and not line[3:].startswith(start.BUILDING + "/")] if code == 0 else []
+    return [line[3:] for line in said.splitlines() if line.strip() and not line[3:].startswith(machinery.BUILDING + "/")] if code == 0 else []
 
 
 def bare(machine):
     """The same machine with a bare environment: what a system needs to run at all and to reach its packages, and no setting given by hand."""
     twin = copying.copy(machine)
-    twin.environ = {**start.product_environ(machine.environ, {})[0], "GIT_TERMINAL_PROMPT": "0"}
+    twin.environ = {**machinery.product_environ(machine.environ, {})[0], "GIT_TERMINAL_PROMPT": "0"}
     return twin
 
 
 # --- begin ---------------------------------------------------------------------------------------------------------------------------
 
 def check_place(read, machine):
-    found = start.worktree_of(read, machine)
+    found = machinery.worktree_of(read, machine)
     where = place(read)
     if found is not None:
         return YES, f"the build's worktree is there already, at {found.as_posix()}, on {read['branch']}"
@@ -289,12 +294,9 @@ def check_place(read, machine):
 def looked(read, machine):
     """Every check of the machine and the plan, as the steering script makes them, in this build's own words."""
     found = []
-    for what, answer, said, line in steer.looked(read, machine):
+    for what, answer, said, line in planned.looked(read, machine):
         if what == "the worktree" and read.get("as"):
             answer, said = check_place(read, machine)
-        said = said.replace("first run at step 0, in the worktree, where it is proven held to the lockfile", "run by the builder in the worktree")
-        said = said.replace("installed at step 0 by the stack's own command", "installed by the builder with the stack's own command")
-        said = said.replace("each session of the build is started with it", "the build's one reader is started with it")
         if what.startswith("set up outside:") and answer == NO:
             # A real build, 2026-12-25: on stand-ins, it was refused for a sign-in its own line said no step of it needs, and the owner signed
             # in to an account the build never called. What is set up outside is said, and stops the build only where the build reaches it.
@@ -304,11 +306,11 @@ def looked(read, machine):
 
 
 def covers(read):
-    install = start.command_of(read, "install")
+    install = planned.command_of(read, "install")
     return [f"making the build's worktree at {place(read).as_posix()} and its branch {read['branch']}, on this machine",
             "everything this session does inside that worktree: writing, running, committing, and what the stack installs there"
             + (f" (`{install}`)" if install else ""),
-            f"one reader's session, started by `read` in a clean copy: {steer.AS_YOU}",
+            f"one reader's session, started by `read` in a clean copy: {AS_YOU}",
             "the branch sent, the pull request opened, the saved questions filed as issues, and its checks watched, with your own `gh` and `git`"]
 
 
@@ -386,7 +388,7 @@ def documents(read, tree):
     """The plan's documents in the order to read them, as paths in the worktree, each once and with its size: the project's, then the slice's as
     they were written, one of each pair of a document and its drawing with what the other adds; then the sources, apart, not to read whole."""
     planning, folder = read["planning"], read["folder"]
-    at = lambda path: (pathlib.Path(tree) / start.relative(read, path)).as_posix()      # noqa: E731
+    at = lambda path: (pathlib.Path(tree) / machinery.relative(read, path)).as_posix()      # noqa: E731
     size = lambda path: f"{words(path):,} words"     # noqa: E731
     read_, sources, lines_of_sources, covered = [], [], [], []
     lines = ["Of the project:"]
@@ -398,6 +400,8 @@ def documents(read, tree):
     lines.append("Of the slice, in the order they were written:")
     ending = lambda path: re.sub(r"\.md$", "", path.name.partition("_")[2]) if re.match(r"\d+_", path.name) else None   # noqa: E731
     for path in sorted(folder.iterdir()):
+        if re.match(r"\d+_proven\.md$", path.name):
+            continue                                  # what an older plugin's proof of the stack drew: no document of the plan
         source = next((why for end, why in SOURCES if path.name == end or (path.name.endswith(end) and re.match(r"\d+_", path.name))), None)
         if source:
             sources.append(path)
@@ -441,21 +445,21 @@ def core(read):
     drawn = sorted(read["folder"].glob("[0-9]*_cored.md"))
     if not drawn:
         return []
-    sections = start.questions.sections(drawn[-1].read_text(encoding="utf-8"))
+    sections = planned.questions.sections(drawn[-1].read_text(encoding="utf-8"))
     held = [line for name in ("Rules", "Tie-breakers") for line in sections.get(name, []) if line.startswith("- ")]
     return ["", "The core, as the plan names it: each rule is confirmed in what you build, and an edge the plan does not answer is answered from the "
-            f"tie-breakers, never invented ({start.relative(read, drawn[-1])}):", *held] if held else []
+            f"tie-breakers, never invented ({machinery.relative(read, drawn[-1])}):", *held] if held else []
 
 
 def facts(read):
     """Each fact the plan gives about this machine or an outside service, with its check where the plan has one."""
     sections = read["stacked_"]["sections"]
-    lines = [f"- {need['what']} {need['version']}: `{need['check']}`" for need in start.stack.machine_needs(sections)]
-    for row in start.stack.setup_rows(sections.get(start.stack.SETUP, [])):
+    lines = [f"- {need['what']} {need['version']}: `{need['check']}`" for need in planned.stack.machine_needs(sections)]
+    for row in planned.stack.setup_rows(sections.get(planned.stack.SETUP, [])):
         if not row["nothing"]:
             check = row["fields"].get("check", "")
             lines.append(f"- {row['says']}: " + (f"`{check}`" if check else "the plan gives no check of it"))
-    lines += [f"- the plan's open facts, each as it was read or tested: {start.relative(read, path)}"
+    lines += [f"- the plan's open facts, each as it was read or tested: {machinery.relative(read, path)}"
               for path in sorted(read["folder"].glob("[0-9]*_open-facts.md"))]
     return lines or ["- the plan names none with a check"]
 
@@ -464,12 +468,12 @@ def make(read, machine):
     """The build's worktree made on its branch, from the default branch where the branch is not there yet: (its path, '') or (None, why)."""
     where = place(read)
     there = machine.git("rev-parse", "-q", "--verify", f"refs/heads/{read['branch']}")[0] == 0
-    default = start.default_branch(read, machine)
+    default = planned.default_branch(read, machine)
     if not there and default is None:
         return None, "no default branch with a commit is known here: the plan is merged first"
     where.parent.mkdir(parents=True, exist_ok=True)
     code, said = machine.git("worktree", "add", *([str(where), read["branch"]] if there else ["-b", read["branch"], str(where), default]))
-    return (where, "") if code == 0 else (None, f"git could not make the build's worktree at {where.as_posix()} ({start.last(said)})")
+    return (where, "") if code == 0 else (None, f"git could not make the build's worktree at {where.as_posix()} ({machinery.last(said)})")
 
 
 def earlier(read, tree):
@@ -479,20 +483,28 @@ def earlier(read, tree):
     return bool(steps) or any((records / name).is_file() for name in ("conducted.json", "end.json"))
 
 
-def adopt(read, machine, tree):
-    """A branch the stack's proof left before the plan's merge, put on the plan as merged: its commits carried from the plan as it was laid
-    (`refs/kd/plan`) onto the default branch. '' where the branch stands on the default branch (already, or now), else why it does not."""
-    default, build = start.default_branch(read, machine), machine.within(tree)
-    if default is None or build.git("merge-base", "--is-ancestor", default, "HEAD")[0] == 0:
+def proof_left(read, machine, tree):
+    """Whether the worktree found on the build's branch holds what an earlier proof of the stack left: an older plugin ran the first step of the
+    build before the plan's pull request, on the plan as it was laid then (`LAID`), and kept that in its register (`before the merge`)."""
+    if (load_json(records_in(read, tree) / "register.json") or {}).get("before the merge"):
+        return True
+    build = machine.within(tree)
+    code, laid = build.git("rev-parse", "-q", "--verify", LAID + "^{commit}")
+    return code == 0 and build.git("merge-base", "--is-ancestor", laid.strip(), "HEAD")[0] == 0
+
+
+def left_there(read, machine, tree):
+    """Why a worktree on the build's branch that this script did not begin is not built in, or '' where it is taken up: what an earlier proof of
+    the stack left, or an earlier build, is never built over; one that holds nothing beyond the default branch is taken up."""
+    where = pathlib.Path(tree).as_posix()
+    if proof_left(read, machine, tree):
+        return f"{where} holds what an earlier proof of the stack left, on {read['branch']}"
+    if earlier(read, tree):
+        return f"{where} holds an earlier build of this slice, on {read['branch']}"
+    default = planned.default_branch(read, machine)
+    if default is None or machine.within(tree).git("merge-base", "--is-ancestor", default, "HEAD")[0] == 0:
         return ""
-    code, laid = build.git("rev-parse", "-q", "--verify", start.LAID + "^{commit}")
-    if code != 0 or build.git("merge-base", "--is-ancestor", laid.strip(), "HEAD")[0] != 0:
-        return f"the branch {read['branch']} does not stand on {default}, and is not the one the stack's proof left"
-    code, said = build.git("rebase", "-q", "--onto", default, laid.strip())
-    if code != 0:
-        build.git("rebase", "--abort")
-        return f"what the stack's proof left on {read['branch']} does not go onto {default} on its own ({start.last(said)}): the branch is as it was"
-    return ""
+    return f"the branch {read['branch']} does not stand on {default}, and this script did not begin it"
 
 
 def begin(read, machine, out, yes=False, name=None):
@@ -508,8 +520,14 @@ def begin(read, machine, out, yes=False, name=None):
     if any(answer == NO for _what, answer, _said, _line in found):
         print(f"\nNo: the build does not begin until each line above says yes. Next: put right the first no, then {own('begin', read)}", file=out)
         return 1
-    kept, tree = allow.yes_kept(allow.data_folder(), read["folder"]), start.worktree_of(read, machine)
-    if not yes and (kept is None or tree is None):
+    kept, tree = allow.yes_kept(allow.data_folder(), read["folder"]), machinery.worktree_of(read, machine)
+    picked_up = tree is not None and (records_in(read, tree) / PARTS).is_file()
+    why = left_there(read, machine, tree) if tree is not None and not picked_up else ""
+    if why:
+        # A worktree this script did not begin: what an earlier proof of the stack left (an older plugin's), or an earlier build, is never built over.
+        print(f"\nNo: {why}. Next: build the slice beside it under a name of its own, {own('begin', read, '--as', 'NAME', '--yes')}", file=out)
+        return 1
+    if not yes and (kept is None or not picked_up):
         # A yes on record is used only to pick up a build whose worktree is there: one given to a build since removed begins nothing (a real
         # build, 2026-12-26: a yes left by an older build made a worktree and a branch though `begin` was run without `--yes`).
         print("\nThe owner's one yes covers all of this, and nothing of it is asked again:", file=out)
@@ -518,35 +536,28 @@ def begin(read, machine, out, yes=False, name=None):
         print(f"Still theirs when it comes: {NOT_COVERED}.", file=out)
         if kept is not None:
             print(f"\nA yes for this slice is on record (given {kept.get('at') or 'at a time not kept'}, {(data_of(read) / allow.YES).as_posix()}), and no worktree of "
-                  f"this build is there ({place(read).as_posix()}, branch {read['branch']}): that yes is not used.", file=out)
+                  f"this build is there ({place(read).as_posix()}, branch {read['branch']}" + ("" if tree is None else ", made by none of this script's commands")
+                  + "): that yes is not used.", file=out)
         print(f"\nNo: nothing is made before the owner's yes. Next: ask them once, saying the above; on their yes, {own('begin', read, '--yes')}", file=out)
         return 1
     if yes:
         folder = data_of(read)
         folder.mkdir(parents=True, exist_ok=True)
-        start.write(folder / allow.YES, json.dumps({"slice": read["folder"].resolve().as_posix(), "at": start.now(), "covers": covers(read),
-                                                    "not covered": NOT_COVERED, "holds": steer.holds(read)}, indent=2, ensure_ascii=False) + "\n")
+        machinery.write(folder / allow.YES, json.dumps({"slice": read["folder"].resolve().as_posix(), "at": machinery.now(), "covers": covers(read),
+                                                    "not covered": NOT_COVERED, "holds": planned.holds(read)}, indent=2, ensure_ascii=False) + "\n")
     if tree is None:
         tree, why = make(read, machine)
         if tree is None:
             print(f"\nNo: {why}. Next: put that right, then {own('begin', read)}", file=out)
             return 1
-    picked_up = (records_in(read, tree) / PARTS).is_file()
-    if not picked_up:
-        # A worktree this script did not begin: an earlier build's is never built over, and the stack's proof's is put on the plan as merged. The
-        # proof's yes is the build's too, as its own words to the owner say: its worktree is taken up without `--yes`.
-        why = (f"{pathlib.Path(tree).as_posix()} holds an earlier build of this slice, on {read['branch']}" if earlier(read, tree) else adopt(read, machine, tree))
-        if why:
-            print(f"\nNo: {why}. Next: build the slice beside it under a name of its own, {own('begin', read, '--as', 'NAME', '--yes')}", file=out)
-            return 1
     if yes or not picked_up:
-        start.exclude_building(machine)
+        machinery.exclude_building(machine)
         data_of(read).mkdir(parents=True, exist_ok=True)
-        start.write(data_of(read) / BEGUN, json.dumps({"as": read["as"], "branch": read["branch"], "at": begun(read).get("at") or start.now()}, indent=2) + "\n")
+        machinery.write(data_of(read) / BEGUN, json.dumps({"as": read["as"], "branch": read["branch"], "at": begun(read).get("at") or machinery.now()}, indent=2) + "\n")
     records = records_in(read, tree)
     records.mkdir(parents=True, exist_ok=True)
     if not (records / PARTS).is_file():
-        start.write(records / PARTS, "".join(f"- {part} ({title}): \n" for part, title in start.parts(read).items()))
+        machinery.write(records / PARTS, "".join(f"- {part} ({title}): \n" for part, title in planned.parts(read).items()))
     print(f"\nYes. Work in: {pathlib.Path(tree).as_posix()}  (branch {read['branch']})", file=out)
     print("\nThe shared pages, read first: they are rules for all of this work.", file=out)
     for page in PAGES:
@@ -608,9 +619,9 @@ def note(read, records, kind, what, why, out):
         print("A note says what; one of `not-built` names what the plan calls it, and says why.", file=out)
         return 2
     with open(records / NOTES, "a", encoding="utf-8", newline="\n") as kept:
-        kept.write(json.dumps({"kind": kind, "what": what.strip(), "why": why.strip(), "at": start.now()}, ensure_ascii=False) + "\n")
+        kept.write(json.dumps({"kind": kind, "what": what.strip(), "why": why.strip(), "at": machinery.now()}, ensure_ascii=False) + "\n")
     notes = notes_of(records)
-    start.write(records / NOTES_PAGE, notes_page(read, notes))
+    machinery.write(records / NOTES_PAGE, notes_page(read, notes))
     print(f"Noted under \"{KINDS[kind]}\" ({sum(1 for each in notes if each['kind'] == kind)} there now): {(records / NOTES_PAGE).as_posix()}", file=out)
     return 0
 
@@ -714,7 +725,7 @@ def settings_changed(read, build, first):
                          + (f" ({len(looser)} of its new lines name an ignore, an off, a skip or a limit; the first: `{looser[0][:80]}`)" if looser else ""))
         elif last_name == "package.json":
             scripts = [(load_text(each) or {}).get("scripts") or {} for each in (was, now)]
-            check = start.command_of(read, "check") or ""
+            check = planned.command_of(read, "check") or ""
             gone = sorted(check_commands(scripts[0], check) - check_commands(scripts[1], check))
             if gone:
                 found.append(f"{path}: {len(gone)} of the commands the check ran are gone or run with other words (the first: `{gone[0][:120]}`), read it")
@@ -734,7 +745,7 @@ def load_text(text):
 def silenced(read, build, base):
     """Every line the build added that silences a check or skips a test: [path:line: the line]."""
     code, said = build.git("diff", "-U0", "--no-renames", base, "HEAD")
-    planning, found, path, at = start.relative(read, read["planning"]) + "/", [], "", 0
+    planning, found, path, at = machinery.relative(read, read["planning"]) + "/", [], "", 0
     for line in said.splitlines() if code == 0 else []:
         if line.startswith("+++ "):
             path = line[6:] if line.startswith("+++ b/") else ""
@@ -750,7 +761,7 @@ def silenced(read, build, base):
 
 def tail(said):
     """The end of what a command said: its last TAIL lines, and never more than TAIL_MOST characters."""
-    lines = [start.COLOURS.sub("", line).rstrip() for line in str(said).splitlines() if line.strip()]
+    lines = [machinery.COLOURS.sub("", line).rstrip() for line in str(said).splitlines() if line.strip()]
     kept = "\n".join(lines[-TAIL:])[-TAIL_MOST:]
     return (f"(the last {min(TAIL, len(lines))} of {len(lines)} lines)\n" if len(lines) > TAIL else "") + kept
 
@@ -759,14 +770,14 @@ def checked(read, build, out, records=None):
     """The check on a clean copy of the head, said on `out`: {"commit", "passed", "settings", "silenced"}. The whole of what a failing install
     or check said is kept in the build's records, where they are given."""
     head, base = head_of(build), base_of(read, build)
-    install, check = start.command_of(read, "install"), start.command_of(read, "check")
+    install, check = planned.command_of(read, "install"), planned.command_of(read, "check")
     if not check:
         raise Stopped("the stack names no check command under `## Commands`: that goes back to the stack stage")
     loose = not_committed(build)
     if loose:
         print(f"{len(loose)} files of the worktree are in no commit (the first: {loose[0]}): the check is of the commit {head[:7]}, as the code host will have it.", file=out)
     clean = bare(build)
-    with end.clean_copy(build, head, out) as copy:
+    with machinery.clean_copy(build, head, out) as copy:
         code, said = clean.shell(install, timeout=1800, at=copy) if install else (0, "")
         failed = install
         if code != 0:
@@ -779,7 +790,7 @@ def checked(read, build, out, records=None):
     if not passed:
         print(tail(said), file=out)
         if records is not None:
-            start.write(pathlib.Path(records) / FAILED, f"`{failed}` on a clean copy of {head}, ended with {code}\n\n{said}\n")
+            machinery.write(pathlib.Path(records) / FAILED, f"`{failed}` on a clean copy of {head}, ended with {code}\n\n{said}\n")
             print(f"All it said: {(pathlib.Path(records) / FAILED).as_posix()}", file=out)
         print(f"The clean copy holds what the commit {head[:7]} holds and nothing else, in a temporary folder (`git worktree add --detach`)"
               + (f"; `{install}` is run in it, then the check" if install else "; the check is run in it")
@@ -861,8 +872,8 @@ def check_scripts(scripts, check):
 
 
 def product_files(read, build, kinds):
-    return [path for path in builder.files(build) if path.rsplit(".", 1)[-1].lower() in kinds and not start.TESTS.search(path) and not SETTINGS.search(path)
-            and not builder.no_code(read, path) and not path.startswith(start.BUILDING + "/")]
+    return [path for path in planned.files(build) if path.rsplit(".", 1)[-1].lower() in kinds and not planned.TESTS.search(path) and not SETTINGS.search(path)
+            and not planned.no_code(read, path) and not path.startswith(machinery.BUILDING + "/")]
 
 
 def test_template(text, tongue):
@@ -946,9 +957,9 @@ def plants(read, build):
     if not held[tongue]:
         return "", []
     files = held[tongue]
-    tests = {path: start.text_of({"project": build.project}, path) or "" for path in builder.files(build)
-             if start.TESTS.search(path) and path.rsplit(".", 1)[-1].lower() in ({"py"} if tongue == "py" else {"ts", "tsx", "js", "mjs", "jsx", "cjs"})
-             and not builder.no_code(read, path) and not path.startswith(start.BUILDING + "/")}
+    tests = {path: machinery.text_of({"project": build.project}, path) or "" for path in planned.files(build)
+             if planned.TESTS.search(path) and path.rsplit(".", 1)[-1].lower() in ({"py"} if tongue == "py" else {"ts", "tsx", "js", "mjs", "jsx", "cjs"})
+             and not planned.no_code(read, path) and not path.startswith(machinery.BUILDING + "/")}
     loads = loader(read, build, tests, files, tongue)
     folder = loads[1].rpartition("/")[0] if loads else collections.Counter(path.rpartition("/")[0] for path in files).most_common(1)[0][0]
     plain = collections.Counter(path.rsplit(".", 1)[-1] for path in files if path.rsplit(".", 1)[-1] in ("ts", "js", "mjs"))
@@ -958,11 +969,11 @@ def plants(read, build):
     sample = next(((path, test_template(text, tongue)) for path, text in sorted(tests.items(), key=lambda one: (bool(slow.search(one[0])), one[0])) if test_template(text, tongue)), None)
     loaded = loads[1] if loads else next((path for path in sorted(files, key=lambda each: (each.rpartition("/")[0] != folder, each.count("/"), each))
                                          if any(re.search(rf"[/'\".\s]{re.escape(pathlib.PurePosixPath(path).stem)}['\".\s]", text) for text in tests.values())), None)
-    limits = "\n".join(start.text_of({"project": build.project}, path) or "" for path in builder.files(build)
+    limits = "\n".join(machinery.text_of({"project": build.project}, path) or "" for path in planned.files(build)
                        if SETTINGS.search(path) or path.rsplit("/", 1)[-1] in ("package.json", "pyproject.toml", "Makefile", "justfile"))
     limited = bool(re.search(r"threshold|fail[_-]under|check-coverage|min-coverage|--100\b|--test-coverage-(lines|branches|functions)", limits, re.I))
     # A limit on the whole of the code is not reached by a few lines: as many lines no test runs as the product has, in functions too small to trip another gate.
-    many = max(1, sum(1 for path in files for line in (start.text_of({"project": build.project}, path) or "").splitlines() if line.strip()) // 3)
+    many = max(1, sum(1 for path in files for line in (machinery.text_of({"project": build.project}, path) or "").splitlines() if line.strip()) // 3)
     # What the planted test asks: a name is used (`count`), or a function run on each seats from 0 to 19, every branch of a planted copy (`each_of`).
     count = (lambda name: f"len([{name}])") if tongue == "py" else (lambda name: f"[{name}].length")      # noqa: E731
     each_of = (lambda name: f"len(list(map({name}, range(20))))") if tongue == "py" else (lambda name: f"Array.from({{ length: 20 }}, (_, seats) => {name}(seats)).length")      # noqa: E731
@@ -1059,7 +1070,7 @@ class planted:
     def __enter__(self):
         for fault in self.faults:
             for path, text in fault["files"].items():
-                start.write(self.copy / path, text)
+                machinery.write(self.copy / path, text)
             if fault["onto"]:
                 path = self.copy / fault["onto"][0]
                 self.was[path] = path.read_bytes()
@@ -1079,7 +1090,7 @@ def shown_by(fault, code, said):
     """Whether what a command said, having failed, is of this fault: it names the fault (its file or its name) and names its kind in other words."""
     if code == 0:
         return False
-    rest = PLANT_NAMES.sub(" ", start.COLOURS.sub("", str(said)))
+    rest = PLANT_NAMES.sub(" ", machinery.COLOURS.sub("", str(said)))
     return (fault["names"] is None or bool(re.search(fault["names"], str(said), re.I))) and (fault["says"] is None or bool(re.search(fault["says"], rest, re.I | re.M)))
 
 
@@ -1094,14 +1105,14 @@ TO_DO = {"types": "the types are checked by a command of the check, over the fol
 def same_failure(base, said):
     """Whether a command that failed with a fault failed as it does with every fault taken out (`base`, what it said then): a line of that
     failure naming the planted code is in what it says now, or that failure names none of it. A fault is not caught by such a failure."""
-    lines = lambda text: {line.strip() for line in start.COLOURS.sub("", str(text)).splitlines() if line.strip()}      # noqa: E731
+    lines = lambda text: {line.strip() for line in machinery.COLOURS.sub("", str(text)).splitlines() if line.strip()}      # noqa: E731
     marks = {line for line in lines(base) if PLANT_NAMES.search(line)}
     return not marks or bool(marks & lines(said))
 
 
 def ended(said):
     """The first line of what a command said that names the planted code, else its end."""
-    return next((line.strip() for line in start.COLOURS.sub("", str(said)).splitlines() if PLANT_NAMES.search(line)), None) or start.last(said, 160)
+    return next((line.strip() for line in machinery.COLOURS.sub("", str(said)).splitlines() if PLANT_NAMES.search(line)), None) or machinery.last(said, 160)
 
 
 def credit(fault, code, said, base):
@@ -1119,22 +1130,22 @@ def gated(read, build, records, out):
     alone. Else the whole check is run with the controls, then once a fault with the others' controls. Nothing of the worktree is touched,
     and the copy is thrown away."""
     head = head_of(build)
-    install, check = start.command_of(read, "install"), start.command_of(read, "check")
+    install, check = planned.command_of(read, "install"), planned.command_of(read, "check")
     if not check:
         raise Stopped("the stack names no check command under `## Commands`: that goes back to the stack stage")
     tongue, faults = plants(read, build)
-    record = {"commit": head, "language": tongue, "found": {}, "at": start.now()}
+    record = {"commit": head, "language": tongue, "found": {}, "at": machinery.now()}
     if not tongue:
         print("Not proved for this language: the faults this script plants are written in TypeScript, JavaScript and Python. Each gate of the check is then "
               "seen to fail by hand, once: a small fault of its kind put in, the check run, the fault taken out.", file=out)
-        start.write(records / GATED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
+        machinery.write(records / GATED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
         return record
     clean, began = bare(build), time.monotonic()
     late = lambda: time.monotonic() - began > BUDGET      # noqa: E731
     found = {fault["kind"]: {"caught": None, "by": "", "why": fault["skip"] or ""} for fault in faults}
     todo = [fault for fault in faults if not fault["skip"]]
     doubt = {}      # a kind: why a command that failed with it does not prove it
-    with end.clean_copy(build, head, out) as copy:
+    with machinery.clean_copy(build, head, out) as copy:
         if install and clean.shell(install, timeout=1800, at=copy)[0] != 0:
             raise Stopped(f"the install (`{install}`) failed on a clean copy: {own('check', read)}")
         scripts = (load_json(copy / "package.json") or {}).get("scripts") or {}
@@ -1157,7 +1168,7 @@ def gated(read, build, records, out):
                 doubt[fault["kind"]] = (f"`{command}` fails as much with the fault taken out (the same code planted without it; it said: {ended(base[1])}): "
                                         "another gate is what fails, and this one is seen by hand, once")
             elif code != 0 and not leaves:
-                doubt.setdefault(fault["kind"], f"the check failed with it, in words that name no fault of this kind (it ended: {start.last(said, 160)}): seen by hand, once")
+                doubt.setdefault(fault["kind"], f"the check failed with it, in words that name no fault of this kind (it ended: {machinery.last(said, 160)}): seen by hand, once")
 
         controls = [(fault, False) for fault in todo]
         with planted(copy, laid(controls)):
@@ -1211,7 +1222,7 @@ def gated(read, build, records, out):
     if open_:
         print(f"Next: mend the check's settings so that each fails ({', '.join(open_)}), commit, and {own('gates', read)}; or, where the project means to have no "
               "such gate, say so with its reason: " + own("note", read, "chose", f'"gate {open_[0]}: WHAT"', '"WHY"'), file=out)
-    start.write(records / GATED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
+    machinery.write(records / GATED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
     return record
 
 
@@ -1247,9 +1258,9 @@ def criteria(read):
     an answer may carry several criteria, drawn each under a name of its own (`GROUP / A7.8`): each of those is listed apart, so that a test
     naming the answer alone holds none of them. An answer's single criterion goes by its drawn name, its short form (`A7.8`) or the answer's own
     (`A7`); an answer the design gives a home, with no criterion of its own, goes by the answer's."""
-    rows, _wrong = start.rows(read)
+    rows, _wrong = planned.rows(read)
     drawn = {}
-    for line in start.plan_.criteria(read)[1]:
+    for line in planned.plan_.criteria(read)[1]:
         hit = re.search(r"\*\*(.+?)\*\*", line)
         answer = re.search(r"(?:^|/\s*)(\w+)\.\d+$", hit.group(1).strip()) if hit else None
         if answer:
@@ -1279,9 +1290,9 @@ def parts_table(records, build):
 def held(read, build, records, out):
     """What holds each criterion and each part, said on `out`: {"missing": [each thing with neither a test or code nor a note]}."""
     rows, notes = criteria(read), notes_of(records)
-    tests = [path for path in builder.files(build) if start.TESTS.search(path) and path.rsplit(".", 1)[-1].lower() in CODE
-             and not path.startswith(start.BUILDING + "/")]
-    texts = {path: start.text_of({"project": build.project}, path) or "" for path in tests}
+    tests = [path for path in planned.files(build) if planned.TESTS.search(path) and path.rsplit(".", 1)[-1].lower() in CODE
+             and not path.startswith(machinery.BUILDING + "/")]
+    texts = {path: machinery.text_of({"project": build.project}, path) or "" for path in tests}
     table, missing, apart = parts_table(records, build), [], []
     print(f"The criteria of the plan: {len(rows)}. Each with the test files that name it, and the parts that are its home.", file=out)
     for row in rows:
@@ -1292,7 +1303,7 @@ def held(read, build, records, out):
         elif not by:
             missing.append(row["name"])
         print(f"- {row['name']}: " + (", ".join(by) if by else ("noted as not built" if row["name"] in apart else "NO TEST NAMES IT")) + f"; built in {homes}", file=out)
-    parts = start.parts(read)
+    parts = planned.parts(read)
     print(f"\nThe parts of the design: {len(parts)}.", file=out)
     for part, title in parts.items():
         files = table.get(part) or []
@@ -1318,16 +1329,16 @@ def mutation_command(read, records):
     records, else the stack's `mutation` command where it names one. ('', ...) where there is none."""
     path = pathlib.Path(records) / MUTATION
     lines = [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()] if path.is_file() else []
-    return (lines[0] if lines else start.command_of(read, "mutation")), (lines[1] if len(lines) > 1 else REPORT)
+    return (lines[0] if lines else planned.command_of(read, "mutation")), (lines[1] if len(lines) > 1 else REPORT)
 
 
 def sizes(build, read):
     """(the lines of the tests, the lines of the product's code): lines that are not blank, of the files of code the worktree holds."""
     counted = [0, 0]
-    for path in builder.files(build):
-        if path.rsplit(".", 1)[-1].lower() in CODE and not builder.no_code(read, path):
-            text = start.text_of({"project": build.project}, path) or ""
-            counted[0 if start.TESTS.search(path) else 1] += sum(1 for line in text.splitlines() if line.strip())
+    for path in planned.files(build):
+        if path.rsplit(".", 1)[-1].lower() in CODE and not planned.no_code(read, path):
+            text = machinery.text_of({"project": build.project}, path) or ""
+            counted[0 if planned.TESTS.search(path) else 1] += sum(1 for line in text.splitlines() if line.strip())
     return counted[0], counted[1]
 
 
@@ -1387,9 +1398,9 @@ def not_broken(read, build, base, broken):
     """{a file of the product's code the build added or changed that the tool's run broke nothing in: its lines that are not blank}."""
     code, said = build.git("diff", "--name-only", "--no-renames", "--diff-filter=AM", base, "HEAD") if base else (1, "")
     left = sorted(path for path in (said.splitlines() if code == 0 else [])
-                  if path.rsplit(".", 1)[-1].lower() in builder.CODE_KINDS and not start.TESTS.search(path) and not SETTINGS.search(path)
-                  and not builder.no_code(read, path) and not path.startswith(start.BUILDING + "/") and path not in broken)
-    return {path: sum(1 for line in (start.text_of({"project": build.project}, path) or "").splitlines() if line.strip()) for path in left}
+                  if path.rsplit(".", 1)[-1].lower() in planned.CODE_KINDS and not planned.TESTS.search(path) and not SETTINGS.search(path)
+                  and not planned.no_code(read, path) and not path.startswith(machinery.BUILDING + "/") and path not in broken)
+    return {path: sum(1 for line in (machinery.text_of({"project": build.project}, path) or "").splitlines() if line.strip()) for path in left}
 
 
 def mutated(read, build, records, out):
@@ -1413,9 +1424,9 @@ def mutated(read, build, records, out):
                           f"{own('mutation', read)}. Where the language has no established tool, this stays not measured: nothing stands in for one")
     if pathlib.PurePosixPath(report.replace("\\", "/")).is_absolute() or ".." in pathlib.PurePosixPath(report.replace("\\", "/")).parts or re.match(r"[A-Za-z]:", report):
         return unmeasured(f"the report's path (`{report}`) is not one inside the project", f"write it from the project's folder, on the second line of {(records / MUTATION).as_posix()}")
-    install = start.command_of(read, "install")
+    install = planned.command_of(read, "install")
     clean = bare(build)
-    with end.clean_copy(build, head, out) as copy:
+    with machinery.clean_copy(build, head, out) as copy:
         if install and clean.shell(install, timeout=1800, at=copy)[0] != 0:
             return unmeasured(f"the install (`{install}`) failed on a clean copy", own("check", read))
         written = copy / report
@@ -1429,8 +1440,8 @@ def mutated(read, build, records, out):
         found = report_read(held_, [copy.as_posix(), str(copy)])
         if found is None or not found["mutants"]:
             return unmeasured(f"`{command}` ended with {code} after {minutes:.1f} minutes and " + ("its report holds no break that ran" if found else f"left no report this script reads at `{report}`")
-                              + f" ({start.last(said, 300)})", f"run it in the worktree to see why; its report is JSON in the form the mutation testing tools share. Then {own('mutation', read)}")
-        start.write(records / REPORT_KEPT, json.dumps(held_, ensure_ascii=False) + "\n")
+                              + f" ({machinery.last(said, 300)})", f"run it in the worktree to see why; its report is JSON in the form the mutation testing tools share. Then {own('mutation', read)}")
+        machinery.write(records / REPORT_KEPT, json.dumps(held_, ensure_ascii=False) + "\n")
     print(f"Breaks made: {found['mutants']}. Noticed by a test: {found['killed'] + found['timed out']}" + (f" ({found['timed out']} of them by a test that ran out of time)" if found["timed out"] else "")
           + f". Run by a test and not noticed: {found['survived']}. On a line no test runs: {found['no coverage']}. Score: {found['score']:.1%}. It took {minutes:.1f} minutes."
           + (f" ({found['left out']} more could not be built or run, or are left out by the tool's own settings.)" if found["left out"] else ""), file=out)
@@ -1472,8 +1483,8 @@ def mutated(read, build, records, out):
     if ratio:
         print(ratio, file=out)
     record = {"commit": head, "measured": True, "command": command, "report": report, **{key: found[key] for key in ("mutants", "killed", "timed out", "survived", "no coverage", "left out", "score", "survivors")},
-              "noticed by": found["noticed by"], "repeats": repeats, "not broken": sorted(left), "not broken lines": sum(left.values()), "test lines": tests_, "product lines": product, "minutes": round(minutes, 1), "at": start.now()}
-    start.write(records / MUTATED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
+              "noticed by": found["noticed by"], "repeats": repeats, "not broken": sorted(left), "not broken lines": sum(left.values()), "test lines": tests_, "product lines": product, "minutes": round(minutes, 1), "at": machinery.now()}
+    machinery.write(records / MUTATED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
     return record
 
 
@@ -1510,9 +1521,60 @@ def drawn_page(build, page, into, across=WIDTH):
     Playwright where it has one; else this machine's browser, which draws WIDTH across or as near as its window goes, and no other width."""
     tool = playwright_of(build)
     if tool is None:
-        return (*(end.capture(page, into) if across == WIDTH else (False, "this needs the project's own Playwright")), "this machine's browser")
+        return (*(machinery.capture(page, into) if across == WIDTH else (False, "this needs the project's own Playwright")), "this machine's browser")
     code, said = build.here(shot_by(tool, pathlib.Path(page).resolve().as_uri(), into, across), timeout=180)
-    return code == 0 and pathlib.Path(into).is_file(), start.last(said), "the project's Playwright"
+    return code == 0 and pathlib.Path(into).is_file(), machinery.last(said), "the project's Playwright"
+
+
+def pixels(path, most=None):
+    """(width, height, the pixels as bytes, four a pixel) of a PNG of eight bits a channel, not interlaced, as a browser writes one. With
+    `most`, only its first `most` rows are read, and the height given is theirs: a whole page may be twenty screens long."""
+    data = pathlib.Path(path).read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG")
+    at, head, packed = 8, None, b""
+    while at < len(data):
+        length, kind = struct.unpack(">I4s", data[at:at + 8])
+        body = data[at + 8:at + 8 + length]
+        if kind == b"IHDR":
+            head = struct.unpack(">IIBBBBB", body)
+        elif kind == b"IDAT":
+            packed += body
+        elif kind == b"IEND":
+            break
+        at += 12 + length
+    if head is None:
+        raise ValueError("no header")
+    width, height, depth, colour, _compression, _filter, interlace = head
+    channels = {0: 1, 2: 3, 4: 2, 6: 4}.get(colour)
+    if depth != 8 or channels is None or interlace:
+        raise ValueError(f"a PNG of {depth} bits, colour type {colour}, interlaced {interlace}: not read here")
+    step, out, before = width * channels, bytearray(), bytearray(width * channels)
+    if most is not None and most < height:
+        height = max(0, most)
+        raw = zlib.decompressobj().decompress(packed, height * (step + 1))
+    else:
+        raw = zlib.decompress(packed)
+    for row in range(height):
+        kind, line = raw[row * (step + 1)], bytearray(raw[row * (step + 1) + 1:(row + 1) * (step + 1)])
+        for at_ in range(step):
+            left = line[at_ - channels] if at_ >= channels else 0
+            up, corner = before[at_], (before[at_ - channels] if at_ >= channels else 0)
+            if kind == 1:
+                line[at_] = (line[at_] + left) & 255
+            elif kind == 2:
+                line[at_] = (line[at_] + up) & 255
+            elif kind == 3:
+                line[at_] = (line[at_] + (left + up) // 2) & 255
+            elif kind == 4:
+                guess = left + up - corner
+                near = min((abs(guess - left), 0, left), (abs(guess - up), 1, up), (abs(guess - corner), 2, corner))[2]
+                line[at_] = (line[at_] + near) & 255
+        before = line
+        for at_ in range(0, step, channels):
+            one = line[at_:at_ + channels]
+            out += {1: bytes((one[0],) * 3 + (255,)), 2: bytes((one[0],) * 3 + (one[1],)), 3: bytes(one) + b"\xff", 4: bytes(one)}[channels]
+    return width, height, bytes(out)
 
 
 def picture(width, height, rows):
@@ -1527,7 +1589,7 @@ def picture(width, height, rows):
 def beside(left, right, into):
     """One picture of two: the first ROWS rows of `left` and of `right` side by side, a grey band between them, white under the shorter.
     (how wide each is, how long each is in all)."""
-    (one_wide, one_long, one), (other_wide, other_long, other) = end.pixels(left, ROWS), end.pixels(right, ROWS)
+    (one_wide, one_long, one), (other_wide, other_long, other) = pixels(left, ROWS), pixels(right, ROWS)
     long = max(one_long, other_long)
     band, rows = b"\x80\x80\x80\xff" * GAP, bytearray()
     for row in range(long):
@@ -1555,7 +1617,7 @@ def screened(read, build, records, out):
     {"commit", "measured", "states": {state: what stands}}. Nothing is counted: a page of an example's words and the product's page of real
     ones never match by their pixels (a real build, 2026-12-24: ten of ten "differed", by 10 to 32%), and the builder looks at each picture."""
     head, pages, notes = head_of(build), approved(read), notes_of(records)
-    if not start.has_screens(read) or not pages:
+    if not planned.has_screens(read) or not pages:
         print("The slice has no screen with an approved page: nothing to look at.", file=out)
         return {"commit": head, "measured": True, "states": {}}
     saved, drawn, half = records / SAVED_SCREENS, records / SAVED_SCREENS / "compared", WIDTH // 2
@@ -1627,8 +1689,8 @@ def screened(read, build, records, out):
                else f"the whole page {WIDTH} across, at scale 1")
         print(f"Next: save each of {', '.join(unsaved)} as the product shows it, {(saved / 'STATE.png').as_posix()} ({how}) or "
               f"STATE.html, then {own('screens', read)}; a state not built is said: {own('note', read, 'not-built', 'STATE', 'WHY')}", file=out)
-    record = {"commit": head, "measured": not any(stands.startswith("not measured") for stands in states.values()), "states": states, "by": by, "at": start.now()}
-    start.write(records / SCREENED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
+    record = {"commit": head, "measured": not any(stands.startswith("not measured") for stands in states.values()), "states": states, "by": by, "at": machinery.now()}
+    machinery.write(records / SCREENED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
     return record
 
 
@@ -1673,7 +1735,7 @@ def ready(read, build, records, out):
     if since is None:
         mutation = mutated(read, build, records, out)
     else:
-        print((f"Measured on {mutation['commit'][:7]}, {len(since)} files changed since ({sum(1 for path in since if start.TESTS.search(path))} of them tests)" if since
+        print((f"Measured on {mutation['commit'][:7]}, {len(since)} files changed since ({sum(1 for path in since if planned.TESTS.search(path))} of them tests)" if since
                else "Measured on this commit already") + f": {mutation['survived'] + mutation['no coverage']} of {mutation['mutants']} breaks no test noticed, score "
               f"{mutation['score']:.1%}." + (f" It is not measured again here, and the pull request's text says its figures are of {mutation['commit'][:7]}. Where a file "
                                              f"that holds a rule changed since, measure again: {own('mutation', read)}" if since else ""), file=out)
@@ -1696,7 +1758,7 @@ def ready(read, build, records, out):
     unsaved = [state for state, stands in screens["states"].items() if stands == "not saved"]
     if unsaved:
         why.append(f"{len(unsaved)} states of a screen were not saved ({', '.join(unsaved)})")
-    start.write(records / READY, json.dumps({"commit": head, "yes": not why, "why": why, "at": start.now()}, indent=2, ensure_ascii=False) + "\n")
+    machinery.write(records / READY, json.dumps({"commit": head, "yes": not why, "why": why, "at": machinery.now()}, indent=2, ensure_ascii=False) + "\n")
     print("\n== ready", file=out)
     if why:
         print(f"No, of {head[:7]}: " + "; ".join(why) + f". Next: mend each, commit, and {own('ready', read)}", file=out)
@@ -1714,22 +1776,22 @@ def read_slice(read, build, records, out):
     room = folder / str(number)
     cold, given = room / "copy", room / "out"
     (given / "work").mkdir(parents=True, exist_ok=True)
-    reading.cold({**read, "project": build.project, "planning": build.project / start.relative(read, read["planning"])}, cold)
-    start.write(given / "findings.jsonl", "")
-    missing, text = sessions.fill(conduct.TEXT_OF["cold"].read_text(encoding="utf-8"), {
+    reader.cold({**read, "project": build.project, "planning": build.project / machinery.relative(read, read["planning"])}, cold)
+    machinery.write(given / "findings.jsonl", "")
+    missing, text = reader.fill(reader.TEXT.read_text(encoding="utf-8"), {
         "helper": "none is laid: the project's own tools, or a small script of your own", "out": given.as_posix(), "scripts": _HERE.as_posix(),
         "outside": "What the README says of it, and nothing else is known here: where the README does not say how the outside system is stood in for, that is a finding."})
     if missing:
         raise Stopped(f"the reader's text has places this script does not fill ({', '.join(missing)})")
     print(f"One reader, in a clean copy of {head[:7]} without the plan ({cold.as_posix()}). It can take a quarter of an hour.", file=out, flush=True)
-    code, seconds = conduct.session(steer.session_command(room), cold, {**build.environ, "KD_MODEL": sessions.OPUS, "KD_READER_SESSION": "1"}, room / "session", text,
-                                    sessions.STALL_MINUTES)
+    code, seconds = reader.session(reader.session_command(room), cold, {**build.environ, "KD_MODEL": reader.OPUS, "KD_READER_SESSION": "1"}, room / "session", text,
+                                   reader.STALL_MINUTES)
     try:
-        findings = [finding for _at, finding in reading.read_findings(given / "findings.jsonl")]
-    except reading.Refused as error:
+        findings = [finding for _at, finding in reader.read_findings(given / "findings.jsonl")]
+    except reader.Refused as error:
         raise Stopped(f"the reader's findings could not be read ({error}). Next: {own('read', read)}") from None
     shown = [each for each in findings if each["ran"]]
-    start.write(folder / "findings.jsonl", "".join(json.dumps(each, ensure_ascii=False) + "\n" for each in shown))
+    machinery.write(folder / "findings.jsonl", "".join(json.dumps(each, ensure_ascii=False) + "\n" for each in shown))
     print(f"The reader ended ({'at its minutes' if code is None else code}) after {seconds / 60:.0f} minutes: {len(shown)} findings shown by running it"
           + (f", and {len(findings) - len(shown)} it did not run, which are not kept" if len(findings) != len(shown) else "") + ".", file=out)
     for each in shown:
@@ -1755,7 +1817,7 @@ def notes_within(read, notes, room):
         if left:
             kinds = collections.Counter(each["kind"] for each in left)
             lines += ["", f"{len(left)} notes are left out of this text for its length (" + ", ".join(f"{kinds[kind]} under \"{KINDS[kind]}\"" for kind in WEIGHT if kinds[kind])
-                      + f"): every note is kept on the builder's machine, in the build's records ({start.BUILDING}/{read['folder'].name}/{NOTES_PAGE}, in no commit)."]
+                      + f"): every note is kept on the builder's machine, in the build's records ({machinery.BUILDING}/{read['folder'].name}/{NOTES_PAGE}, in no commit)."]
         return "\n".join(lines) + "\n"
 
     ordered = [each for kind in WEIGHT for each in notes if each["kind"] == kind]
@@ -1785,25 +1847,25 @@ def file_issues(machine, records, issues, out):
     todo = [each for each in issues if each["key"] not in made]
     if not todo:
         return made
-    code, said = requesting.host(machine, requesting.GH, "issue", "list", "--state", "open", "--limit", "200", "--json", "url,body")
+    code, said = machinery.host(machine, machinery.GH, "issue", "list", "--state", "open", "--limit", "200", "--json", "url,body")
     open_ = load_list(said) if code == 0 else []
-    labelled = requesting.host(machine, requesting.GH, "label", "create", LABEL, "--force", "--description", "saved while an earlier slice was built")[0] == 0
+    labelled = machinery.host(machine, machinery.GH, "label", "create", LABEL, "--force", "--description", "saved while an earlier slice was built")[0] == 0
     for each in todo:
         line = each["body"].strip().splitlines()[-1]
         there = next((one.get("url", "") for one in open_ if line in str(one.get("body", "")).splitlines()), "")
         if not there:
             path = records / f"issue-{each['key']}.md"
-            start.write(path, each["body"])
+            machinery.write(path, each["body"])
             create = ["issue", "create", "--title", each["title"], "--body-file", str(path)]
-            code, said = requesting.host(machine, requesting.GH, *create, "--label", LABEL) if labelled else (1, "")
+            code, said = machinery.host(machine, machinery.GH, *create, "--label", LABEL) if labelled else (1, "")
             if code != 0:
-                code, said = requesting.host(machine, requesting.GH, *create)
+                code, said = machinery.host(machine, machinery.GH, *create)
             if code != 0:
-                print(f"- the code host did not take the issue \"{each['title']}\" ({start.last(said)}): it is kept in {path.as_posix()}, and `deliver` run again opens it", file=out)
+                print(f"- the code host did not take the issue \"{each['title']}\" ({machinery.last(said)}): it is kept in {path.as_posix()}, and `deliver` run again opens it", file=out)
                 continue
-            there = start.last(said)
+            there = machinery.last(said)
         made[each["key"]] = there
-        start.write(records / DELIVERED, json.dumps({**kept, "issues": made}, indent=2) + "\n")
+        machinery.write(records / DELIVERED, json.dumps({**kept, "issues": made}, indent=2) + "\n")
     return made
 
 
@@ -1828,11 +1890,11 @@ def deliver(read, build, records, out, minutes=MINUTES):
               f"try the slice (the build's text says what it holds), then {own('deliver', read)}", file=out)
         return 1
     first, _line, rest = text.partition("\n")
-    title, body = (first.lstrip("# ").strip(), rest.strip()) if first.startswith("#") or len(first) <= 100 else (conduct.start.plan_.title(read), text)
-    default = start.default_branch(read, build)
+    title, body = (first.lstrip("# ").strip(), rest.strip()) if first.startswith("#") or len(first) <= 100 else (planned.plan_.title(read), text)
+    default = planned.default_branch(read, build)
     code, said = build.git("push", "-q", "origin", f"refs/heads/{read['branch']}:refs/heads/{read['branch']}")
     if code != 0:
-        print(f"The branch could not be sent ({start.last(said)}). Next: see that the remote is reached from here, then {own('deliver', read)}", file=out)
+        print(f"The branch could not be sent ({machinery.last(said)}). Next: see that the remote is reached from here, then {own('deliver', read)}", file=out)
         return 1
     notes = notes_of(records)
     made = file_issues(build, records, issues_of(read, notes), out)
@@ -1841,27 +1903,27 @@ def deliver(read, build, records, out, minutes=MINUTES):
     if len(body) + len(said_filed) > MOST - 4000:       # the builder's own text past what the code host takes: cut, and said, never refused
         body = body[:MOST - 4000 - len(said_filed)].rsplit("\n", 1)[0] + f"\n\n(The text is cut here for its length: the whole of it is {TEXT} in the build's records.)"
     whole = body + said_filed + "\n\n" + notes_within(read, notes, MOST - len(body) - len(said_filed) - 2)
-    start.write(records / "body.md", whole)
-    code, said = requesting.host(build, requesting.GH, "pr", "list", "--head", read["branch"], "--state", "open", "--json", "number,url")
+    machinery.write(records / "body.md", whole)
+    code, said = machinery.host(build, machinery.GH, "pr", "list", "--head", read["branch"], "--state", "open", "--json", "number,url")
     listed = load_list(said) if code == 0 else []
     if listed:
-        code, said = requesting.host(build, requesting.GH, "pr", "edit", read["branch"], "--title", title, "--body-file", str(records / "body.md"))
+        code, said = machinery.host(build, machinery.GH, "pr", "edit", read["branch"], "--title", title, "--body-file", str(records / "body.md"))
         url = listed[0].get("url", "")
     else:
-        code, said = requesting.host(build, requesting.GH, "pr", "create", "--base", default or "main", "--head", read["branch"], "--title", title,
+        code, said = machinery.host(build, machinery.GH, "pr", "create", "--base", default or "main", "--head", read["branch"], "--title", title,
                                      "--body-file", str(records / "body.md"))
-        url = start.last(said)
+        url = machinery.last(said)
     if code != 0:
-        print(f"The code host did not take the pull request ({start.last(said)}): the branch is sent. Next: {own('deliver', read)}", file=out)
+        print(f"The code host did not take the pull request ({machinery.last(said)}): the branch is sent. Next: {own('deliver', read)}", file=out)
         return 1
     kept = load_json(records / DELIVERED) or {}
-    held_ = {**kept, "url": url, "branch": read["branch"], "into": default or "main", "head": head, "at": start.now(), "again": bool(listed), "issues": made}
-    start.write(records / DELIVERED, json.dumps(held_, indent=2) + "\n")
-    start.write(records / requesting.OPENED, json.dumps(held_, indent=2) + "\n")
+    held_ = {**kept, "url": url, "branch": read["branch"], "into": default or "main", "head": head, "at": machinery.now(), "again": bool(listed), "issues": made}
+    machinery.write(records / DELIVERED, json.dumps(held_, indent=2) + "\n")
+    machinery.write(records / machinery.OPENED, json.dumps(held_, indent=2) + "\n")
     print(f"The pull request is {'brought up to date' if listed else 'opened'}: {url}  ({len(made)} saved questions filed as issues)", file=out, flush=True)
     try:
-        green, lines = requesting.watch({**read, "made": records}, build, requesting.GH, minutes)
-    except requesting.Refused as error:
+        green, lines = machinery.watch({**read, "made": records}, build, machinery.GH, minutes)
+    except machinery.Refused as error:
         print(f"Its checks could not be watched ({error}). Next: {own('deliver', read)}", file=out)
         return 0
     print(lines[0] if lines else "No check said anything.", file=out)
@@ -1892,8 +1954,8 @@ def main(arguments, out=sys.stdout, machine=None):
         print(__doc__, file=out)
         return 0 if not arguments else 2
     verb, folder, rest = arguments[0], arguments[1], arguments[2:]
-    if start.questions.absent(folder):
-        print(start.questions.absent(folder), file=out)
+    if planned.questions.absent(folder):
+        print(planned.questions.absent(folder), file=out)
         return 1
     name = None
     if "--as" in rest:
@@ -1905,8 +1967,8 @@ def main(arguments, out=sys.stdout, machine=None):
         if not NAME.match(name):
             print(f"`{name}` is no name for a build: small letters, figures and dashes.", file=out)
             return 2
-    read = start.load(folder)
-    machine = machine or steer.Machine(read["project"])
+    read = planned.load(folder)
+    machine = machine or machinery.Machine(read["project"])
     try:
         read, machine, of_tree = home_of(read, machine)
         said = name if name is not None else of_tree
@@ -1949,7 +2011,7 @@ def main(arguments, out=sys.stdout, machine=None):
         elif verb == "read":
             return read_slice(read, build, records, out)
         return 0
-    except (Stopped, steer.Refused, start.Refused, end.Refused, reading.Refused) as error:
+    except (Stopped, machinery.Refused, reader.Refused) as error:
         print(f"Could not run: {error}", file=out)
         return 1
 

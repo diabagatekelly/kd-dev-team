@@ -31,7 +31,7 @@ def _load(name):
     return module
 
 
-ts = _load("test_start")           # the playhouse's plan as a project, and a machine in order
+ts = _load("test_planned")         # the playhouse's plan as a project, and a machine in order
 build = _load("build")
 RIGHTS = {"nameWithOwner": "someone/something", "viewerPermission": "WRITE", "hasIssuesEnabled": True}
 MUTATE = "kd-mutate"               # the made-up command that runs the project's mutation tool
@@ -63,6 +63,7 @@ class Owner(ts.Fake):
         self.hosted, self.pushed, self.label_taken, self.report, self.ran_in, self.drew = [], [], True, None, [], []
         self.bites, self.scripts = {"types", "lint", "unused", "duplicate", "fails", "no-test"}, None      # the planted faults this project's check fails on
         self.checks = [{"name": "check", "bucket": "pass", "link": "https://example.org/runs/1/job/2"}]
+        self.gh = {}            # the code host's answer to the first words of a command, where a test says otherwise
 
     def within(self, folder):
         twin = self.__class__.__new__(self.__class__)
@@ -74,6 +75,9 @@ class Owner(ts.Fake):
         if not shell and pathlib.Path(command[0]).name in ("gh", "gh.exe"):
             words = command[1:]
             self.hosted.append(words)
+            told = next((answer for first, answer in self.gh.items() if tuple(words[:len(first)]) == first), None)
+            if told is not None:
+                return told
             if words[:1] == ["--version"]:
                 return 0, "gh version 2.80.0"
             if words[:2] == ["auth", "status"]:
@@ -293,10 +297,10 @@ class Begin(Building):
 
     def test_what_is_set_up_outside_and_not_signed_in_is_said_and_does_not_keep_the_build_from_beginning(self):
         # A real build, 2026-12-25: on stand-ins, `begin` refused for a sign-in that its own line said no step of the build needs.
-        looked = build.steer.looked
+        looked = build.planned.looked
         row = ("set up outside: the cloud account", build.NO, "an account, on the owner's machine: yours to set up; `examplecli` is installed and `examplecli whoami` "
                "did not answer as signed in: signing in is yours, in your own terminal; needed first at the step that first puts the product there", "")
-        with mock.patch.object(build.steer, "looked", lambda read, machine: [*looked(read, machine), row]):
+        with mock.patch.object(build.planned, "looked", lambda read, machine: [*looked(read, machine), row]):
             said = self.says("begin", "--yes")
         self.assertIn(f"- {build.UNSHOWN}: set up outside: the cloud account:", said)
         self.assertIn("This does not keep the build from beginning: it stops, and says so, only where it reaches a step that needs it", said)
@@ -350,22 +354,65 @@ class Begin(Building):
                                                         r"beside it under a name of its own, .*build\.py\" begin planning/slice-001 --as NAME --yes$")
         self.assertIn("Yes. Work in:", self.says("begin", "--as", "again", "--yes"))
 
-    def test_what_the_stacks_proof_left_is_put_on_the_plan_as_merged(self):
-        # The proof's branch is made from the plan as it was laid before its merge (`refs/kd/plan`), which the default branch never holds.
-        laid = self.git("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "The plan, laid for the proof")
+    def kept_by_an_older_plugin(self):
+        """The owner's yes as the steering script of an older plugin kept it: in the same place, in the same form."""
+        folder = build.allow.build_folder(build.allow.data_folder(), self.owner / "planning" / self.name)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / build.allow.YES).write_text(json.dumps({"slice": (self.owner / "planning" / self.name).resolve().as_posix(), "at": "2026-12-21T10:00:00Z",
+                                                         "covers": ["every session of the build (step 0, the cut, each step, the end's readers and fixers)"],
+                                                         "not covered": ["merging the pull request"], "holds": {"install": "uv sync --frozen", "machine": [], "browser": True}}),
+                                              encoding="utf-8")
+
+    def proof_left(self):
+        """What the stack's proof of an older plugin (0.1.34 to 0.2.0) left before the plan's merge: the plan laid as one commit (`refs/kd/plan`), the
+        build's branch made from it with step 0 committed on it and its register keeping `before the merge`, the yes it asked kept, and its drawing
+        in the slice's folder; then the plan merged with that drawing, and the default branch moved on. The head of the proof's branch."""
+        laid = self.git("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "The plan as it stood before its merge, laid for the stack's proof: in no pull request")
         self.git("update-ref", "refs/kd/plan", laid)
         self.git("worktree", "add", "-q", "-b", "build/slice-001", str(self.copy), laid)
         self.lay({"check.sh": "true\n"}, self.copy)
         self.git("add", "--", "check.sh", where=self.copy)
         self.git("commit", "-q", "-m", "Step 0", where=self.copy)
-        self.lay({"README.md": "# The playhouse\n"})
-        self.commit("A commit of the default branch after the plan")
-        steered = io.StringIO()
-        self.assertEqual(build.steer.main(["yes", str(self.owner / "planning" / self.name)], steered, self.machine), 0, steered.getvalue())
-        self.assertIn("Yes. Work in:", self.says("begin"), "the yes given at the proof covers the build after the merge, as it told the owner")
-        self.assertEqual(self.git("rev-list", "--count", "main..build/slice-001"), "1", "step 0's commit alone, now on the default branch")
-        self.assertEqual(self.git("merge-base", "main", "build/slice-001"), self.git("rev-parse", "main"))
-        self.assertTrue((self.copy / "check.sh").is_file() and (self.copy / "README.md").is_file())
+        self.lay({"building/slice-001/register.json": json.dumps({"before the merge": {"default": laid, "stack": "1", "at": "2026-12-21T10:00:00Z"},
+                                                                   "step 0": {"how": "install, checks, tests"}})}, self.copy)
+        self.kept_by_an_older_plugin()
+        self.lay({"planning/slice-001/014_proven.md": "# The stack proven: Slice 1\n\n<!-- drawn from: 1; proven: yes -->\n\nThe stack was proven in the build's "
+                                                     "worktree on 2026-12-21: install, checks, tests.\n\n- Once the plan is merged, the build goes on in that worktree.\n"})
+        self.commit("The plan of slice 1, merged with the proof's drawing")
+        return self.git("rev-parse", "build/slice-001")
+
+    def test_what_an_earlier_proof_of_the_stack_left_is_never_built_over_and_the_build_goes_beside_it(self):
+        # 2026-12-26: the stack's proof before the plan's pull request was taken out; its worktree is no longer put on the plan as merged and built in.
+        head = self.proof_left()
+        refused = (r"^No: .*/project-builds/slice-001 holds what an earlier proof of the stack left, on build/slice-001\. Next: build the slice beside it under a "
+                   r"name of its own, .*build\.py\" begin planning/slice-001 --as NAME --yes$")
+        for words in ((), ("--yes",)):
+            said = self.says("begin", *words, code=1)
+            self.assertRegex(said.strip().splitlines()[-1], refused)
+            self.assertNotIn("Yes. Work in:", said)
+        self.assertEqual(self.git("rev-parse", "build/slice-001"), head, "the proof's branch is left as it was")
+        self.assertFalse((self.copy / "building" / "slice-001" / build.PARTS).exists())
+        self.assertRegex(self.says("check", code=1), r"^Could not run: the build of slice-001 has not begun", "the yes kept for the proof begins nothing")
+        (self.copy / "building" / "slice-001" / "register.json").unlink()
+        self.assertRegex(self.says("begin", "--yes", code=1).strip().splitlines()[-1], refused, "found by the plan it was laid on, its register gone")
+        said = self.says("begin", "--as", "again", "--yes")
+        again = self.copy.with_name("slice-001-again")
+        self.assertIn(f"Yes. Work in: {again.as_posix()}  (branch build/slice-001-again)", said)
+        self.assertEqual(self.git("merge-base", "main", "build/slice-001-again"), self.git("rev-parse", "main"), "made from the plan as merged")
+        self.assertFalse((again / "check.sh").exists(), "nothing of the proof's step 0: the build lays its own foundation")
+        self.assertNotIn("014_proven.md", said, "the proof's drawing is no document of the plan to read")
+        self.assertIn("Noted under", self.says("note", "chose", "a name", "the proof's worktree is left as it was"))
+
+    def test_a_worktree_on_the_builds_branch_this_script_did_not_begin_is_taken_up_only_on_the_owners_yes_given_now(self):
+        self.git("worktree", "add", "-q", "-b", "build/slice-001", str(self.copy), "main")
+        self.kept_by_an_older_plugin()
+        said = self.says("begin", code=1)
+        self.assertIn(f"and no worktree of this build is there ({self.copy.as_posix()}, branch build/slice-001, made by none of this script's commands): "
+                      "that yes is not used.", said)
+        self.assertRegex(said.strip().splitlines()[-1], r"^No: nothing is made before the owner's yes\.")
+        self.assertRegex(self.says("check", code=1), r"^Could not run: the build of slice-001 has not begun")
+        self.assertIn(f"Yes. Work in: {self.copy.as_posix()}  (branch build/slice-001)", self.says("begin", "--yes"))
+        self.assertIn("Yes. Work in:", self.says("begin"), "begun, it is picked up")
 
     def test_before_it_has_begun_no_other_command_runs_and_no_command_at_all_lists_them(self):
         for verb in ("check", "gates", "holds", "mutation", "screens", "ready", "read", "deliver"):
@@ -376,6 +423,67 @@ class Begin(Building):
             self.assertIn(f"build.py {verb} SLICE", said.getvalue())
         self.assertEqual(said.getvalue().count("Does: "), len(build.VERBS), "each with what it does, what it changes, how long it takes and what makes it say no")
         self.assertEqual([verb for verb, _more, _says in build.COMMANDS], list(build.VERBS[1:]))
+
+
+class BeginOnThisMachine(Building):
+    """Each check `begin` makes of this machine and the plan, as it says them: what is missing or at another version, each with the owner's own line."""
+    PYTHON = {"name": "Runtime", "what": "Python", "version": "3.14", "check": "python3 --version", "install": "uv python install 3.14"}
+
+    def needing(self, *needs):
+        patched = mock.patch.object(build.planned.stack, "machine_needs", lambda sections: list(needs))
+        patched.start()
+        self.addCleanup(patched.stop)
+
+    def test_all_in_order_every_check_holds(self):
+        self.needing(self.PYTHON)
+        self.machine.told.append(("python3 --version", (0, "Python 3.14.2")))
+        said = self.says("begin", "--yes")
+        for line in ("- yes: the plan:", "- yes: merged:", f"- yes: the worktree: the build's worktree can be made at {self.copy.as_posix()}, on the branch build/slice-001",
+                     "- yes: Python 3.14: `python3 --version` says Python 3.14", "- yes: the stack's install tool: `uv` is on this machine; the install itself is run by "
+                     "the builder in the worktree", "- yes: the session's command: `claude` is on this machine: the build's one reader is started with it",
+                     "- yes: the code host's tool: installed and signed in", "- yes: the repository reached", "- yes: a pull request and an issue may be opened",
+                     "To install or change on this machine, by you, in your own terminal: none."):
+            self.assertIn(line, said)
+        self.assertNotIn("step 0", said)
+
+    def test_a_runtime_of_another_version_is_a_no_with_the_owners_one_line_and_nothing_is_installed(self):
+        self.needing(self.PYTHON)
+        self.machine.told.append(("python3 --version", (0, "Python 3.12.4")))
+        said = self.says("begin", "--yes", code=1)
+        self.assertIn("- no: Python 3.14: `python3 --version` said: Python 3.12.4. It is to be on this machine at the stack's version, installed by you", said)
+        self.assertIn("To install or change on this machine, by you, in your own terminal: \n  uv python install 3.14", said)
+        self.nothing_made()
+
+    def test_a_stack_drawn_before_the_machine_was_named_says_its_runtime_is_proven_by_the_build(self):
+        self.needing()
+        said = self.says("begin", code=1)
+        self.assertIn("- not shown: the runtime: the stack names nothing under `## The machine`, as one drawn before 0.1.37 does: what the machine must have is "
+                      "proven by the build, where the install and the check are run", said)
+        self.assertNotIn("step 0", said)
+
+    def test_what_is_not_on_this_machine_is_each_a_no_with_the_owners_line(self):
+        self.machine.missing |= {"uv", "claude"}
+        self.machine.browsing = None
+        self.machine.gh[("--version",)] = (127, "`gh` is not on this machine")
+        with mock.patch.object(build.planned.platform, "system", lambda: "Darwin"):
+            said = self.says("begin", "--yes", code=1)
+        for line in ("- no: the stack's install tool: `uv`, which the stack's install runs, is not on this machine", "- no: the session's command: `claude`",
+                     "- no: a browser: the slice has screens and no browser of Chrome's kind", "- no: the code host's tool: `gh` is not installed", "  brew install gh"):
+            self.assertIn(line, said)
+        self.nothing_made()
+
+    def test_a_code_host_signed_out_an_account_that_may_not_push_or_a_repository_with_no_issues_is_a_no(self):
+        self.machine.gh[("auth", "status")] = (1, "You are not logged in")
+        self.assertIn("  gh auth login", self.says("begin", code=1))
+        self.machine.gh[("auth", "status")] = (0, "Logged in to github.com")
+        self.machine.gh[("repo", "view")] = (0, json.dumps({**RIGHTS, "viewerPermission": "READ"}))
+        self.assertIn("may not push to someone/something (its permission there: READ)", self.says("begin", code=1))
+        self.machine.gh[("repo", "view")] = (0, json.dumps({**RIGHTS, "hasIssuesEnabled": False}))
+        self.assertIn("  gh repo edit someone/something --enable-issues", self.says("begin", code=1))
+
+    def test_a_folder_already_where_the_worktree_goes_is_a_no(self):
+        self.copy.mkdir(parents=True)
+        self.assertIn("is there already and is no worktree of this build's: it is moved away by you", self.says("begin", "--yes", code=1))
 
 
 class Notes(Building):
@@ -420,7 +528,7 @@ class TheCheck(Building):
         folder = pathlib.Path(tempfile.mkdtemp(prefix="kd-end-")).resolve()
         self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
         self.git("worktree", "add", "-q", "--detach", str(folder / "copy"), head)
-        (folder / build.start.MAKER).write_text("999999999\n", encoding="utf-8")      # a process no longer running
+        (folder / build.machinery.MAKER).write_text("999999999\n", encoding="utf-8")      # a process no longer running
         said = self.says("check")
         self.assertIn(f"Taken away first, left by a run cut off before it could: 1 clean copy ({(folder / 'copy').as_posix()})", said)
         self.assertFalse(folder.exists())
@@ -492,7 +600,7 @@ class TheCheck(Building):
                     "pyproject.toml": "[project]\nname = \"y\"\n\n[tool.ruff]\nselect = []\n", ".eslintignore": "src/\n", ".prettierignore": "dist/\nsrc/made/\n",
                     "eslint.config.js": "export default []\n", "src/price.py": PRICE + "x = compute()  # noqa: F821\n",
                     "tests/test_price.py": "import unittest\n\n@unittest.skip('later')\nclass T(unittest.TestCase):\n    pass\n"})
-        with mock.patch.object(build.start, "command_of", lambda read, name: {"check": "npm run check", "install": ""}.get(name, "")):
+        with mock.patch.object(build.planned, "command_of", lambda read, name: {"check": "npm run check", "install": ""}.get(name, "")):
             said = self.says("check")
         self.assertIn("Changed since the build's first commit, of what may be a gate (a tool's settings, an ignore list, a command the check runs): 6.", said)
         for line in ("- .eslintignore: the list of what a check passes over grew by 1 (the first: `src/`)",
@@ -521,7 +629,7 @@ class TheCheck(Building):
         self.begun()
         self.built({"package.json": json.dumps({"scripts": before}), "src/price.py": PRICE}, "The foundation")
         self.built({"package.json": json.dumps({"scripts": after})})
-        with mock.patch.object(build.start, "command_of", lambda read, name: {"check": "pnpm run check", "install": ""}.get(name, "")):
+        with mock.patch.object(build.planned, "command_of", lambda read, name: {"check": "pnpm run check", "install": ""}.get(name, "")):
             self.assertIn("a command the check runs): 0.", self.says("check"))
 
     def test_a_first_commit_alone_changes_no_setting(self):
@@ -616,8 +724,8 @@ class Gates(Building):
             copy = pathlib.Path(at) / "src/kd-gate-duplicate-b.ts"
             twice = command.endswith("check:static") and copy.exists() and "total + seats" in copy.read_text(encoding="utf-8")
             return code, said + ("\nClone found (typescript): src/kd-gate-duplicate-a.ts and src/kd-gate-duplicate-b.ts" if twice else "")
-        command_of = build.start.command_of
-        with mock.patch.object(build.start, "command_of", lambda read, name: {"check": "pnpm run check", "install": ""}.get(name, command_of(read, name))), \
+        command_of = build.planned.command_of
+        with mock.patch.object(build.planned, "command_of", lambda read, name: {"check": "pnpm run check", "install": ""}.get(name, command_of(read, name))), \
                 mock.patch.object(self.machine, "check_says", says):
             said = self.says("gates")
         self.assertIn("- lint (a `debugger` left in the code): caught by `pnpm run check:static`\n", said)
@@ -670,8 +778,8 @@ class Gates(Building):
         self.machine.scripts = {"check:types": ("types",), "check:lint": ("lint",), "check:unused": ("unused",), "check:duplication": ("duplicate",),
                                 "check:unit": ("fails", "no-test"), "check:secrets": (), "journeys": ()}
         self.machine.bites -= {"duplicate"}       # the tool finds the copy, says so, and ends with 0
-        command_of = build.start.command_of
-        with mock.patch.object(build.start, "command_of", lambda read, name: {"check": "pnpm run check", "install": ""}.get(name, command_of(read, name))):
+        command_of = build.planned.command_of
+        with mock.patch.object(build.planned, "command_of", lambda read, name: {"check": "pnpm run check", "install": ""}.get(name, command_of(read, name))):
             said = self.says("gates")
         self.assertIn(f"6 faults planted in a clean copy of {head[:7]} (TypeScript), and each of the check's 7 scripts run by itself (`pnpm run NAME`), and first with each "
                       "fault taken out. It takes about three checks.", said)
@@ -697,8 +805,8 @@ class Gates(Building):
         self.built({"package.json": json.dumps({"scripts": {"check": 'pnpm run "/^check:/"', "check:types": "tsc --noEmit", "check:unit": "node --test --experimental-test-coverage --test-coverage-lines=80"}}),
                     "src/price.ts": product, "tests/price.test.ts": "import test from 'node:test'\nimport { price1 } from '../src/price.ts'\n\ntest('renew-and-pay / 1', () => {\n  price1(1)\n})\n"})
         self.machine.scripts = {"check:types": ("types",), "check:unit": ("fails", "no-test")}
-        command_of, plants, seen = build.start.command_of, build.plants, []
-        with mock.patch.object(build.start, "command_of", lambda read, name: {"check": "pnpm run check", "install": ""}.get(name, command_of(read, name))), \
+        command_of, plants, seen = build.planned.command_of, build.plants, []
+        with mock.patch.object(build.planned, "command_of", lambda read, name: {"check": "pnpm run check", "install": ""}.get(name, command_of(read, name))), \
                 mock.patch.object(build, "plants", lambda read, build_: seen.append(plants(read, build_)) or seen[-1]):
             said = self.says("gates")
         self.assertIn("- no-test (code no test runs, as much again as the product has, in a file the tests load): caught by `pnpm run check:unit`\n", said, "the limit is seen")
@@ -733,7 +841,7 @@ class Gates(Building):
     def test_a_language_it_plants_nothing_in_is_said_and_holds_nothing(self):
         records = self.begun()
         self.built({"src/price.go": "package price\n"})
-        for path in [each for each in build.builder.files(self.machine.within(self.copy)) if each.endswith(".py")]:
+        for path in [each for each in build.planned.files(self.machine.within(self.copy)) if each.endswith(".py")]:
             (self.copy / path).unlink()
         said = self.says("gates")
         self.assertIn("Not proved for this language: the faults this script plants are written in TypeScript, JavaScript and Python.", said)
@@ -775,7 +883,7 @@ class Holds(Building):
         drawn = ["- **sign-in / A2.1**: Given one browser, when it returns, then it is signed in.", "- **sign-in / A2.2**: Given another browser, when it returns, then it is not.",
                  "- **security / A5.3**: Given a wrong name, when it is tried, then the refusal does not say so."]
         self.built({"tests/test_in.py": "# A2 and A2.2\n# A5\n" + A_TEST})
-        with mock.patch.object(build.start, "rows", lambda read: (rows, [])), mock.patch.object(build.start.plan_, "criteria", lambda read: ([], drawn)):
+        with mock.patch.object(build.planned, "rows", lambda read: (rows, [])), mock.patch.object(build.planned.plan_, "criteria", lambda read: ([], drawn)):
             found = build.criteria(self.read())
             said = self.says("holds")
         self.assertEqual([each["name"] for each in found], ["sign-in / 1", "sign-in / A2.1", "sign-in / A2.2", "security / A5.3", "A9"])
@@ -913,13 +1021,47 @@ class Mutation(Building):
 WHITE, BLACK = (255, 255, 255), (0, 0, 0)
 
 
+def filtered_png(path, width, height, colour=(255, 255, 255, 255), dots=(), filters=(0,)):
+    """A PNG of eight bits a channel, RGBA, each row filtered by the next of `filters` in turn; `dots` are (x, y, colour) put over the colour."""
+    rows = [[list(colour) for _x in range(width)] for _y in range(height)]
+    for x, y, each in dots:
+        rows[y][x] = list(each)
+    raw, before = b"", [0] * (width * 4)
+    for at, row in enumerate(rows):
+        line = [value for pixel in row for value in pixel]
+        kind, out = filters[at % len(filters)], []
+        for i, value in enumerate(line):
+            left, up, corner = (line[i - 4] if i >= 4 else 0), before[i], (before[i - 4] if i >= 4 else 0)
+            guess = left + up - corner
+            near = min((abs(guess - left), 0, left), (abs(guess - up), 1, up), (abs(guess - corner), 2, corner))[2]
+            out.append((value - (0, left, up, (left + up) // 2, near)[kind]) & 255)
+        raw += bytes([kind] + out)
+        before = line
+
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    pathlib.Path(path).write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+                                   + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+class ThePictures(unittest.TestCase):
+    def test_a_png_is_read_whatever_filter_each_row_was_written_with(self):
+        dots = [(1, 1, (200, 10, 30, 255)), (3, 2, (0, 0, 0, 128))]
+        with tempfile.TemporaryDirectory() as here:
+            filtered_png(pathlib.Path(here) / "a.png", 5, 4, dots=dots, filters=(0, 1, 2, 3, 4))
+            filtered_png(pathlib.Path(here) / "b.png", 5, 4, dots=dots)
+            self.assertEqual(build.pixels(pathlib.Path(here) / "a.png"), build.pixels(pathlib.Path(here) / "b.png"))
+            width, height, held = build.pixels(pathlib.Path(here) / "a.png")
+        self.assertEqual((width, height, held[(1 * 5 + 1) * 4:(1 * 5 + 1) * 4 + 4]), (5, 4, bytes((200, 10, 30, 255))))
+
+
 class Screens(Building):
     """This machine's browser is stood in for at the end's own seam, and draws 360 across unless a test says otherwise."""
 
     def setUp(self):
         super().setUp()
         self.shots, self.across = {}, 360
-        patched = mock.patch.object(build.end, "capture", self.capture)
+        patched = mock.patch.object(build.machinery, "capture", self.capture)
         patched.start()
         self.addCleanup(patched.stop)
 
@@ -946,12 +1088,12 @@ class Screens(Building):
         self.assertTrue(states["S4"].startswith((compared / "S4.png").as_posix()), "a page saved as HTML is drawn by the same browser")
         self.assertEqual((states["S5"], states["S6"]), ("noted", "not saved"))
         self.assertTrue(kept["measured"])
-        width, height, pixels = build.end.pixels(compared / "S2.png")
+        width, height, pixels = build.pixels(compared / "S2.png")
         self.assertEqual((width, height), (360 + build.GAP + 360, 9), "the approved page, a band, and the build's, as long as the longer")
         row = lambda number: pixels[number * width * 4:(number + 1) * width * 4]
         self.assertEqual(row(0), bytes((*WHITE, 255)) * 360 + b"\x80\x80\x80\xff" * build.GAP + bytes((*BLACK, 255)) * 360)
         self.assertEqual(row(8)[:4], bytes((*WHITE, 255)), "white under the shorter of the two")
-        self.assertEqual(build.end.pixels(compared / "S2.png", 2)[:2], (width, 2), "a picture is read as far as it is asked for")
+        self.assertEqual(build.pixels(compared / "S2.png", 2)[:2], (width, 2), "a picture is read as far as it is asked for")
         self.assertNotRegex(said, r"differs on|the same|% of the picture")
         self.assertIn("In each picture the approved page is on the left and yours on the right, 360 across, drawn by this machine's browser. Nothing is counted", said)
         self.assertIn("- S1 (renew.html): " + (compared / "S1.png").as_posix(), said)
@@ -991,7 +1133,7 @@ class Screens(Building):
         said = self.says("screens")
         states = json.loads((records / "screens.json").read_text(encoding="utf-8"))["states"]
         self.assertEqual(states["S1"], f"{(compared / 'S1.png').as_posix()}; at twice the size: {(compared / 'S1-twice.png').as_posix()}; close: none saved")
-        self.assertEqual(build.end.pixels(compared / "S1-twice.png")[:2], (180 + build.GAP + 180, 6))
+        self.assertEqual(build.pixels(compared / "S1-twice.png")[:2], (180 + build.GAP + 180, 6))
         self.assertEqual(states["S2"], f"{(compared / 'S2.png').as_posix()}; at twice the size: not saved (S2-twice.png, the whole page 180 across); close: none saved")
         self.assertEqual(states["S4"], f"{(compared / 'S4.png').as_posix()}; at twice the size: {(compared / 'S4-twice.png').as_posix()}; close: none saved", "a page saved as HTML is drawn at both sizes")
         self.assertIn(", drawn by the project's Playwright.", said)
@@ -1014,7 +1156,7 @@ class Screens(Building):
         with mock.patch.object(build, "ROWS", 3):
             self.says("screens")
         compared = records / "screens" / "compared"
-        self.assertEqual(build.end.pixels(compared / "S1.png")[:2], (360 + build.GAP + 360, 3))
+        self.assertEqual(build.pixels(compared / "S1.png")[:2], (360 + build.GAP + 360, 3))
         self.assertIn(f"(the first 3 rows of each; the approved page is 4 long and yours 9, whole at {(compared / 'S1-approved.png').as_posix()} and "
                       f"{(records / 'screens' / 'S1.png').as_posix()})", json.loads((records / "screens.json").read_text(encoding="utf-8"))["states"]["S1"])
 
@@ -1032,7 +1174,7 @@ class Screens(Building):
         records = self.begun()
         (records / "screens").mkdir()
         (records / "screens" / "S1.png").write_bytes(png(360, 4, WHITE))
-        with mock.patch.object(build.end, "capture", lambda page, into: (False, "no browser on this machine")):
+        with mock.patch.object(build.machinery, "capture", lambda page, into: (False, "no browser on this machine")):
             self.assertIn("- S1 (renew.html): not measured: no browser on this machine", self.says("screens"))
         self.assertFalse(json.loads((records / "screens.json").read_text(encoding="utf-8"))["measured"])
 
@@ -1057,7 +1199,7 @@ class Ready(Screens):
     def all_held(self, records):
         rows = build.criteria(self.read())
         head = self.built({"src/price.py": PRICE, "tests/test_price.py": "# " + ", ".join(row["name"] for row in rows) + "\n" + A_TEST})
-        (records / "parts.md").write_text("".join(f"- {part}: src/price.py\n" for part in build.start.parts(self.read())), encoding="utf-8")
+        (records / "parts.md").write_text("".join(f"- {part}: src/price.py\n" for part in build.planned.parts(self.read())), encoding="utf-8")
         (records / "mutation").write_text(MUTATE + "\n", encoding="utf-8")
         (records / "screens").mkdir(exist_ok=True)
         for state in build.approved(self.read()):
@@ -1139,11 +1281,11 @@ class TheReader(Building):
         self.sessions = []
         found = [{"place": "src/price.py:2", "meets": "five seats cost less than four", "command": "python3 -c 'print(price(5))'", "ran": True, "grave": True},
                  {"place": "src/price.py:4", "meets": "it might round wrongly", "command": "", "ran": False, "grave": False}]
-        with mock.patch.object(build.conduct, "session", self.session(found)):
+        with mock.patch.object(build.reader, "session", self.session(found)):
             said = self.says("read")
         self.assertEqual(len(self.sessions), 1)
         session = self.sessions[0]
-        self.assertEqual(session["environ"]["KD_MODEL"], build.sessions.OPUS)
+        self.assertEqual(session["environ"]["KD_MODEL"], build.reader.OPUS)
         self.assertTrue((session["project"] / "src" / "price.py").is_file())
         self.assertFalse((session["project"] / "planning").exists(), "the reader is given no plan")
         self.assertFalse((session["project"] / "building").exists())
@@ -1158,14 +1300,14 @@ class TheReader(Building):
         self.begun()
         self.built({"src/price.py": PRICE})
         self.sessions = []
-        with mock.patch.object(build.conduct, "session", self.session([])):
+        with mock.patch.object(build.reader, "session", self.session([])):
             self.assertRegex(self.says("read").strip().splitlines()[-1], r"^Next: .*build\.py\" deliver planning/slice-001$")
 
 
 class Deliver(Building):
     def setUp(self):
         super().setUp()
-        patched = mock.patch.object(build.requesting, "sleep", lambda seconds: None)
+        patched = mock.patch.object(build.machinery, "sleep", lambda seconds: None)
         patched.start()
         self.addCleanup(patched.stop)
 
@@ -1270,8 +1412,8 @@ class Deliver(Building):
         self.said_ready(records, self.built({"src/price.py": PRICE}))
         (records / "pull-request.md").write_text("Renew a season ticket\n\nA subscriber renews.\n", encoding="utf-8")
         self.machine.checks = [{"name": "check", "bucket": "fail", "link": "https://example.org/runs/1/job/2"}]
-        with mock.patch.object(build.requesting, "steps_ran", lambda machine, gh, check: True), \
-                mock.patch.object(build.requesting, "failing_lines", lambda machine, gh, check: "1 test failed"):
+        with mock.patch.object(build.machinery, "steps_ran", lambda machine, gh, check: True), \
+                mock.patch.object(build.machinery, "failing_lines", lambda machine, gh, check: "1 test failed"):
             said = self.says("deliver")
         self.assertIn("Red on", said)
         self.assertRegex(said.strip().splitlines()[-1], r"^Not green\. The failing lines are kept in .*red-1\.txt\. A red check is yours to mend, without asking: mend the code, commit, "
