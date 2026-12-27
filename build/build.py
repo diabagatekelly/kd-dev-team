@@ -10,7 +10,9 @@ file read.
     python3 -I build.py begin SLICE [--yes] [--as NAME]
         Does: checks this machine and the plan, and says what the owner's one yes covers. With `--yes` (on the owner's word, once) makes the
         build's worktree `PROJECT-builds/SLICE` beside the project on the branch `build/SLICE`, from the default branch, and prints the folder
-        to work in, what to read, the facts to check and the stack's commands. `--as NAME` builds the slice again beside an earlier build
+        to work in, what to read (each document once, with its size and the total: of a document and the drawing made of it, the one that
+        holds what the build relies on, with what the other adds; the research's sources apart, not to read whole), the facts to check and
+        the stack's commands. `--as NAME` builds the slice again beside an earlier build
         (`PROJECT-builds/SLICE-NAME`, branch `build/SLICE-NAME`). Run again later, it prints the same and makes nothing.
         Without `--yes`, a yes on record is used only where this build's worktree is there: the build is picked up, and a worktree the stack's
         proof left is put on the plan as merged (the proof's yes covers the build, as it told the owner). Where the worktree is gone, it says
@@ -332,17 +334,104 @@ COMMANDS = (
 NOT_COVERED = "merging the pull request; anything deleted that the build did not make; anything outside the project; a question that is yours"
 
 
+# Most stages keep the document a session wrote and the drawing a script made of it, and a real builder read both of each pair, ran `diff` between
+# them, and read the research's saved pages, through the shell, whose output was cut: its context was cut to a summary a quarter of an hour in
+# (2026-12-26). Of each pair one is read, the one that holds what the build relies on, and the other is named beside it with what it adds:
+# (the document's ending, the drawing's, the one read, what the other adds and when to open it; None: it adds nothing the build relies on).
+PAIRS = (("answers", "answered", "answered", "answers"),      # computed: the answers the drawing leaves out, by name
+         ("core", "cored", "cored", None),                   # the drawing carries each rule with its parts, the tie-breakers and the prototype
+         ("open-facts", "tested", "tested", "how each test was settled, the pages read and the script run: open it when a settled fact needs checking"),
+         ("design", "designed", "design", "each part's criteria written out beneath it (the answers' drawing names them all): open it to see one part's "
+                                          "criteria in one place"),
+         ("screens", "screened", "screened", "the part that draws the screens, why a figure on a page is the page's own, and why a list is never "
+                                             "empty: open it when a figure or an empty list is in doubt"),
+         ("stack", "stacked", "stacked", "the words of a pick's documentation that it does what it is for, where no forced boundary needs it: open it "
+                                         "when a pick is in doubt"),
+         ("readiness", "ready", "ready", None),                # the drawing carries every block of it in its tables
+         ("owner-list", "plan", "plan", "what happens if each thing left open of low harm stays so: open it when you meet one"))
+# What a slice's folder holds that is a source of the plan and not the plan: opened for one fact, never read whole.
+SOURCES = (("pages", "the pages saved for the research, which the facts quote"), ("_research", "the research: each fact with the words of its page"),
+           ("_questions", "the questions the answers settle, drawn from the library"), ("_tests", "the scripts the open facts ran"),
+           ("_read.md", "a second reader's verdicts on the answers' claims"))
+FOLDERS = (("_core", "the prototype the owner clicked through"), ("_screens", "the approved pages, one a state"))
+HOW_TO_READ = ("Read each with the file tool, whole, a part at a time where it is long, never through the shell (`cat` and the like), whose output "
+               "is cut without a word.")
+
+
+def words(path):
+    """How many words a file holds, or a folder's files together."""
+    path = pathlib.Path(path)
+    files = [each for each in path.rglob("*") if each.is_file()] if path.is_dir() else [path]
+    return sum(len(each.read_text(encoding="utf-8", errors="replace").split()) for each in files)
+
+
+def left_out(document, drawing):
+    """The blocks of a document (`## A7: ...`) whose own words (`Says:`) its drawing does not carry, by their kind: ["2 of kind fact (A3, A18)", ...].
+    A block with no such line is left out where the drawing names it nowhere: a fact's name stands in a criterion's (`item / A3.4`) without its words."""
+    flat = lambda text: re.sub(r"\s+", " ", text).strip()     # noqa: E731
+    drawn = flat(drawing.read_text(encoding="utf-8"))
+    kinds = {}
+    for block in re.split(r"(?m)^(?=## )", document.read_text(encoding="utf-8")):
+        name, says = re.match(r"## (\w+\d+)\b", block), re.search(r"(?m)^Says:\s*(.+?)\s*$", block)
+        if name and not (flat(says.group(1)) in drawn if says else re.search(rf"(?<![\w.]){name.group(1)}(?![\w])", drawn)):
+            kind = re.search(r"(?m)^Kind:\s*(.+?)\s*$", block)
+            kinds.setdefault(kind.group(1).lower() if kind else "no kind", []).append(name.group(1))
+    # Those that do not arise in the slice are counted: a plan drawn before the core had two hundred of them (the playhouse's).
+    return [f"{len(names)} that do not arise in this slice, each with why" if kind == "not here" else f"{len(names)} of kind {kind} ({', '.join(names)})"
+            for kind, names in kinds.items()]
+
+
 def documents(read, tree):
-    """The plan's documents in the order to read them, as paths in the worktree: the project's, then the slice's as they were written."""
+    """The plan's documents in the order to read them, as paths in the worktree, each once and with its size: the project's, then the slice's as
+    they were written, one of each pair of a document and its drawing with what the other adds; then the sources, apart, not to read whole."""
     planning, folder = read["planning"], read["folder"]
     at = lambda path: (pathlib.Path(tree) / start.relative(read, path)).as_posix()      # noqa: E731
-    lines = ["Of the project:", *[f"- {at(path)}" for path in sorted(planning.iterdir()) if path.is_file()], "Of the slice, in the order they were written:"]
+    size = lambda path: f"{words(path):,} words"     # noqa: E731
+    read_, sources, lines_of_sources, covered = [], [], [], []
+    lines = ["Of the project:"]
+    for path in sorted(planning.iterdir()):
+        if path.is_file() and not (path.suffix == ".html" and path.with_suffix(".md").is_file()):
+            read_.append(path)
+            page = path.with_suffix(".html")
+            lines.append(f"- {at(path)} ({size(path)})" + (f"; beside it, {at(page)} draws it as a page: open it to see how a pattern looks" if page.is_file() else ""))
+    lines.append("Of the slice, in the order they were written:")
+    ending = lambda path: re.sub(r"\.md$", "", path.name.partition("_")[2]) if re.match(r"\d+_", path.name) else None   # noqa: E731
     for path in sorted(folder.iterdir()):
-        if path.is_file():
-            lines.append(f"- {at(path)}")
-        elif path.is_dir():
+        source = next((why for end, why in SOURCES if path.name == end or (path.name.endswith(end) and re.match(r"\d+_", path.name))), None)
+        if source:
+            sources.append(path)
+            lines_of_sources.append(f"- {at(path)}{'/' if path.is_dir() else ''} ({size(path)}): {source}")
+            continue
+        if path.is_dir():
             held = sum(1 for each in path.rglob("*") if each.is_file())
-            lines.append(f"- {at(path)}/ ({held} files, read where a document names one)")
+            what = next((why for end, why in FOLDERS if path.name.endswith(end)), "files of the plan")
+            lines.append(f"- {at(path)}/ ({held} files, {size(path)}): {what}, each opened where a document names it")
+            continue
+        pair = next((each for each in PAIRS if ending(path) in each[:2]), None)
+        if pair is None:
+            read_.append(path)
+            lines.append(f"- {at(path)} ({size(path)})")
+            continue
+        other = path.with_name(path.name.replace(f"_{ending(path)}.md", f"_{pair[1] if ending(path) == pair[0] else pair[0]}.md"))
+        if ending(path) != pair[2] and other.is_file():
+            if pair[3] is None:
+                covered.append(at(path))
+            continue                                  # named beside the one read
+        read_.append(path)
+        line = f"- {at(path)} ({size(path)})"
+        if other.is_file() and pair[3] is not None:
+            adds = pair[3]
+            if adds == "answers":
+                found = left_out(other, path)
+                adds = (f"the answers its drawing leaves out, {'; '.join(found)}, each with what it rests on: open it for one of those" if found else
+                        "nothing of an answer the drawing leaves out, only each answer's fields as written: open it for an answer's own words")
+            line += f"; beside it, {at(other)} ({size(other)}) adds {adds}"
+        lines.append(line)
+    if covered:
+        lines.append(f"Not read, as the one beside each holds all of it: {', '.join(covered)}")
+    lines.insert(0, f"{sum(words(path) for path in read_):,} words in all. {HOW_TO_READ}")
+    if sources:
+        lines += ["", f"Not to read whole: open one when a fact needs checking ({sum(words(path) for path in sources):,} words):", *lines_of_sources]
     return lines
 
 

@@ -203,7 +203,7 @@ class Begin(Building):
             self.assertTrue((build.SHARED / page).is_file(), page)
         slice_ = (self.copy / "planning" / "slice-001").as_posix()
         documents = [line for line in said.splitlines() if line.startswith(f"- {slice_}/")]
-        self.assertEqual(documents[0], f"- {slice_}/004_slice.md")
+        self.assertRegex(documents[0], rf"^- {re.escape(slice_)}/004_slice\.md \(\d+ words\)$")
         self.assertLess(said.index("010_design.md"), said.index("012_stack.md"))
         self.assertIn(f"- {slice_}/011_screens/ (", said)
         self.assertIn("- check: sh check.sh", said)
@@ -220,6 +220,32 @@ class Begin(Building):
         self.assertEqual(self.git("status", "--porcelain", where=self.copy), "", "the build's records are in no commit")
         kept = build.allow.yes_kept(build.allow.data_folder(), self.owner / "planning" / "slice-001")
         self.assertEqual(kept["holds"]["install"], "uv sync --frozen")
+
+    def test_the_plan_is_listed_once_with_its_size_and_the_sources_apart(self):
+        # A real build, 2026-12-26: the builder read each document and the drawing made of it, ran `diff` between them, read the saved pages
+        # of the research, all through the shell, whose output was cut; its context was cut to a summary a quarter of an hour in.
+        said = self.says("begin", "--yes")
+        slice_, planning = (self.copy / "planning" / "slice-001").as_posix(), self.owner / "planning" / "slice-001"
+        words = lambda name: f"{len((planning / name).read_text(encoding='utf-8').split()):,}"   # noqa: E731
+        listed = said[said.index("\nThe plan, read whole"):said.index("\nThe facts the plan gives")]
+        for name in ("004_slice.md", "008_answered.md", "010_design.md", "011_screened.md", "012_stacked.md", "013_ready.md", "009_tested.md", "014_plan.md"):
+            self.assertIn(f"- {slice_}/{name} ({words(name)} words)", listed)
+        for name in ("008_answers.md", "010_designed.md", "011_screens.md", "012_stack.md", "009_open-facts.md", "014_owner-list.md", "013_readiness.md"):
+            self.assertEqual(listed.count(f"/{name}"), 1, f"{name} is named once, beside the one read")
+            self.assertNotIn(f"- {slice_}/{name}", listed, f"{name} is not to be read whole as well")
+        beside = next(line for line in listed.splitlines() if "/008_answers.md" in line)
+        self.assertIn(f"{slice_}/008_answers.md ({words('008_answers.md')} words) adds", beside)
+        self.assertIn("2 of kind fact (A198, A201)", beside, "the answers the drawing leaves out are named, so that nobody compares the two")
+        self.assertIn("202 that do not arise in this slice, each with why", beside, "and those that do not arise, counted")
+        self.assertIn("013_readiness.md", next(line for line in listed.splitlines() if line.startswith("Not read")))
+        sources = listed[listed.index("Not to read whole: open one when a fact needs checking"):]
+        for name in ("pages/", "006_research/", "007_questions/", "009_tests/", "009_read.md"):
+            self.assertIn(f"- {slice_}/{name}", sources)
+            self.assertNotIn(f"- {slice_}/{name}", listed[:listed.index("Not to read whole")])
+        self.assertIn(f"- {slice_}/011_screens/ (", listed[:listed.index("Not to read whole")], "the approved pages are the plan, opened where a document names one")
+        kept = [int(each.replace(",", "")) for each in re.findall(r"^- \S+ \(([\d,]+) words\)", listed[:listed.index("Not to read whole")], re.M)]
+        self.assertIn(f"{sum(kept):,} words in all", listed)
+        self.assertIn("Read each with the file tool, whole, a part at a time where it is long, never through the shell", listed)
 
     def test_a_plan_with_a_drawn_core_has_its_rules_and_tie_breakers_said_under_the_documents_and_one_with_none_says_nothing_of_it(self):
         (self.owner / "planning" / "slice-001" / "007_cored.md").write_text(
