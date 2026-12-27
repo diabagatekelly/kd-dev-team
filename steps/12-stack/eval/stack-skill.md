@@ -225,9 +225,10 @@ limits, and of a test's time, is followed by the rule, flag or setting that
 holds it, in brackets (`depth 4 (PLR1702)`), or by `(not held: <why>)`; a
 runner with no limit on a test's time is `not picked:`. The last two run once a
 slice, at its end, and say `once a slice`; every other row runs at
-every step. Imports and cycles need no tool of the stack: the build's
-own import rule holds them at every step, and the row's second cell
-reads `not picked: the build's import rule holds it`; no rule that
+every step. Imports and cycles are held by a tool of the stack like
+any other row: the established one for the language, its rules
+written from the design's parts. Where the slice is one part with
+nothing to keep apart, the row is `not picked: <why>`; no rule that
 holds something else is picked in its place.
 
 A criterion that says what the build, its checks or the code host's

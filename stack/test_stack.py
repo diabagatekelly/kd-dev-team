@@ -103,7 +103,7 @@ Harm: medium
 | secrets and workflows | gitleaks 8.21.2, leaving out planning/, building/, .kd/ | gitleaks detect | 0 |
 | format | ruff format, leaving out planning/, building/, .kd/ | uv run ruff format --check | a line 100 |
 | cognitive complexity | complexipy, a development dependency | uv run complexipy . | 15 |
-| imports and cycles | not picked: the build's import rule holds it, from the design's parts | | |
+| imports and cycles | not picked: the product is one part, with nothing to keep apart | | |
 | unused and undeclared packages | not picked: no package yet; with the first one | | |
 | tests that cannot fail or are switched off | ruff PT, and the test files read for a skip, an only and a sleep | uv run ruff check tests | 0 |
 | code in comments and to-dos | ruff ERA001, FIX002 | uv run ruff check | 0 |
@@ -569,7 +569,7 @@ class Rest(Slice):
     def test_the_kinds_every_step_is_held_to_and_those_once_a_slice_have_their_rows(self):
         # Decision 108: six kinds more at every step, two once a slice, each a row or `not picked:` with why.
         for row, kind in (("| cognitive complexity | complexipy, a development dependency | uv run complexipy . | 15 |\n", "cognitive complexity"),
-                          ("| imports and cycles | not picked: the build's import rule holds it, from the design's parts | | |\n", "imports and cycles"),
+                          ("| imports and cycles | not picked: the product is one part, with nothing to keep apart | | |\n", "imports and cycles"),
                           ("| unused and undeclared packages | not picked: no package yet; with the first one | | |\n", "unused and undeclared packages"),
                           ("| tests that cannot fail or are switched off | ruff PT, and the test files read for a skip, an only and a sleep | uv run ruff check tests | 0 |\n", "tests that cannot fail"),
                           ("| code in comments and to-dos | ruff ERA001, FIX002 | uv run ruff check | 0 |\n", "code in comments and to-dos"),
@@ -591,16 +591,26 @@ class Rest(Slice):
                      "(`once a slice`): security reading and advisories and licences; every other at every step"):
             self.assertIn(each, said)
 
-    def test_who_may_import_whom_is_not_picked_only_where_the_builds_import_rule_holds_it(self):
-        # Two paid runs met the refusal of "not picked: no tool" and picked a stand-in rule: the refusal says what to write, and that the gate runs it.
-        for reason in ("one module a part", "no tool of the stack reads who may import whom"):
-            with self.subTest(reason=reason):
-                self.refused(self.changed("not picked: the build's import rule holds it, from the design's parts", f"not picked: {reason}"),
-                             "the check of imports and cycles", "`not picked: the build's import rule holds it`", "at every step", "No stand-in")
-        code, said = self.go("draw", self.changed("not picked: the build's import rule holds it, from the design's parts", "not picked: the build's import rule holds it"))
+    def test_who_may_import_whom_is_held_by_a_tool_of_the_stack_or_not_picked_with_why_and_never_by_a_rule_of_the_builds(self):
+        # The build in steps ran an import rule of its own; the one builder runs none, so a row that leans on it holds nothing.
+        row = "| imports and cycles | not picked: the product is one part, with nothing to keep apart | | |"
+        self.refused(self.changed(row, "| imports and cycles | not picked: the build's import rule holds it | | |"),
+                     "the check of imports and cycles is not held by the build", "Pick the established tool", "`not picked: <why>`", "No stand-in")
+        code, said = self.go("draw", STACK)
         self.assertEqual(code, 0, said)
-        code, said = self.go("draw", self.changed("| imports and cycles | not picked: the build's import rule holds it, from the design's parts | | |",
-                                                  "| imports and cycles | import-linter, its contracts from the design's parts | uv run lint-imports | no import the design does not draw; no cycle |"))
+        code, said = self.go("draw", self.changed(row, "| imports and cycles | import-linter, its contracts from the design's parts | uv run lint-imports | "
+                                                       "no import the design does not draw; no cycle |"))
+        self.assertEqual(code, 0, said)
+
+    def test_a_stack_drawn_before_the_ground_was_asked_keeps_its_row_of_the_builds_import_rule(self):
+        row = "| imports and cycles | not picked: the product is one part, with nothing to keep apart | | |"
+        old = self.changed(row, "| imports and cycles | not picked: the build's import rule holds it | | |")
+        self.assertEqual(self.go("draw", STACK)[0], 0)
+        drawn = next(self.folder.glob("*_stacked.md"))
+        drawn.write_text(drawn.read_text(encoding="utf-8").replace(stack.GROUND_STAMP + "\n", ""), encoding="utf-8")
+        ground = "## Ground\nNone: nothing of this slice is put up or made in an account; it runs on the office's own machine\n"
+        assert ground in old
+        code, said = self.go("draw", old.replace(ground, ""))
         self.assertEqual(code, 0, said)
 
     def test_a_check_once_a_slice_says_so_and_one_at_every_step_does_not(self):

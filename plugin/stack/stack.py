@@ -988,10 +988,12 @@ def problems(read_):
         if re.match(r"not picked\b", with_, re.I):
             if not re.match(r"not picked\s*:\s*\S", with_, re.I):
                 found.append(f"the check of {kind} is not picked with no reason")
-            elif kind == "imports and cycles" and not re.search(r"\bimport rule\b", with_, re.I):
-                found.append("the check of imports and cycles needs no tool of the stack: the build's own import rule holds it, run by the gate at every step "
-                             "from the design's parts, and the row says so in its second cell: `not picked: the build's import rule holds it`. "
-                             "No stand-in: a rule that holds something else is never picked in its place")
+            elif kind == "imports and cycles" and ground_asked(read_) and re.search(r"\bimport rule\b", with_, re.I):
+                # A stack drawn before the one builder said the build's own import rule held this row: no such rule runs now.
+                found.append("the check of imports and cycles is not held by the build: no import rule of its own runs. Pick the established tool for the "
+                             "language that reads who may import whom, its rules written from the design's parts, with its command; or, where the slice "
+                             "is one part with nothing to keep apart, `not picked: <why>`. No stand-in: a rule that holds something else is never picked "
+                             "in its place")
             continue
         if not with_ or not command:
             found.append(f"the check of {kind} says what holds it and the exact command that runs it")
