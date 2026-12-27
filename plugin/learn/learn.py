@@ -25,10 +25,11 @@ ROOT = pathlib.Path(os.environ.get("CLAUDE_PLUGIN_ROOT") or pathlib.Path(__file_
 NOTES = ("in-the-way", "missing")
 BUILD_NOTES = ("in-the-way", "missed", "disagreed", "not-built")
 LINES, PRINTED, TOLD, COMMAND = 8, 600, 300, 200      # lines and characters kept of what a failing script printed; of a message; of a command
-# What reads as a key, as the build's own look for a secret had it, and a long run of letters and figures.
-KEY = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY|\b(AKIA|ASIA)[0-9A-Z]{16}\b|\bgh[pousr]_[A-Za-z0-9]{20,}|github_pat_|\b[sr]k_live_|\bxox[abprs]-"
-                 r"|\bsk-(ant-)?[A-Za-z0-9_-]{20,}|\beyJ[A-Za-z0-9_-]{10,}\.|(?i:passw(or)?d|secret|token|api[_-]?key|private[_-]?key)\w*[\"']?\s*[:=]"
-                 r"|(?=[A-Za-z0-9+/_=-]*[0-9])(?=[A-Za-z0-9+/_=-]*[g-zG-Z])[A-Za-z0-9+/_=-]{32,}")
+# What reads as a key, as the build's own look for a secret had it (`KEY_SHAPES`, which the stack's ground and the build's ground file refuse too),
+# and here besides a long run of letters and figures, which a cloud's own names and paths can be.
+KEY_SHAPES = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY|\b(AKIA|ASIA)[0-9A-Z]{16}\b|\bgh[pousr]_[A-Za-z0-9]{20,}|github_pat_|\b[sr]k_live_|\bxox[abprs]-"
+                        r"|\bsk-(ant-)?[A-Za-z0-9_-]{20,}|\beyJ[A-Za-z0-9_-]{10,}\.|(?i:passw(or)?d|secret|token|api[_-]?key|private[_-]?key)\w*[\"']?\s*[:=]")
+KEY = re.compile(KEY_SHAPES.pattern + r"|(?=[A-Za-z0-9+/_=-]*[0-9])(?=[A-Za-z0-9+/_=-]*[g-zG-Z])[A-Za-z0-9+/_=-]{32,}")
 SLICE = re.compile(r"slice-\d{3}")
 NONE = "(before any stage)"
 
@@ -363,6 +364,9 @@ def digest_text(project, folder, events, older, slice_, kind, problems):
             grave = [each for each in findings if each.get("grave")]
             noted.append(f"- the reader's findings: {len(grave)} grave, {len(findings) - len(grave)} other")
             noted += [f"  - {each.get('place', '')}: {str(each.get('meets', ''))[:160]}" for each in grave[:8]]
+        # A smoke test that failed at the live address (decision 162): `smoke` reports and ends 0, so no run of it reads as failed.
+        noted += [f"- the smoke test failed at {each.get('address', '')}, of {str(each.get('commit', ''))[:7]}: {str(each.get('line', ''))[:160]}"
+                  for each in read_lines(kept / "smoke.jsonl", problems) or [] if each.get("passed") is False]
     out += noted or ["None."]
     out += ["", "## Context", ""]
     compactions = [[each["at"], each.get("trigger", ""), None, stage_at[id(each)], each.get("session", "")] for each in events if each["kind"] == "compact"]

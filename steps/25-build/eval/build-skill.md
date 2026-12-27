@@ -14,8 +14,8 @@ One script records and checks; it never builds and never decides for
 you. The startup report gives its full path. `build.py begin SLICE`
 checks this machine, makes the worktree and its branch, and prints what
 you need: the folder to work in, the plan's documents in the order to
-read them, the three shared pages, the facts to check, and the project's
-one check command. `build.py` with no command lists every command.
+read them, the shared pages, the facts to check, and the project's one
+check command. `build.py` with no command lists every command.
 
 ## The contract
 
@@ -25,8 +25,10 @@ commit, push the build's branch and open its pull request.
 
 You may not merge, delete anything you did not make, change this machine
 beyond what `begin` listed and the owner approved, or reach outside the
-project: no account of the owner's, no real outside service, unless the
-plan's own set-up of them says so. Never print, read or commit a secret.
+project: an account of the owner's or a real outside service is touched
+only as the plan's ground names it, as "How we treat what is the
+owner's" allows, and after the owner's yes to it by name. Never print,
+read or commit a secret.
 
 **Stop, say plainly what happened, and do not work around it** when:
 
@@ -45,8 +47,8 @@ helper because the session that should hold the plan is full.
 ## Before any code
 
 1. **Read the shared pages**: how we write code, how we write tests, how
-   a question is handled. They are rules for all of this work, and are
-   not repeated here.
+   a question is handled, how we treat what is the owner's. They are
+   rules for all of this work, and are not repeated here.
 2. **Read the whole plan**, in the order `begin` gives, then the code
    already in the project. Do not start from a summary.
 3. **Check the facts.** For each fact the plan gives about this machine
@@ -88,11 +90,19 @@ helper because the session that should hold the plan is full.
    a space, a word broken across two lines, a mark hidden or run
    through: each is a fault to mend. An example's own words and figures
    differ rightly.
+5. **Put it up, where the plan names a place for it.** Ask the owner
+   once for the ground, saying what `build.py ground SLICE` prints: each
+   thing to be made, its name, the cost a month, and the command that
+   removes it all. On their yes, make each thing and record it as it is
+   made. Then run the smoke test the stack names against the address the
+   product is served from: what a person does first, done once for real.
+   Where the product only goes up when the pull request is merged, the
+   smoke test is run after the merge, and the hand-over says so.
 
 **A slice too large for one pass.** After the foundation is committed,
 you may hand parts to helpers. Each helper owns its folders alone and is
-given the three shared pages, the foundation, and the parts of the plan
-it needs. A change to a shared name or interface comes back to you; you
+given the shared pages, the foundation, and the parts of the plan it
+needs. A change to a shared name or interface comes back to you; you
 make it and tell the others. You read each helper's work before taking
 it, and you join the parts and mend what breaks at the joins yourself.
 
@@ -163,6 +173,8 @@ The pull request's text, written for someone about to try it:
 - what the slice lets a person do, in a sentence;
 - how to see it running, from a clean copy, command by command;
 - what is a stand-in, and what is not built, with why;
+- what was made in the owner's accounts, what it costs, and the one
+  command that removes it;
 - the results as the scripts gave them, a failure with its output;
 - what is left for the owner to do by hand;
 - the questions set aside for them.

@@ -39,7 +39,8 @@ project is the session's and the user's as before.
 The build's scripts (`build/`) are asked before each run, but the builder's own (`build/build.py`, 0.2.0): `begin` looks and
 says what the user's yes covers, and goes without a question; `begin --yes`, which keeps that yes in the plugin's data folder
 (`yes_kept` reads it), is always asked; every other command of it goes without a question once the yes for that slice is
-kept. Every other script of the build is asked.
+kept, but `ground` keeping the owner's grant or running a command the builder hands it (`yes`, `free`, `made`), which is asked each time.
+Every other script of the build is asked.
 
 A second thing is refused, of the file tool itself: writing again whole an answers, open-facts or design
 document, or a slice's `kept.md`, that is there with something in it. Each of those texts says to change
@@ -63,7 +64,9 @@ ASKED = {("research/page.py", "fetch"), ("openfacts/openfacts.py", "run"), ("ope
 TOLD = re.compile(r"^(CLAUDE_PLUGIN_DATA|KD_BROWSER|KD_SHOW_PORT)=[^$`;&|<>()\n]*$")
 # The build: its scripts are asked, but the builder's own, which looks unasked and does the rest once the user's yes is kept.
 BUILD, BUILDER = "build/", "build/build.py"
-BUILDS = ("note", "check", "gates", "holds", "mutation", "screens", "ready", "read", "deliver")      # the builder's commands that need the user's yes kept
+BUILDS = ("note", "check", "gates", "holds", "mutation", "screens", "ground", "smoke", "ready", "read", "deliver")   # the builder's commands that need the user's yes kept
+# What `ground` records or runs for the builder: the owner's grant, and a command the builder hands it to run, are asked each time (decision 162).
+GROUND_ASKED = ("yes", "free", "made")
 YES = "yes.json"
 SEPARATORS = {";", "&&", "||", "|"}
 STAGES = "problem|scope-map|requirements|slices?|approach|research|questions|answers|core|open-facts|design|screens|stack|readiness|plan"
@@ -496,7 +499,7 @@ def built(words, where, told, environ):
         return False
     if words[0] == "begin" and "--yes" not in words:
         return True
-    if words[0] == "begin":
+    if words[0] == "begin" or (words[0] == "ground" and words[2:3] and words[2] in GROUND_ASKED):
         return False
     folder = pathlib.Path(os.path.expanduser(words[1]))
     folder = folder if folder.is_absolute() else pathlib.Path(where or os.getcwd()) / folder

@@ -7147,3 +7147,71 @@ asking is listed apart, so it can be overturned.
       unchanged.
     - **Not proven without a real build:** that a builder given an old
       slice's leftover worktree goes beside it as told.
+
+162. **Cloud ground: what the build makes in the owner's accounts**
+     (2026-12-26). Of two real builds, one product was never put up:
+     its builder asked for the whole deploy in one command at the very
+     end, and the session's own permissions refused it, since a deploy
+     goes only where the owner's own message in that session names it.
+     The deploy tool it wrote named nothing as a group, had no way to
+     remove what it made, and would have taken over what was already
+     under its names. The other product goes live only when its pull
+     request is merged, and nobody tried it at its real address.
+    - **A page every session is given**, "How we treat what is the
+      owner's": their word first and by name, asked once for a
+      project's ground; create and never take over, one name for all
+      of it and one command to remove it, the guard on money made
+      first; what is kept and what never is; at hand-over, what was
+      made, what it costs and how to remove it. `begin` prints it with
+      the three before it, and the startup report names it to every
+      planning stage beside how we plan.
+    - **The stack says the ground** (`## Ground`): a block a service,
+      with what is made there by kind, the one name it all carries, its
+      cost a month with the research fact the figure comes from, the
+      one command that removes it, a read-only command that lists what
+      is there, `before the merge` or `at the merge`, and the guard made
+      first (`no guard: <why>` only where nothing can cost); or `None:
+      <why>`. Where the product goes up, `- deploy:` and `- smoke:`
+      beside `- mutation:`, and the smoke test reads the live address
+      from `SMOKE_ADDRESS`. The script checks form alone, and refuses a
+      value that reads as a secret. The plan shows the ground to the
+      owner in a line a service, under what is theirs to set up.
+    - **A stack drawn before is drawn as it was**: no stale, no refusal.
+      Its ground is "not planned", and the builder's `ground` says that
+      anything outside this machine is then asked of the owner first.
+    - **The builder's `ground`** says the ground for the owner in one
+      message, with the two lines for a command this session's own
+      permissions refuse (not got done another way; the owner names it
+      in their own words, or runs the one line themselves). `yes` keeps
+      their dated words, refused where they name nothing of it. `free`
+      and `made` run a read-only command the builder gives, never one
+      holding a word that makes, and keep how it ended and the line
+      that named the thing, said as evidence and not proof. `made` is
+      refused without a yes on record that covers the ground, for a
+      name that does not carry the one name, and where the check does
+      not show it. A thing made before the guard, or under a name not
+      looked at first, is said. The hook asks the owner before `yes`,
+      `free` and `made` each time.
+    - **One ground file for the project**, `ground.md` beside
+      `sources.md`, written by the script alone and committed with the
+      build's branch: the next slice's builder reads it, and is asked
+      only what its own ground adds. "Adds" is told from the grants on
+      record: a thing of a kind not granted at that service, another
+      name, a figure a month above the one granted, the product put up
+      where it was not.
+    - **The smoke test at the live address** (`smoke`), on a clean copy
+      with nothing set but the address, kept with its commit on this
+      machine and in the build's records. `ready` says no where the
+      product goes up before the merge and none passed of this commit
+      (or of one from which only the ground file changed), unless a
+      `not-built` note says `put up: ...` with why. Where it goes live at
+      the merge, `deliver` says the smoke test comes after the merge,
+      and the startup report says so for that slice until one passes.
+      The digest of a run names a smoke test that failed.
+    - **The skills and pages:** the build's text in four places, and
+      "the three shared pages" made "the shared pages" twice; the stack's
+      text in two. No other text changed.
+    - **Not proven without a real build:** that a builder asks the
+      ground once and whole, that an owner's yes in their own words gets
+      a deploy past the session's permissions, and that a cloud's own
+      list command shows a name taken as this script reads it.

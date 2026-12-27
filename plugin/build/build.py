@@ -55,13 +55,28 @@ file read.
         folder on the right, at the plan's width, and a second with both at twice the size, drawn by the project's own Playwright where it
         has one (else this machine's browser, and no second picture). It counts nothing: the builder looks at each picture.
         Changes: the build's records. Takes: a few seconds a state. Reports only; nothing seen in a picture stops anything.
+    python3 -I build.py ground SLICE [yes "THE OWNER'S WORDS" | free "NAME" "COMMAND" | made "WHAT" "NAME" "CHECK"]
+        Does: with no more words, says for the owner, in one message, what the plan's ground makes in their accounts (each thing, its one name,
+        the cost a month, the guard made first, the command that removes it all, where the product goes up), what is already granted and made,
+        and the two lines for a command this session's own permissions refuse. `yes` keeps the owner's dated words as the grant, once for the
+        project: a later slice is asked only what it adds (a thing of another kind, another name, a figure a month above the one granted, the
+        product put up where it was not), told from the grants in the ground file. `free` and `made` run the read-only command the builder gives
+        (never one that makes) and keep its end and a line of what it printed, which is evidence and not proof.
+        Changes: the project's ground file (`ground.md` in the planning folder of the worktree, committed with the build). Takes: seconds.
+        Says no when: the plan names no ground; a value reads as a secret; the owner's words name nothing of it; a name does not carry the one
+        name; a command holds a word that makes; `made` has no yes on record that covers the ground, or its check does not show the thing.
+    python3 -I build.py smoke SLICE
+        Does: the stack's `- smoke:` command on a clean copy of the head commit, with a bare environment and the live address the ground file
+        records given as `SMOKE_ADDRESS`, and keeps the result with the commit, and whether the build was merged then, in the slice's build
+        folder on this machine. Changes: that record. Takes: the install and the test. Reports only; it cannot run without an address recorded.
     python3 -I build.py ready SLICE
         Does: the five above once more for the head commit, and says yes or no, kept with the commit. The mutation is run again only where
         the head moved since it was measured, and the gates proved again only where a file that may hold one changed.
         Changes: the build's records. Takes: all of them together.
         Says no when: a file is in no commit; the check fails; a gate of the check cannot fail and no `chose` note (`gate KIND: ...`) says
         why; a criterion or a part has neither a test or code nor a `not-built` note; a mutation command exists and gave no report of this
-        commit; a state of a screen is neither saved nor noted.
+        commit; a state of a screen is neither saved nor noted; the ground says the product goes up before the merge and no smoke test passed
+        of this commit (or of one from which only the ground file changed), and no `not-built` note says `put up: ...` with why.
     python3 -I build.py read SLICE
         Does: starts one reader, on the most capable model, in a clean copy without the plan, and prints what they showed by running it.
         Changes: the build's records. Takes: about a quarter of an hour. Reports only.
@@ -69,9 +84,9 @@ file read.
         Does: sends the branch, files the `saved` notes as issues (none twice), opens or brings up to date the pull request with the text
         in pull-request.md and the notes after it (cut to what the code host takes), and watches its checks for N minutes (30).
         Changes: the remote branch, the issues and the pull request. Says no when: `ready` has not said yes of the head commit, or the
-        pull request has no text.
+        pull request has no text. Where the ground says the product goes live at the merge, it says the smoke test is run after the merge.
 
-Two commands refuse: `begin`, and `deliver` without a ready that said yes. Every other reports what it found and what to do next, and ends with 0
+Three commands refuse: `begin`, `ground` as said above, and `deliver` without a ready that said yes. Every other reports what it found and what to do next, and ends with 0
 unless it could not run.
 """
 import collections
@@ -81,6 +96,7 @@ import json
 import os
 import pathlib
 import re
+import shlex
 import struct
 import sys
 import time
@@ -101,6 +117,7 @@ planned = _load("planned", _HERE / "planned.py")         # the plan as the build
 machinery = planned.machinery
 reader = _load("read", _HERE / "read.py")                 # the one reader: its cold copy, its session and its findings
 allow = _load("allow", ROOT / "startup" / "allow.py")     # where the plugin's data is, and the owner's yes: one reading, the hook's and this script's
+ground_file = _load("ground", _HERE / "ground.py")        # the project's ground file: what the owner granted and what was made in their accounts
 YES, NO, UNSHOWN = planned.YES, planned.NO, planned.UNSHOWN
 # Said before the yes in one plain sentence, in place of a sandbox's promise: the owner's decision of 2026-12-22.
 AS_YOU = ("every session of the build runs on this machine as you: it can run any command you can, with your own sign-ins. The scripts start each "
@@ -108,7 +125,8 @@ AS_YOU = ("every session of the build runs on this machine as you: it can run an
           "those are guards, not a lock")
 
 SHARED = ROOT / "shared"            # the pages every session that writes or changes code is given
-PAGES = ("how-we-write-code.md", "how-we-write-tests.md", "how-a-question-is-handled.md")
+PAGES = ("how-we-write-code.md", "how-we-write-tests.md", "how-a-question-is-handled.md", "how-we-treat-what-is-the-owners.md")
+OWNERS = "How we treat what is the owner's"
 GATES_UNDER = "## When a check says no"
 BEGUN = "begun.json"                # beside the owner's yes, on their machine: the name this build goes by, where it has one
 NOTES, NOTES_PAGE, PARTS, MUTATION, TEXT = "notes.jsonl", "notes.md", "parts.md", "mutation", "pull-request.md"
@@ -328,6 +346,11 @@ COMMANDS = (
                      "not measured where the project has no command."),
     ("screens", (), "one picture a state, its approved page on the left and yours on the right, and a second at twice the size: yours to look at, nothing is "
                     "counted. A few seconds a state."),
+    ("ground", (), "what the plan's ground asks of the owner's accounts, said for them in one message, and what is recorded; then `yes \"THEIR WORDS\"` keeps "
+                   "their grant, and `free \"NAME\" \"COMMAND\"` and `made \"WHAT\" \"NAME\" \"CHECK\"` run your read-only command and keep what it showed in "
+                   "the project's ground file. Seconds."),
+    ("smoke", (), "the stack's smoke test at the live address the ground file records, on a clean copy with nothing set but that address; `ready` asks it of "
+                  "this commit where the product goes up before the merge. As long as the test."),
     ("ready", (), "all of these again for the head commit, yes or no. No when: a file is in no commit, the check fails, a gate cannot fail and no note says why, a "
                   "criterion or part has neither test or code nor a `not-built` note, a mutation command gave no report, a state is neither saved nor noted. "
                   "Runs the mutation only where this build has no measure of it yet (after a mend to a rule, measure again yourself), and the gates only where a file that may hold one changed."),
@@ -396,7 +419,9 @@ def documents(read, tree):
         if path.is_file() and not (path.suffix == ".html" and path.with_suffix(".md").is_file()):
             read_.append(path)
             page = path.with_suffix(".html")
-            lines.append(f"- {at(path)} ({size(path)})" + (f"; beside it, {at(page)} draws it as a page: open it to see how a pattern looks" if page.is_file() else ""))
+            lines.append(f"- {at(path)} ({size(path)})" + (f"; beside it, {at(page)} draws it as a page: open it to see how a pattern looks" if page.is_file() else "")
+                         + (": what earlier builds made in the owner's accounts and what the owner granted: read before anything is made outside this "
+                            "machine" if path.name == ground_file.FILE else ""))
     lines.append("Of the slice, in the order they were written:")
     ending = lambda path: re.sub(r"\.md$", "", path.name.partition("_")[2]) if re.match(r"\d+_", path.name) else None   # noqa: E731
     for path in sorted(folder.iterdir()):
@@ -1741,6 +1766,19 @@ def ready(read, build, records, out):
                                              f"that holds a rule changed since, measure again: {own('mutation', read)}" if since else ""), file=out)
     print("\n== screens", file=out)
     screens = screened(read, build, records, out)
+    up, why_up = (plan_ground(read) or {}).get("up"), ""
+    if up == "before the merge":
+        # The product put up and tried at its address before the merge (decision 162): a real product was never put up, its deploy asked whole at the end.
+        print("\n== put up", file=out)
+        where = machinery.relative(read, read["planning"]) + "/" + ground_file.FILE
+        runs = [run for run in ground_file.smoked(allow.data_folder(), read["folder"]) if smoke_holds(build, run, head, where)]
+        noted = said_in_notes(notes_of(records), PUT_UP, ("not-built",))
+        print(f"The smoke test passed at {runs[-1]['address']} of {runs[-1]['commit'][:7]}." if runs else
+              "A `not-built` note says why it is not put up." if noted else
+              f"Not tried at its address of this commit: {own('smoke', read)}", file=out)
+        if not runs and not noted:
+            why_up = (f"the product is not put up and tried at its address: no smoke test passed of this commit ({own('smoke', read)}), and no `not-built` "
+                      f"note says `{PUT_UP}: ...` with why")
     loose = not_committed(build)
     if loose:
         why.append(f"{len(loose)} files are in no commit (the first: {loose[0]})")
@@ -1758,6 +1796,8 @@ def ready(read, build, records, out):
     unsaved = [state for state, stands in screens["states"].items() if stands == "not saved"]
     if unsaved:
         why.append(f"{len(unsaved)} states of a screen were not saved ({', '.join(unsaved)})")
+    if why_up:
+        why.append(why_up)
     machinery.write(records / READY, json.dumps({"commit": head, "yes": not why, "why": why, "at": machinery.now()}, indent=2, ensure_ascii=False) + "\n")
     print("\n== ready", file=out)
     if why:
@@ -1765,6 +1805,287 @@ def ready(read, build, records, out):
     else:
         print(f"Yes, of {head[:7]}. Next: {own('read', read)}, mend what the reader shows inside the slice, then {own('deliver', read)}", file=out)
     return 0
+
+
+# --- the ground ----------------------------------------------------------------------------------------------------------------------
+
+# A word of a command that makes, changes or removes something: a command given as read-only that holds one is refused, since this script runs it
+# (decision 162: the script never makes anything itself).
+MAKING = frozenset("create deploy delete destroy remove rm rmdir apply launch provision put post patch up set update scale start stop restart import new "
+                   "add attach detach purge drop init install push publish release write upload mv cp".split())
+SMOKE_RUNS = "smoke.jsonl"          # in the build's records: each smoke test run, as the slice's build folder on this machine keeps it
+PUT_UP = "put up"                   # the name a `not-built` note gives the putting up, where the product could not be put up before the merge
+# Said once by `ground`, for a command of the ground this session's own permissions refuse: the scripts cannot know it.
+REFUSED_LINES = ("Where this session's own permissions refuse a command of the ground (a deploy among them): it is not got done another way; say what was "
+                 "refused.", "Then the owner either says in their own words, naming it, that they want it done, or runs the one line themselves.")
+
+
+def plan_ground(read):
+    """The slice's ground as its stack names it (`stack.ground_of`): None where the stack was drawn before the ground was asked."""
+    return planned.stack.ground_of(read["stacked_"]["sections"])
+
+
+def ground_path(read, tree):
+    """The project's ground file, in the build's worktree: committed with the build's branch."""
+    return pathlib.Path(tree) / machinery.relative(read, read["planning"]) / ground_file.FILE
+
+
+def not_planned(read):
+    """What `ground` says where the slice's plan makes nothing outside this machine, or '' where it has a ground to make."""
+    held, name = plan_ground(read), read["folder"].name
+    if held is not None and held["services"]:
+        return ""
+    first = (f"The ground of {name} is not planned: its stack was drawn before the ground was asked." if held is None else
+             f"The plan of {name} makes nothing outside this machine: {(held['none'] or 'it says none').rstrip('.')}.")
+    return (first + f" Anything outside this machine is then asked of the owner first, by name, as \"{OWNERS}\" says ({(SHARED / PAGES[3]).as_posix()}), "
+            "and said in the pull request's text. Nothing of it is recorded here.")
+
+
+def service_of(services, name):
+    """The service whose one name the name carries (the longest such one name), or None."""
+    held = [each for each in services if each["name"] and each["name"] in name]
+    return max(held, key=lambda each: len(each["name"])) if held else None
+
+
+def making(command):
+    """The first word of a command that makes, changes or removes something, or ''."""
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        words = command.split()
+    return next((word for word in words if word.lower().lstrip("-") in MAKING), "")
+
+
+def kept_planned(read, path):
+    """The ground file's records, with what the plan names for this slice written once (again where the plan changed)."""
+    kept = ground_file.records(path)
+    now = ground_file.planned(read["folder"].name, plan_ground(read)["services"])
+    was = next((each for each in reversed(kept) if each["kind"] == "planned" and each["slice"] == now["slice"]), None)
+    if was is None or {**was, "at": ""} != {**now, "at": ""}:
+        kept = [each for each in kept if not (each["kind"] == "planned" and each["slice"] == now["slice"])] + [now]
+        ground_file.keep(path, kept)
+    return kept
+
+
+def ground_said(read, tree, out):
+    """What `ground` prints with no more words: the ground for the owner, in one message, and what is recorded."""
+    none = not_planned(read)
+    if none:
+        print(none, file=out)
+        return 0
+    services, path = plan_ground(read)["services"], ground_path(read, tree)
+    kept = kept_planned(read, path)
+    stack_doc = read["stacked_"].get("document")
+    print(f"The ground of {read['folder'].name}, as the plan names it" + (f" ({machinery.relative(read, stack_doc)})" if stack_doc else "")
+          + ": said to the owner in one message, all of it at once.", file=out)
+    for each in services:
+        makes = each["makes"]
+        listed = " and ".join([", ".join(makes[:-1]), makes[-1]]) if len(makes) > 1 else ", ".join(makes)
+        up = {"before the merge": "; the product goes up there before the merge, and you try it at its address",
+              "at the merge": "; the product goes live there when the pull request is merged, and is tried at its address after"}.get(each["up"], "")
+        print(f"- at {each['title']}: {listed}, each named {each['name']}; up to {each['costs'].rstrip('.')}; made first, the guard: "
+              f"{each['guard'].rstrip('.')}; all of it removed with `{each['remove']}`{up}", file=out)
+    figures = [each["figure"] for each in services if each["figure"] is not None]
+    print(f"In all: up to {ground_file.money(sum(figures))} a month." if figures else "In all: no figure a month is given.", file=out)
+    grants = [each for each in kept if each["kind"] == "yes"]
+    if grants:
+        print("Granted already for the project: " + "; ".join(f"{each['at']}, for {each['slice']}: \"{each['words']}\"" for each in grants), file=out)
+    added = ground_file.adds(kept, services)
+    if not added:
+        print("Nothing of it goes beyond what is granted: it is not asked again.", file=out)
+    else:
+        print(("This slice adds, and only this is asked: " if grants else "Asked once, whole, for their yes in their own words naming it (a yes to "
+               "\"build it\" is not that yes): ") + "; ".join(added), file=out)
+        print(f"On their yes, their words are kept with the date: {own('ground', read, 'yes', chr(34) + 'THEIR WORDS' + chr(34))}", file=out)
+    print(f"Then, the guard first, for each thing: its name seen free, {own('ground', read, 'free', chr(34) + 'NAME' + chr(34), chr(34) + 'COMMAND' + chr(34))}; "
+          f"made by you; and recorded as it is made, {own('ground', read, 'made', chr(34) + 'WHAT' + chr(34), chr(34) + 'NAME' + chr(34), chr(34) + 'CHECK' + chr(34))} "
+          "(the guard's WHAT begins `guard:`, and the product's address is recorded the same way, its NAME the address). This script runs only "
+          "the read-only command you give it, and makes nothing.", file=out)
+    looked = [each for each in kept if each["kind"] == "free"]
+    made = [each for each in kept if each["kind"] == "made"]
+    runs = ground_file.smoked(allow.data_folder(), read["folder"])
+    where = machinery.relative(read, read["planning"]) + "/" + ground_file.FILE
+    if not grants and not looked and not made:
+        print(f"Recorded so far ({where}): no yes, no name looked at, nothing made.", file=out)
+    else:
+        print(f"Recorded so far ({where}):", file=out)
+        for each in [*grants, *looked, *made]:
+            print(f"- {ground_file.said(each)}", file=out)
+    for run in runs[-3:]:
+        print(f"- smoke test of {run['commit'][:7]} at {run['address']}: {'passed' if run['passed'] else 'FAILED'} ({run['at']})", file=out)
+    for line in REFUSED_LINES:
+        print(line, file=out)
+    return 0
+
+
+def no_secret(*values):
+    """A refusal where a value reads as a secret, else ''."""
+    return ("REFUSED: a value reads as a secret (a key, a token, a password): nothing is recorded, and none is ever written in the ground file, a log or "
+            "the pull request. A secret is named by the store that keeps it, never shown.") if ground_file.secret_in(*values) else ""
+
+
+def ground_yes(read, tree, words, out):
+    services = (plan_ground(read) or {}).get("services")
+    if not services:
+        print(f"REFUSED: the plan of {read['folder'].name} names no ground: there is nothing to grant here. " + not_planned(read), file=out)
+        return 1
+    refused = no_secret(words) or ("" if words.strip() else "REFUSED: the owner's words are given, as they said them.")
+    if refused:
+        print(refused, file=out)
+        return 1
+    path = ground_path(read, tree)
+    kept = kept_planned(read, path)
+    added = ground_file.adds(kept, services)
+    if not added:
+        print("Nothing to grant: the yes on record covers all of this slice's ground. Nothing is recorded.", file=out)
+        return 0
+    named = [each["title"] for each in services] + [each["name"] for each in services]
+    if not any(name and name.lower() in words.lower() for name in named):
+        print(f"REFUSED: their words name none of it ({', '.join(dict.fromkeys(named))}): a yes to \"build it\" is not that yes. Ask them again, saying "
+              f"what {own('ground', read)} prints, for their yes in words that name what is made, where and under what name.", file=out)
+        return 1
+    ground_file.keep(path, [*kept, {"kind": "yes", "slice": read["folder"].name, "at": ground_file.today(), "words": words.strip(), "covers": added}])
+    print(f"Kept, with today's date, as the owner's grant for the project ({machinery.relative(read, read['planning'])}/{ground_file.FILE}, committed with "
+          f"the build): {'; '.join(added)}. It is not asked again; anything beyond it is.", file=out)
+    return 0
+
+
+def checked_name(read, name, command, out):
+    """(the service the name is of, or None) after the refusals a name and a read-only command share; what is refused is said on `out`."""
+    services = (plan_ground(read) or {}).get("services")
+    if not services:
+        print(f"REFUSED: the plan of {read['folder'].name} names no ground. " + not_planned(read), file=out)
+        return None
+    refused = no_secret(name, command)
+    if refused:
+        print(refused, file=out)
+        return None
+    service = service_of(services, name)
+    if service is None:
+        print(f"REFUSED: {name} does not carry the ground's one name ({', '.join(each['name'] for each in services)}): what is made under it could not be "
+              "found, nor removed with the rest.", file=out)
+        return None
+    word = making(command)
+    if word:
+        print(f"REFUSED: `{command}` is no read-only command (`{word}`): this script runs only a command that looks, and makes nothing.", file=out)
+        return None
+    return service
+
+
+def ground_free(read, tree, build, name, command, out):
+    if checked_name(read, name, command, out) is None:
+        return 1
+    path = ground_path(read, tree)
+    kept = kept_planned(read, path)
+    code, said = build.shell(command, timeout=300)
+    seen = name in said
+    if code != 0 and not seen:
+        print(f"Not shown free: `{command}` ended {code} ({machinery.last(said)}): a command that ends in an error shows nothing of what is there. Nothing "
+              "is recorded.", file=out)
+        return 1
+    ground_file.keep(path, [*kept, {"kind": "free", "slice": read["folder"].name, "at": ground_file.today(), "name": name, "command": command, "code": code,
+                                    "seen": seen}])
+    if seen:
+        print(f"Taken: `{command}` printed {name}. A name already taken is the owner's: stop, and say so to them; nothing is made under it, and what is "
+              "there is left alone. Kept in the ground file as looked at.", file=out)
+        return 1
+    print(f"Not among what `{command}` listed ({len(said.splitlines())} lines): kept in the ground file as looked at, which is evidence that the name was "
+          "free then, not proof.", file=out)
+    return 0
+
+
+def ground_made(read, tree, build, what, name, command, out):
+    services = (plan_ground(read) or {}).get("services")
+    refused = no_secret(what, name, command) or ("" if what.strip() else "REFUSED: WHAT says what was made, by its kind.")
+    if services and refused:
+        print(refused, file=out)
+        return 1
+    added = ground_file.adds(ground_file.records(ground_path(read, tree)), services) if services else []
+    if added:
+        print(f"REFUSED: no yes of the owner's on record covers {'; '.join(added)}: nothing is recorded as made. Ask them first, saying what "
+              f"{own('ground', read)} prints. If it is made already, say so to the owner now: it is theirs to keep or to remove.", file=out)
+        return 1
+    service = checked_name(read, name, command, out)
+    if service is None:
+        return 1
+    path = ground_path(read, tree)
+    kept = kept_planned(read, path)
+    code, said = build.shell(command, timeout=300)
+    if code != 0 or name not in said:
+        print(f"REFUSED: `{command}` " + (f"ended {code} ({machinery.last(said)})" if code != 0 else f"did not print {name}")
+              + ": nothing is recorded as made. A thing is recorded once a read-only command shows it.", file=out)
+        return 1
+    line = next((each.strip()[:160] for each in said.splitlines() if name in each), "")
+    line = "" if ground_file.secret_in(line) else line
+    looked = any(each["kind"] == "free" and each["name"] == name and not each["seen"] for each in kept)
+    guarded = any(each["kind"] == "made" and each.get("service") == service["title"] and each["what"].lower().startswith("guard") for each in kept)
+    ground_file.keep(path, [*kept, {"kind": "made", "slice": read["folder"].name, "at": ground_file.today(), "service": service["title"], "what": what.strip(),
+                                    "name": name, "command": command, "code": code, "line": line}])
+    print(f"Recorded as made: {what.strip()}, {name}, at {service['title']}: `{command}` ended 0 and printed it, which is evidence that it was there "
+          "when looked at, not proof.", file=out)
+    if not looked and not what.lower().startswith("guard"):
+        print(f"No look at whether {name} was free is recorded before it was made: say so in the hand-over.", file=out)
+    if not guarded and not what.lower().startswith("guard") and not re.match(r"no guard\b", service["guard"], re.I):
+        print(f"The ground says the guard on money is made first at {service['title']}, and none is recorded ({service['guard']}): make it now, and record "
+              f"it with WHAT beginning `guard:`.", file=out)
+    return 0
+
+
+def merged_build(read, build):
+    """Whether the build is merged: the default branch, here or at the code host, holds the ground file with a record of this slice."""
+    default = planned.default_branch(read, build)
+    where = machinery.relative(read, read["planning"]) + "/" + ground_file.FILE
+    for ref in ([default, f"origin/{default}"] if default else []):
+        code, text = build.git("show", f"{ref}:{where}")
+        if code == 0 and any(each.get("slice") == read["folder"].name for each in ground_file.records_in(text)):
+            return True
+    return False
+
+
+def smoked(read, build, records, out):
+    """The stack's smoke test at the live address the ground file records, on a clean copy of the head commit with a bare environment and the
+    address alone given (`SMOKE_ADDRESS`): kept in the slice's build folder on this machine with its commit."""
+    command = planned.command_of(read, "smoke")
+    if not command or re.match(r"not picked\b", command, re.I):
+        raise Stopped("the stack names no `- smoke:` command under `## Commands`: that goes back to the stack stage")
+    tree = build.project
+    addresses = [each["name"] for each in ground_file.records(ground_path(read, tree)) if each["kind"] == "made" and re.match(r"https?://", each["name"])]
+    if not addresses:
+        raise Stopped(f"no address of the product is recorded in {machinery.relative(read, read['planning'])}/{ground_file.FILE}: record it as it is made, "
+                      f"{own('ground', read, 'made', chr(34) + 'the address' + chr(34), chr(34) + 'https://...' + chr(34), chr(34) + 'CHECK' + chr(34))}")
+    address, head, install = addresses[-1], head_of(build), planned.command_of(read, "install")
+    clean = bare(build)
+    clean.environ = {**clean.environ, "SMOKE_ADDRESS": address}
+    with machinery.clean_copy(build, head, out) as copy:
+        code, said = clean.shell(install, timeout=1800, at=copy) if install else (0, "")
+        if code == 0:
+            code, said = clean.shell(command, timeout=1800, at=copy)
+    passed = code == 0
+    run = {"commit": head, "branch": read["branch"], "address": address, "passed": passed, "code": code, "at": machinery.now(),
+           "merged": merged_build(read, build), "line": "" if ground_file.secret_in(machinery.last(said)) else machinery.last(said)}
+    folder = data_of(read)
+    folder.mkdir(parents=True, exist_ok=True)
+    machinery.write(folder / ground_file.SMOKED, json.dumps([*ground_file.smoked(allow.data_folder(), read["folder"]), run], indent=2, ensure_ascii=False) + "\n")
+    with open(records / SMOKE_RUNS, "a", encoding="utf-8", newline="\n") as kept:      # beside the notes, where the digest of the run reads it
+        kept.write(json.dumps(run, ensure_ascii=False) + "\n")
+    print(f"The smoke test (`{command}`) at {address}, on a clean copy of {head[:7]} with nothing set but that address: "
+          + ("passed." if passed else f"FAILED, ended with {code}."), file=out)
+    if not passed:
+        print(tail(said), file=out)
+        print("What a person does first did not work at the live address: it is mended as any failing test is, put up again, and tried again.", file=out)
+    return 0
+
+
+def smoke_holds(build, run, head, where):
+    """Whether a smoke test that passed is of this commit: run on it, or on one it stands on from which only the ground file changed."""
+    if not run.get("passed"):
+        return False
+    if run.get("commit") == head:
+        return True
+    if build.git("merge-base", "--is-ancestor", run.get("commit", ""), head)[0] != 0:
+        return False
+    code, said = build.git("diff", "--name-only", run["commit"], head)
+    return code == 0 and all(line.strip() == where for line in said.splitlines() if line.strip())
 
 
 # --- the reader ----------------------------------------------------------------------------------------------------------------------
@@ -1921,6 +2242,9 @@ def deliver(read, build, records, out, minutes=MINUTES):
     machinery.write(records / DELIVERED, json.dumps(held_, indent=2) + "\n")
     machinery.write(records / machinery.OPENED, json.dumps(held_, indent=2) + "\n")
     print(f"The pull request is {'brought up to date' if listed else 'opened'}: {url}  ({len(made)} saved questions filed as issues)", file=out, flush=True)
+    if (plan_ground(read) or {}).get("up") == "at the merge":
+        print(f"The product goes live when this pull request is merged: its smoke test is run after the merge, at the live address: {own('smoke', read)}",
+              file=out, flush=True)
     try:
         green, lines = machinery.watch({**read, "made": records}, build, machinery.GH, minutes)
     except machinery.Refused as error:
@@ -1946,7 +2270,7 @@ def learned(read):
 
 # --- the command ---------------------------------------------------------------------------------------------------------------------
 
-VERBS = ("begin", "note", "check", "gates", "holds", "mutation", "screens", "ready", "read", "deliver")
+VERBS = ("begin", "note", "check", "gates", "holds", "mutation", "screens", "ground", "smoke", "ready", "read", "deliver")
 
 
 def main(arguments, out=sys.stdout, machine=None):
@@ -1990,6 +2314,18 @@ def main(arguments, out=sys.stdout, machine=None):
                 print(__doc__, file=out)
                 return 2
             return note(read, records, rest[0], rest[1], rest[2] if len(rest) == 3 else "", out)
+        if verb == "ground":
+            forms = {(): 0, ("yes",): 1, ("free",): 2, ("made",): 3}
+            if rest[:1] not in ([], ["yes"], ["free"], ["made"]) or len(rest) != (forms[tuple(rest[:1])] + bool(rest)):
+                print(__doc__, file=out)
+                return 2
+            if not rest:
+                return ground_said(read, _tree, out)
+            if rest[0] == "yes":
+                return ground_yes(read, _tree, rest[1], out)
+            if rest[0] == "free":
+                return ground_free(read, _tree, build, rest[1], rest[2], out)
+            return ground_made(read, _tree, build, rest[1], rest[2], rest[3], out)
         if verb == "deliver":
             minutes = int(rest[1]) if len(rest) == 2 and rest[0] == "--minutes" and rest[1].isdigit() and int(rest[1]) > 0 else MINUTES
             code = deliver(read, build, records, out, minutes)
@@ -2006,6 +2342,8 @@ def main(arguments, out=sys.stdout, machine=None):
             held(read, build, records, out)
         elif verb == "screens":
             screened(read, build, records, out)
+        elif verb == "smoke":
+            smoked(read, build, records, out)
         elif verb == "ready":
             return ready(read, build, records, out)
         elif verb == "read":
