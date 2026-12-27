@@ -123,6 +123,9 @@ Install tool: uv 0.5.4; check: uv --version; install: pipx install uv==0.5.4
 ## Set up outside
 - PayRight: a test account and its test key; by: owner; on: the owner's machine; sites: none; first needed: step 1; secret: PAYRIGHT_TEST_KEY, typed at the key prompt
 
+## Ground
+None: nothing of this slice is put up or made in an account; it runs on the office's own machine
+
 ## Repository
 Branch: main
 Remote: none yet
@@ -884,6 +887,90 @@ class SetUpOutside(Slice):
         self.assertIn("has no row for P9 (deploytool)", stack.setup_problems(read_, {"deploy": ["P9"]})[0])
         read_["sections"] = {stack.SETUP: ["- deploytool: its sign-in; by: owner; on: the owner's machine; first needed: step 1"]}
         self.assertEqual(stack.setup_problems(read_, {"deploy": ["P9"]}), [])
+
+GROUND = """## Ground
+Service: Cloudhost, where the product runs
+Makes: an app; a database
+Name: kd-play (each thing named kd-play-<what>)
+Costs: 7.50 dollars a month (F18)
+Remove: cloudhost apps destroy kd-play-web kd-play-db --yes
+Free: cloudhost apps list
+Goes up: before the merge
+Guard: a spending cap of 10 dollars a month on the account
+"""
+UP = "- deploy: cloudhost deploy --app kd-play-web\n- smoke: uv run python -m smoke\n"
+
+
+class Ground(Slice):
+    """What the build makes in an account of the owner's (decision 162): one name it all carries, its cost a month and where the figure comes from,
+    the one command that removes it, a read-only look for a free name, where it goes up, and the guard on money made first."""
+
+    def grounded(self, ground=GROUND, commands=UP):
+        return STACK.replace("## Ground\nNone: nothing of this slice is put up or made in an account; it runs on the office's own machine\n", ground).replace(
+            "\n## The machine", commands + "\n## The machine", 1)
+
+    def test_a_stack_says_its_ground_or_that_nothing_is_made_outside_this_machine(self):
+        self.refused(STACK.replace("## Ground\nNone: nothing of this slice is put up or made in an account; it runs on the office's own machine\n", ""),
+                     "`## Ground` says what the build makes in an account of the owner's")
+        self.refused(STACK.replace("None: nothing of this slice is put up or made in an account; it runs on the office's own machine", "None:"),
+                     "`None: <why nothing is made outside this machine>`")
+        code, said = self.go("draw")
+        self.assertEqual(code, 0, said)
+        drawn = (self.folder / "012_stacked.md").read_text(encoding="utf-8")
+        self.assertIn("## Ground\n\nNone: nothing of this slice is put up", drawn)
+        self.assertIn(stack.GROUND_STAMP, drawn)
+        self.assertEqual(stack.ground_of(stack.load(self.folder)["sections"])["none"], "nothing of this slice is put up or made in an account; it runs on the office's own machine")
+
+    def test_each_service_says_each_field_and_the_drawing_carries_it(self):
+        code, said = self.go("draw", self.grounded())
+        self.assertEqual(code, 0, said)
+        self.assertIn("## Ground\n\nService: Cloudhost, where the product runs\nMakes: an app; a database\n", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+        held = stack.ground_of(stack.load(self.folder)["sections"])
+        self.assertEqual(held["services"][0]["name"], "kd-play")
+        self.assertEqual(held["services"][0]["makes"], ["an app", "a database"])
+        self.assertEqual((held["services"][0]["up"], held["up"]), ("before the merge", "before the merge"))
+        self.assertEqual(held["services"][0]["figure"], 7.5)
+        for line in GROUND.splitlines()[2:]:
+            field = line.partition(":")[0]
+            self.refused(self.grounded(GROUND.replace(line + "\n", "")), f"`## Ground`: Cloudhost says its `{field}:`")
+
+    def test_what_does_not_hold_of_a_service_is_said(self):
+        self.refused(self.grounded(GROUND.replace("Costs: 7.50 dollars a month (F18)", "Costs: cheap")),
+                     "Cloudhost's `Costs:` is a figure a month and the research fact it comes from (`7.50 dollars a month (F18)`)")
+        self.refused(self.grounded(GROUND.replace("Costs: 7.50 dollars a month (F18)", "Costs: 7.50 dollars a month")), "the research fact it comes from")
+        self.refused(self.grounded(GROUND.replace("cloudhost apps destroy kd-play-web kd-play-db --yes", "cloudhost apps destroy web db --yes")),
+                     "Cloudhost's `Remove:` names kd-play, the one name")
+        self.refused(self.grounded(GROUND.replace("Goes up: before the merge", "Goes up: soon")), "`Goes up:` is `before the merge`, `at the merge` or `no: <why>`")
+        self.refused(self.grounded(GROUND.replace("Guard: a spending cap of 10 dollars a month on the account", "Guard: no guard: it is cheap")),
+                     "Cloudhost may cost 7.50 a month: the guard on money is made first")
+        self.refused(self.grounded(GROUND.replace("Free: cloudhost apps list", "Free: the list of apps, then a look")), "`Free:` is run by the build as a command")
+        self.refused(self.grounded(GROUND.replace("Free: cloudhost apps list", "Free: cloudhost apps list --token=abc123")),
+                     "Cloudhost's `Free:` reads as a secret: no secret is written in the stack")
+        nothing = GROUND.replace("Costs: 7.50 dollars a month (F18)", "Costs: 0 dollars a month (F18)").replace(
+            "Guard: a spending cap of 10 dollars a month on the account", "Guard: no guard: the free plan stops the app at its limit and bills nothing")
+        self.assertEqual(self.go("draw", self.grounded(nothing))[0], 0)
+        self.refused(self.grounded(GROUND + "None: nothing is made\n"), "`## Ground` says `None:` or names a service, not both")
+
+    def test_where_it_goes_up_deploy_and_smoke_are_named_and_never_asked_where_nothing_is_made(self):
+        self.refused(self.grounded(commands=""), "`## Commands` gives `- deploy:`", "`- smoke:` the command that does, against the live address, what a person does first")
+        at_the_merge = GROUND.replace("Goes up: before the merge", "Goes up: at the merge")
+        code, said = self.go("draw", self.grounded(at_the_merge, "- deploy: not picked: the host puts up the default branch when the pull request is merged\n"
+                                                                  "- smoke: uv run python -m smoke\n"))
+        self.assertEqual(code, 0, said)
+        self.refused(self.grounded(commands="- deploy: the host's tool, then a look\n- smoke: uv run python -m smoke\n"), "`- deploy:` is run by the build as a command")
+        self.assertEqual(self.go("draw", STACK.replace("\n## The machine", UP + "\n## The machine", 1))[0], 0, "allowed where nothing is made outside")
+        self.assertIn(("`- smoke:`", "uv run python -m smoke"), stack.run_lines(stack.load(self.folder)["sections"]))
+
+    def test_a_stack_drawn_before_the_ground_was_asked_is_drawn_as_it_was(self):
+        old = STACK.replace("## Ground\nNone: nothing of this slice is put up or made in an account; it runs on the office's own machine\n", "")
+        self.assertEqual(self.go("draw")[0], 0)
+        drawn = self.folder / "012_stacked.md"
+        drawn.write_text(drawn.read_text(encoding="utf-8").replace(stack.GROUND_STAMP + "\n", ""), encoding="utf-8")
+        code, said = self.go("draw", old)
+        self.assertEqual(code, 0, said)
+        self.assertNotIn(stack.GROUND_STAMP, drawn.read_text(encoding="utf-8"))
+        self.assertIsNone(stack.ground_of(stack.load(self.folder)["sections"]), "its ground is not planned")
+
 
 class WhatTheBuildRuns(Slice):
     """Met on the owner's two builds on 0.1.32: each fault below became a plan pull request before any build session ran."""

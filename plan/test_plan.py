@@ -3,6 +3,7 @@ import importlib.util
 import io
 import os
 import pathlib
+import re
 import sys
 import tempfile
 import unittest
@@ -131,6 +132,24 @@ class Next(Slice):
                       "first needed: step 1", plan.drawing(read_)[0])
         read_["stacked"] = read_["stacked"].split("\n## Set up outside", 1)[0]       # a stack drawn before 0.1.34
         self.assertNotIn("## Yours to set up before the build", plan.drawing(read_)[0])
+
+    def test_what_the_build_makes_in_the_owners_accounts_is_shown_to_them_before_they_merge_in_a_few_lines(self):
+        # Decision 162: asked once at the build, by name; seen first here, under what is theirs.
+        read_ = plan.load(self.folder)
+        read_["stacked"] = re.sub(r"\n## Ground\n.*?(?=\n## )", "", read_["stacked"], flags=re.S)      # the fixture's own, of nothing made
+        ground = ("\n## Ground\n\nService: Cloudhost, where the product runs\nMakes: an app; a database\nName: kd-play (each thing named kd-play-<what>)\n"
+                  "Costs: 7.50 dollars a month (F18)\nRemove: cloudhost apps destroy kd-play-web kd-play-db --yes\nFree: cloudhost apps list\n"
+                  "Goes up: before the merge\nGuard: a spending cap of 10 dollars a month on the account\n")
+        read_["stacked"] = read_["stacked"].replace("\n## For the owner, by harm", ground + "\n## For the owner, by harm")
+        drawn = plan.drawing(read_)[0]
+        mine = drawn[drawn.index("## Yours to set up before the build"):drawn.index("## Left open")]
+        self.assertIn("- In your account at Cloudhost, made by the build once you say yes to it by name, all of it asked once: an app and a database, each named "
+                      "kd-play; up to 7.50 dollars a month (F18); first, the guard: a spending cap of 10 dollars a month on the account; all of it removed with "
+                      "`cloudhost apps destroy kd-play-web kd-play-db --yes`. The product goes up there before the merge, and the build tries it at its address.\n", mine)
+        read_["stacked"] = read_["stacked"].replace(ground, "\n## Ground\n\nNone: it runs on the office's own machine\n")
+        self.assertIn("- Nothing is made in an account of yours: it runs on the office's own machine.\n", plan.drawing(read_)[0])
+        read_["stacked"] = read_["stacked"].replace("\n## Ground\n\nNone: it runs on the office's own machine\n", "")
+        self.assertNotIn("account of yours", plan.drawing(read_)[0], "a stack drawn before the ground was asked: nothing said of it")
 
     def test_a_proof_of_the_stack_drawn_under_an_older_plugin_is_not_said(self):
         # 2026-12-26: the stack's proof before the plan's pull request was taken out; a slice planned with it keeps its drawing, which no plan names.

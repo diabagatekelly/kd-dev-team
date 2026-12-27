@@ -184,6 +184,9 @@ Runtime: Python 3.14; check: python3 --version; install: uv python install 3.14
 ## Set up outside
 - PayRight: a test account and its test key; by: owner; on: the owner's machine; sites: none; first needed: step 1; secret: PAYRIGHT_TEST_KEY, typed at the key prompt
 
+## Ground
+None: nothing of this slice is put up or made in an account; it runs on the office's own machine
+
 ## Repository
 Branch: main
 Remote: @REMOTE@

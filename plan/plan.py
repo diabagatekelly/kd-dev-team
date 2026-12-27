@@ -261,6 +261,26 @@ def parts(read_):
     return [block["name"] for block in read_["readiness"]["designed"]["blocks"] if block.get("letter") == "C"]
 
 
+def ground(read_):
+    """What the build makes in the owner's accounts, as the stack drew it (`## Ground`), a line a service: none where the stack was drawn before it
+    was asked (decision 162)."""
+    lines = [line.strip() for line in under(read_["stacked"], "Ground") if line.strip()]
+    held = stack.ground_of({stack.GROUND: lines}) if lines else None
+    if held is None:
+        return []
+    if held["none"] is not None:
+        return [f"- Nothing is made in an account of yours: {held['none'].rstrip('.')}."]
+    said = []
+    for each in held["services"]:
+        guard = each["guard"] if not re.match(r"no guard\b", each["guard"], re.I) else each["guard"].replace("no guard:", "no guard, as", 1)
+        up = {"before the merge": " The product goes up there before the merge, and the build tries it at its address.",
+              "at the merge": " The product goes live there when the build's pull request is merged, and is tried at its address after."}.get(each["up"], "")
+        said.append(f"- In your account at {each['title']}, made by the build once you say yes to it by name, all of it asked once: "
+                    f"{' and '.join([', '.join(each['makes'][:-1]), each['makes'][-1]] if len(each['makes']) > 1 else each['makes'])}, each named {each['name']}; "
+                    f"up to {each['costs'].rstrip('.')}; first, the guard: {guard.rstrip('.')}; all of it removed with `{each['remove']}`.{up}")
+    return said
+
+
 def drawing(read_):
     """The text of NNN_plan.md, which is the text of the plan's pull request, and the line said of it."""
     story, blocks = read_["story"], {block["name"]: block for block in read_["blocks"]}
@@ -288,9 +308,9 @@ def drawing(read_):
         size += f" Placed for later: {sum(later.values())} (" + ", ".join(f"{where} {count}" for where, count in later.items()) + ")."
     lines += ["## What is built", "", *path, "", size, ""]
     # What must exist outside before a step of the build needs it (0.1.34): the owner sees it here, before merging, and not first at the build.
-    setup = listed(read_["stacked"], "Set up outside")
+    setup = [f"- {line}" for line in listed(read_["stacked"], "Set up outside")] + ground(read_)
     if setup:
-        lines += ["## Yours to set up before the build", "", *[f"- {line}" for line in setup], ""]
+        lines += ["## Yours to set up before the build", "", *setup, ""]
     lines += [f"## Left open, by harm ({len(things)})", ""]
     # A real plan leaves twenty or more things open (the two read before the pilot: 23 and 26), most of them met and put right by whoever builds it:
     # those of low harm are one line of names, so that what the owner must read stays what could hurt someone.
