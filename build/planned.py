@@ -295,7 +295,8 @@ def looked(read, machine):
         check("the journey tool's browser", UNSHOWN, f"installed by the builder with the stack's own command, `{command_of(read, 'browser')}`, into "
               "your user's cache (about 300 MB): nothing is installed for the whole system")
     claude = machine.which("claude")
-    check("the session's command", YES if claude else NO, "`claude` is on this machine: the build's one reader is started with it, signed in as "
+    readers = "two readers are" if has_screens(read) else "one reader is"
+    check("the session's command", YES if claude else NO, f"`claude` is on this machine: the build's {readers} started with it, signed in as "
           "you are" if claude else "`claude`, the command every session of the build is started with, is not on this machine's path")
     code, said = host_said(machine, "--version")
     if code != 0:

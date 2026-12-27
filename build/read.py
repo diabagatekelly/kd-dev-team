@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The build's one reader: the cold copy it is given, the session it is run in, and its findings read back.
+"""The build's readers: the cold copy each is given, the session each is run in, and their findings read back.
 
     python3 -I read.py findings FILE       a reader's findings read: one line of JSON a finding, {"place": "path:line, or an address of the
                                            product", "meets": "what a person or the wire would meet", "command": "the command that showed it,
@@ -7,7 +7,8 @@
                                            is empty. Refused with each line that is not so, and why
 
 The rest is `build.py read`'s: the cold copy of the project as it stands (every file git does not ignore, committed or not, but the planning
-folder and `building/`, in a new repository of one commit with no remote and no history), the reader's text (`TEXT`), and its session, started
+folder and `building/`, in a new repository of one commit with no remote and no history), each reader's text (`TEXTS`: the cold reader's, and the
+looking reader's where the slice has screens), and each reader's session, started
 with the code host's and cloud accounts' sign-ins left out of its environment (`withheld`), its file tools let write only under its folder
 (`session_command`), and its record read afterwards for what it named outside (`outside`): guards and a look, not a lock.
 
@@ -38,7 +39,10 @@ def _load(name, path):
 
 
 machinery = _load("machinery", _HERE / "machinery.py")
-TEXT = _HERE.parent / "steps" / "20-readers" / "eval" / "cold-text.md"      # the reader's text, its places filled by `build.py read`
+TEXT = _HERE.parent / "steps" / "20-readers" / "eval" / "cold-text.md"      # the cold reader's text, its places filled by `build.py read`
+# Each reader's text, in the order they are said: the cold one, who runs the product as a stranger would, and, where the slice has screens, the
+# looking one, who only looks at its screens (decision 163).
+TEXTS = {"cold": TEXT, "looking": TEXT.with_name("looking-text.md")}
 OPUS = "claude-opus-5-5"                                                    # the model the reader runs on: the most capable
 
 

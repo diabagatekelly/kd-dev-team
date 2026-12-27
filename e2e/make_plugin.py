@@ -41,7 +41,7 @@ SKILLS = {"start": "steps/00-startup/eval/start-skill.md",
           "plan": "steps/14-plan/eval/plan-skill.md",
           "build": "steps/25-build/eval/build-skill.md"}
 # Texts on trial: loaded in the plugin built for the runs, never in the released one, until the owner says the stage holds. None now: the build's
-# text (stage 25) was adopted with the build's scripts and the text its one reader reads, which go with it.
+# text (stage 25) was adopted with the build's scripts and the texts its readers read, which go with it.
 ON_TRIAL = {}
 RELEASE = {"name": "kd-dev-team", "version": "0.2.0",
            "description": "Plans a product one slice at a time, from the problem to a plan its owner merges: "
@@ -74,8 +74,8 @@ fi
 
 
 def carried(root=ROOT):
-    """The build's files in a plugin, as paths from `root`: its scripts but their tests, and the text its one reader reads where its script finds
-    it (`read.TEXT`)."""
+    """The build's files in a plugin, as paths from `root`: its scripts but their tests, and the texts its readers read where its script finds
+    them (`read.TEXTS`)."""
     import importlib.util
     import re
     spec = importlib.util.spec_from_file_location("read", ROOT / "build" / "read.py")
@@ -83,8 +83,8 @@ def carried(root=ROOT):
     spec.loader.exec_module(read)
     root = pathlib.Path(root).resolve()
     scripts = {path.relative_to(root).as_posix() for path in root.glob("build/*.py") if path.is_file() and not re.match(r"^test_", path.name)}
-    name = read.TEXT.resolve().relative_to(ROOT.resolve())
-    return sorted(scripts | ({name.as_posix()} if (root / name).is_file() else set()))
+    names = [text.resolve().relative_to(ROOT.resolve()) for text in read.TEXTS.values()]
+    return sorted(scripts | {name.as_posix() for name in names if (root / name).is_file()})
 
 
 def write(path, text, executable=False):
@@ -159,7 +159,7 @@ def main(folder, trial=None, manifest=TRIAL):
     # The script that draws the plan as its owner is given it, and the one that opens its pull request.
     write(folder / "plan" / "plan.py", (ROOT / "plan" / "plan.py").read_text(encoding="utf-8"))
     write(folder / "plan" / "open.sh", (ROOT / "plan" / "open.sh").read_text(encoding="utf-8"), executable=True)
-    # The build: its scripts but their tests, and the text its one reader reads, where its script finds it (`../steps/...` beside `build/`). They
+    # The build: its scripts but their tests, and the texts its readers read, where its script finds them (`../steps/...` beside `build/`). They
     # go with the build's text: in every plugin built for the runs, and in the release only once the owner adopts the text.
     if manifest != RELEASE or "build" in SKILLS:
         for name in carried():

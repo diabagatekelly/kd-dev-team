@@ -2,7 +2,7 @@
 a clean copy with a bare environment, the gate's line it prints from the shared page, and what it names of settings changed and checks silenced;
 what holds each criterion and part; the project's own mutation command run and its report read (the breaks no test noticed by file, the tests
 that notice nothing another does not, the files the run did not break), and not measured where there is none; each screen beside its approved
-page, drawn by the project's Playwright where it has one; `ready` kept with its commit; the one reader's findings, shown by running or not kept; and `deliver`, refused without a ready that
+page, drawn by the project's Playwright where it has one; `ready` kept with its commit; the readers' findings (two at once where the slice has screens), shown by running or not kept; and `deliver`, refused without a ready that
 said yes, its issues opened though a label is refused. Real git and the playhouse's real plan; the stack's commands, the code host's tool, the
 browser and the reader's session are stood in for at the scripts' own seams. No model, no cost.
 
@@ -194,10 +194,25 @@ class Begin(Building):
         said = self.says("begin", code=1)
         self.assertIn("- yes: the plan:", said)
         self.assertIn("The owner's one yes covers all of this", said)
-        self.assertIn("one reader's session", said)
+        self.assertIn("two readers' sessions, started at once by `read`, each in a clean copy of its own", said)
         self.assertRegex(said.strip().splitlines()[-1], r"^No: nothing is made before the owner's yes\. Next: ask them once.*build\.py\" begin planning/slice-001 --yes$")
         self.nothing_made()
         self.assertFalse((self.top / "data").exists())
+
+    def test_a_slice_with_no_screen_is_given_one_reader_and_no_page_of_how_a_screen_is_built(self):
+        patched = mock.patch.object(build.planned, "has_screens", lambda read: False)
+        patched.start()
+        self.addCleanup(patched.stop)
+        said = self.says("begin", code=1)
+        self.assertIn("one reader's session, started by `read` in a clean copy:", said)
+        self.assertNotIn("two readers", said)
+        said = self.says("begin", "--yes")
+        pages = said[said.index("The shared pages"):said.index("The plan, read whole")]
+        self.assertEqual(pages.count("\n- "), 5)
+        self.assertNotIn("how-we-build-a-screen.md", pages)
+        self.assertIn("how-we-report.md", pages)
+        self.assertIn("one reader in a clean copy without the plan", said)
+        self.assertNotIn("two readers", said)
 
     def test_with_the_yes_the_worktree_is_made_and_everything_to_read_is_said(self):
         said = self.says("begin", "--yes")
@@ -213,6 +228,7 @@ class Begin(Building):
         self.assertLess(said.index("010_design.md"), said.index("012_stack.md"))
         self.assertIn(f"- {slice_}/011_screens/ (", said)
         self.assertIn("- check: sh check.sh", said)
+        self.assertIn("two readers at once, each in a clean copy without the plan: one runs it as a stranger would, the other only looks at its screens", said)
         self.assertNotIn("The core, as the plan names it", said, "a plan drawn before the core was asked has none, and nothing is said of it")
         self.assertIn("- the plan's open facts, each as it was read or tested: planning/slice-001/009_open-facts.md", said)
         self.assertIn('build.py" deliver planning/slice-001', said)
@@ -221,7 +237,7 @@ class Begin(Building):
         self.assertIn("the whole page 360 across at scale 1, and at twice the size, which is the whole page 180 across", said)
         for verb, _more, says in build.COMMANDS:
             self.assertIn(f'build.py" {verb} planning/slice-001', said)
-            self.assertIn(f"\n      {says}\n", said, "each command with what it does, how long it takes and what makes it say no")
+            self.assertIn(f"\n      {build.TWO_READ if verb == 'read' else says}\n", said, "each command with what it does, how long it takes and what makes it say no")
         self.assertIn("- C1 (Renewal): \n", (self.copy / "building" / "slice-001" / "parts.md").read_text(encoding="utf-8"))
         self.assertEqual(self.git("status", "--porcelain", where=self.copy), "", "the build's records are in no commit")
         kept = build.allow.yes_kept(build.allow.data_folder(), self.owner / "planning" / "slice-001")
@@ -440,7 +456,7 @@ class BeginOnThisMachine(Building):
         said = self.says("begin", "--yes")
         for line in ("- yes: the plan:", "- yes: merged:", f"- yes: the worktree: the build's worktree can be made at {self.copy.as_posix()}, on the branch build/slice-001",
                      "- yes: Python 3.14: `python3 --version` says Python 3.14", "- yes: the stack's install tool: `uv` is on this machine; the install itself is run by "
-                     "the builder in the worktree", "- yes: the session's command: `claude` is on this machine: the build's one reader is started with it",
+                     "the builder in the worktree", "- yes: the session's command: `claude` is on this machine: the build's two readers are started with it",
                      "- yes: the code host's tool: installed and signed in", "- yes: the repository reached", "- yes: a pull request and an issue may be opened",
                      "To install or change on this machine, by you, in your own terminal: none."):
             self.assertIn(line, said)
@@ -1215,7 +1231,7 @@ class Ready(Screens):
         self.machine.report = tool_report([mutant(2, "Killed", killed=["1"]), mutant(3, "Survived", covered=["1"]), mutant(4, "NoCoverage")])
         said = self.says("ready")
         self.assertIn("Run by a test and not noticed: 1. On a line no test runs: 1.", said)
-        self.assertRegex(said.strip().splitlines()[-1], rf"^Yes, of {head[:7]}\. Next: .*build\.py\" read planning/slice-001, mend what the reader shows")
+        self.assertRegex(said.strip().splitlines()[-1], rf"^Yes, of {head[:7]}\. Next: .*build\.py\" read planning/slice-001, mend what the readers show")
         self.assertTrue(json.loads((records / "ready.json").read_text(encoding="utf-8"))["yes"])
         self.assertEqual(build.notes_of(records), [], "with no note of any break")
         ran = len(self.machine.ran_in)
@@ -1267,41 +1283,113 @@ class Ready(Screens):
 
 
 class TheReader(Building):
-    def session(self, findings):
+    COLD = [{"place": "src/price.py:2", "meets": "five seats cost less than four", "command": "python3 -c 'print(price(5))'", "ran": True, "grave": True},
+            {"place": "src/price.py:4", "meets": "it might round wrongly", "command": "", "ran": False, "grave": False}]
+    LOOKING = [{"place": "/renew, the total; work/renew-close.png", "meets": "the shade on the total covers the accent below it", "command": "node work/shoot.js",
+                "ran": True, "grave": False}]
+
+    def session(self, found, ends=None, together=None):
+        """The readers' sessions stood in for: each writes the findings `found` gives its reader (words where they are a broken file) and ends as
+        `ends` says (a code, None for its minutes, or an error raised); with `together`, each waits there for the other, so that one run after the
+        other never ends."""
         def run(command, project, environ, folder=None, given=None, minutes=None):
-            self.sessions.append({"command": command, "project": pathlib.Path(project), "environ": environ, "given": given})
+            who = "looking" if given.startswith("You are looking") else "cold"
+            self.sessions.append({"who": who, "command": command, "project": pathlib.Path(project), "environ": environ, "given": given, "folder": folder,
+                                  "minutes": minutes})
+            if together is not None:
+                together.wait()
             out = pathlib.Path(re.search(r"`([^`\n]+)/findings\.jsonl`", given).group(1))
-            (out / "findings.jsonl").write_text("".join(json.dumps(each) + "\n" for each in findings), encoding="utf-8")
-            return 0, 600.0
+            kept = found.get(who, [])
+            (out / "findings.jsonl").write_text(kept if isinstance(kept, str) else "".join(json.dumps(each) + "\n" for each in kept), encoding="utf-8")
+            end = (ends or {}).get(who, 0)
+            if isinstance(end, Exception):
+                raise end
+            return end, 600.0
         return run
 
-    def test_one_reader_on_the_most_capable_model_in_a_clean_copy_without_the_plan(self):
-        records = self.begun()
-        self.built({"src/price.py": PRICE, "README.md": "# The playhouse\n"})
+    def reading(self, *more, code=0, **given):
         self.sessions = []
-        found = [{"place": "src/price.py:2", "meets": "five seats cost less than four", "command": "python3 -c 'print(price(5))'", "ran": True, "grave": True},
-                 {"place": "src/price.py:4", "meets": "it might round wrongly", "command": "", "ran": False, "grave": False}]
-        with mock.patch.object(build.reader, "session", self.session(found)):
-            said = self.says("read")
-        self.assertEqual(len(self.sessions), 1)
-        session = self.sessions[0]
-        self.assertEqual(session["environ"]["KD_MODEL"], build.reader.OPUS)
-        self.assertTrue((session["project"] / "src" / "price.py").is_file())
-        self.assertFalse((session["project"] / "planning").exists(), "the reader is given no plan")
-        self.assertFalse((session["project"] / "building").exists())
-        self.assertNotIn("[[", session["given"])
-        self.assertIn("1 findings shown by running it, and 1 it did not run, which are not kept.", said)
-        self.assertIn("- GRAVE: src/price.py:2: five seats cost less than four\n    shown by: python3 -c 'print(price(5))'", said)
+        with mock.patch.object(build.reader, "session", self.session(*more, **given)):
+            return self.says("read", code=code)
+
+    def no_screen(self):
+        patched = mock.patch.object(build.planned, "has_screens", lambda read: False)
+        patched.start()
+        self.addCleanup(patched.stop)
+
+    def test_where_the_slice_has_screens_two_readers_run_at_once_each_in_a_clean_copy_and_room_of_its_own_and_held_alike(self):
+        records = self.begun()
+        head = self.built({"src/price.py": PRICE, "README.md": "# The playhouse\n"})
+        import threading
+        said = self.reading({"cold": self.COLD, "looking": self.LOOKING}, together=threading.Barrier(2, timeout=20))
+        self.assertEqual(sorted(each["who"] for each in self.sessions), ["cold", "looking"])
+        cold, looking = sorted(self.sessions, key=lambda each: each["who"])
+        self.assertNotEqual(cold["project"], looking["project"])
+        self.assertNotEqual(cold["folder"], looking["folder"])
+        for each in (cold, looking):
+            self.assertEqual(each["environ"]["KD_MODEL"], build.reader.OPUS)
+            self.assertEqual(each["environ"]["KD_READER_SESSION"], "1")
+            self.assertEqual(each["minutes"], build.reader.STALL_MINUTES)
+            room = pathlib.Path(each["folder"]).parent
+            self.assertEqual(each["command"], build.reader.session_command(room), "its file tools write in its own room alone")
+            self.assertTrue(each["project"].is_relative_to(room))
+            self.assertTrue((each["project"] / "src" / "price.py").is_file())
+            self.assertFalse((each["project"] / "planning").exists(), "a reader is given no plan")
+            self.assertFalse((each["project"] / "building").exists())
+            self.assertNotIn("[[", each["given"])
+        self.assertIn("The browser here: `kd-browser`, of Chrome's kind", looking["given"])
+        self.assertIn(f"Two readers, at once, each in a clean copy of {head[:7]} without the plan: the cold reader runs it as a stranger would", said)
+        self.assertIn("The cold reader ended (0) after 10 minutes: 1 findings shown by running it, and 1 it did not run, which are not kept.", said)
+        self.assertIn("The looking reader ended (0) after 10 minutes: 1 findings shown by running it.", said)
+        work = pathlib.Path(re.search(r"`([^`\n]+)/findings\.jsonl`", looking["given"]).group(1)) / "work"
+        self.assertIn(f"The pictures it names are in {work.as_posix()}", said)
+        self.assertIn("- [cold] GRAVE: src/price.py:2: five seats cost less than four\n    shown by: python3 -c 'print(price(5))'", said)
+        self.assertIn("- [looking] /renew, the total; work/renew-close.png: the shade on the total covers the accent below it\n    shown by: node work/shoot.js", said)
         self.assertNotIn("round wrongly", said)
-        self.assertEqual(len((records / "read" / "findings.jsonl").read_text(encoding="utf-8").splitlines()), 1)
+        kept = [json.loads(line) for line in (records / "read" / "findings.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([each["reader"] for each in kept], ["cold", "looking"])
+        record = json.loads((records / "read" / "read.json").read_text(encoding="utf-8"))
+        self.assertEqual((record["commit"], record["read"], sorted(record["readers"])), (head, True, ["cold", "looking"]))
         self.assertIn("what is inside the slice is mended in one batch", said)
 
-    def test_a_reader_who_shows_nothing_sends_the_builder_on_to_deliver(self):
+    def test_where_the_slice_has_no_screen_one_reader_runs_and_it_is_said(self):
+        self.no_screen()
+        records = self.begun()
+        head = self.built({"src/price.py": PRICE})
+        said = self.reading({"cold": self.COLD})
+        self.assertEqual([each["who"] for each in self.sessions], ["cold"])
+        self.assertIn(f"One reader, in a clean copy of {head[:7]} without the plan", said)
+        self.assertIn("The slice has no screen: no second reader looks at it.", said)
+        self.assertNotIn("looking", said)
+        record = json.loads((records / "read" / "read.json").read_text(encoding="utf-8"))
+        self.assertEqual((record["read"], sorted(record["readers"])), (True, ["cold"]))
+
+    def test_readers_who_show_nothing_send_the_builder_on_to_deliver(self):
         self.begun()
         self.built({"src/price.py": PRICE})
-        self.sessions = []
-        with mock.patch.object(build.reader, "session", self.session([])):
-            self.assertRegex(self.says("read").strip().splitlines()[-1], r"^Next: .*build\.py\" deliver planning/slice-001$")
+        self.assertRegex(self.reading({}).strip().splitlines()[-1], r"^Next: .*build\.py\" deliver planning/slice-001$")
+
+    def test_a_reader_whose_findings_cannot_be_read_or_who_ran_out_of_its_minutes_loses_none_of_the_others_and_each_end_is_said(self):
+        records = self.begun()
+        self.built({"src/price.py": PRICE})
+        said = self.reading({"cold": "not a line of JSON\n", "looking": self.LOOKING}, ends={"looking": None}, code=1)
+        self.assertRegex(said, r"The cold reader's findings could not be read \(.*line 1: it is not one line of JSON.*\): none of its findings is kept\.")
+        self.assertIn("The looking reader ended at its minutes after 10 minutes: 1 findings shown by running it.", said)
+        self.assertIn("- [looking] /renew, the total", said)
+        kept = (records / "read" / "findings.jsonl").read_text(encoding="utf-8")
+        self.assertIn("the shade on the total", kept)
+        record = json.loads((records / "read" / "read.json").read_text(encoding="utf-8"))
+        self.assertFalse(record["read"])
+        self.assertRegex(said.strip().splitlines()[-1], r"Not read yet: the slice is read once both readers have ended, each with its findings read \(not: the cold "
+                                                         r"reader, the looking reader\)\. Next: .*build\.py\" read planning/slice-001 again")
+
+    def test_a_reader_whose_session_cannot_be_started_loses_none_of_the_others(self):
+        self.begun()
+        self.built({"src/price.py": PRICE})
+        said = self.reading({"cold": self.COLD}, ends={"looking": OSError("no such command: claude")}, code=1)
+        self.assertIn("The looking reader could not be run (OSError: no such command: claude): none of its findings is kept.", said)
+        self.assertIn("- [cold] GRAVE: src/price.py:2", said)
+        self.assertIn("(not: the looking reader)", said)
 
 
 class Deliver(Building):

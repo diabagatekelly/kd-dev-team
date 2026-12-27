@@ -106,6 +106,15 @@ class TheFindings(Apart):
         self.assertIn("python3 -I [[scripts]]/read.py findings [[out]]/findings.jsonl", text)
         self.assertEqual(reader.marks(text), ["helper", "out", "outside", "scripts"])
 
+    def test_the_looking_readers_text_names_the_same_check_and_its_browser_and_ends_as_the_cold_ones_does(self):
+        text = reader.TEXTS["looking"].read_text(encoding="utf-8")
+        self.assertEqual(reader.TEXTS["cold"], reader.TEXT)
+        self.assertIn("python3 -I [[scripts]]/read.py findings [[out]]/findings.jsonl", text)
+        self.assertEqual(reader.marks(text), ["browser", "out", "scripts"])
+        self.assertTrue(text.startswith("You are looking at a product you have never seen, at a phone's width"))
+        self.assertIn("it is also true where text a person relies on is shown wrong or in part", text)
+        self.assertIn("never by a name or a port", text)
+
 
 class TheSessionCommand(unittest.TestCase):
     def test_its_file_tools_write_under_the_worktree_alone_and_it_names_no_variable_of_a_shell(self):

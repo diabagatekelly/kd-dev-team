@@ -41,7 +41,7 @@ class Plugin(unittest.TestCase):
 
     def test_a_text_on_trial_is_in_the_plugin_built_for_the_runs_and_in_no_release(self):
         # A text is tried before the owner says it holds: the runs' plugin carries it, the released plugin does not. The build's text (stage 25),
-        # adopted, is in both, and with it the build's scripts and the text its one reader reads.
+        # adopted, is in both, and with it the build's scripts and the texts its readers read.
         self.assertFalse(set(make_plugin.ON_TRIAL) & set(make_plugin.SKILLS))
         self.assertIn("build", make_plugin.SKILLS)
         self.assertNotIn("conduct", make_plugin.SKILLS, "the build in steps is gone (2026-12-26)")
@@ -151,14 +151,16 @@ class Plugin(unittest.TestCase):
         built = make_plugin.main(pathlib.Path(tempfile.mkdtemp()) / "plugin", make_plugin.ON_TRIAL)      # the build is adopted: in every plugin
         self.addCleanup(shutil.rmtree, built.parent, True)
         names = sorted(path.relative_to(built).as_posix() for path in built.rglob("*") if path.is_file())
-        for name in ("build/build.py", "build/machinery.py", "build/planned.py", "build/read.py", "steps/20-readers/eval/cold-text.md"):
+        texts = ["steps/20-readers/eval/cold-text.md", "steps/20-readers/eval/looking-text.md"]
+        for name in ("build/build.py", "build/machinery.py", "build/planned.py", "build/read.py", *texts, "shared/how-we-build-a-screen.md", "shared/how-we-report.md"):
             self.assertIn(name, names)
         self.assertFalse([name for name in names if pathlib.PurePosixPath(name).name.startswith("test_")], "no test is released")
-        self.assertEqual([name for name in names if name.startswith("steps/")], ["steps/20-readers/eval/cold-text.md"], "the one text the build hands")
+        self.assertEqual([name for name in names if name.startswith("steps/")], texts, "the two texts the build hands its readers")
         spec = importlib.util.spec_from_file_location("read_of_the_plugin", built / "build" / "read.py")
         read = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(read)
-        self.assertTrue(read.TEXT.is_file(), "the reader's script of the plugin finds its text")
+        for name, text in read.TEXTS.items():
+            self.assertTrue(text.is_file(), f"the reader's script of the plugin finds the {name} reader's text")
         from_plugin, from_clone = make_plugin.carried(built), make_plugin.carried(make_plugin.ROOT)
         self.assertEqual(from_plugin, from_clone, "the plugin holds the build's files as a clone does")
         for name in from_clone:

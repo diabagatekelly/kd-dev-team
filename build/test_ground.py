@@ -303,14 +303,15 @@ class AtTheMerge(Grounded):
 
 
 class Begin(Grounded):
-    def test_begin_gives_four_shared_pages_and_the_ground_file_to_read_where_there_is_one(self):
+    def test_begin_gives_six_shared_pages_and_the_ground_file_to_read_where_there_is_one(self):
         ground.keep(self.owner / "planning" / ground.FILE, [{"kind": "yes", "slice": "slice-000", "at": "2026-12-01", "words": "the Cloudhost app",
                                                              "covers": ["Cloudhost: an app"]}])
         self.commit("An earlier build's ground")
         said = self.says("begin", "--yes")
         pages = said[said.index("The shared pages"):said.index("The plan, read whole")]
-        self.assertEqual(pages.count("\n- "), 4)
-        self.assertIn("how-we-treat-what-is-the-owners.md", pages)
+        self.assertEqual(pages.count("\n- "), 6, "the slice has screens: how we build a screen is among them")
+        for page in ("how-we-treat-what-is-the-owners.md", "how-we-build-a-screen.md", "how-we-report.md"):
+            self.assertIn(page, pages)
         self.assertIn(f"- {(self.copy / 'planning' / 'ground.md').as_posix()} (", said)
         self.assertIn("what earlier builds made in the owner's accounts and what the owner granted: read before anything is made outside this machine", said)
 

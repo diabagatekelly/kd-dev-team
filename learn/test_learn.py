@@ -223,8 +223,9 @@ class Digest(Log):
             {"kind": "in-the-way", "what": "check refused a lint rule the plan never named", "why": "three rounds"},
             {"kind": "chose", "what": "a date format", "why": ""})), encoding="utf-8")
         (records / "gates.json").write_text(json.dumps({"found": {"lint": {"caught": True}, "types": {"caught": False, "why": ""}}}), encoding="utf-8")
-        (records / "read" / "findings.jsonl").write_text(json.dumps({"grave": True, "place": "orders.py:12", "meets": "a deposit is counted twice",
-                                                                     "ran": True}) + "\n", encoding="utf-8")
+        (records / "read" / "findings.jsonl").write_text("".join(json.dumps(each) + "\n" for each in (
+            {"grave": True, "place": "orders.py:12", "meets": "a deposit is counted twice", "ran": True},       # kept before the readers were marked
+            {"grave": True, "place": "/order, the total", "meets": "the shade covers the accent", "ran": True, "reader": "looking"})), encoding="utf-8")
         (records / "watched.jsonl").write_text(json.dumps({"at": "2026-12-20T11:00:00Z", "head": "abcdef123", "result": "red", "round": 1,
                                                            "checks": [{"name": "unit", "bucket": "fail"}]}) + "\n", encoding="utf-8")
         (records / "smoke.jsonl").write_text("".join(json.dumps(each) + "\n" for each in (
@@ -234,7 +235,8 @@ class Digest(Log):
                    now=lambda: "2026-12-20T10:30:00Z")
         _, text = self.page(self.digest("--slice", "slice-001"))
         for said in ("in-the-way: the report named an old path (after the merge)", "build, in-the-way: check refused a lint rule the plan never named (three rounds)",
-                     "types: caught False", "1 grave, 0 other", "orders.py:12: a deposit is counted twice", "abcdef1, red, round 1: unit fail",
+                     "types: caught False", "the readers' findings: 2 grave, 0 other", "  - orders.py:12: a deposit is counted twice",
+                     "  - [looking] /order, the total: the shade covers the accent", "abcdef1, red, round 1: unit fail",
                      "- the smoke test failed at https://kd-shop-web.example, of fedcba9: the first page answered 502"):
             self.assertIn(said, text)
         self.assertNotIn("a date format", text)

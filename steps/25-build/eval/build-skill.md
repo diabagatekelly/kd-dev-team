@@ -1,6 +1,6 @@
 ---
 name: build
-description: Build a slice whose plan is merged, as one builder who holds the whole plan - read it all, build the core first and look at it running, test as the shared pages say, mend what the checks and one reader confirm, and hand the owner a pull request they can try. Use when the startup report says a slice is planned and ready to build and the user says to build it, when they say to go on with or pick up a build, and when they answer a question a build set aside for them.
+description: Build a slice whose plan is merged, as one builder who holds the whole plan - read it all, build the core first and look at it running, test as the shared pages say, mend what the checks and the readers confirm, and hand the owner a pull request they can try. Use when the startup report says a slice is planned and ready to build and the user says to build it, when they say to go on with or pick up a build, and when they answer a question a build set aside for them.
 ---
 
 # Build a slice
@@ -47,8 +47,9 @@ helper because the session that should hold the plan is full.
 ## Before any code
 
 1. **Read the shared pages**: how we write code, how we write tests, how
-   a question is handled, how we treat what is the owner's. They are
-   rules for all of this work, and are not repeated here.
+   a question is handled, how we treat what is the owner's, how we build
+   a screen, how we report. They are rules for all of this work, and are
+   not repeated here.
 2. **Read the whole plan**, in the order `begin` gives, then the code
    already in the project. Do not start from a summary.
 3. **Check the facts.** For each fact the plan gives about this machine
@@ -158,10 +159,11 @@ mutation as last measured, and says yes or no.
 ## The reader, and delivery
 
 `build.py read SLICE` gives one reader, who has never seen the plan or
-this conversation, a clean copy to run as a stranger would. What they
-show by running it comes back to you. Mend what is inside the slice in
-one batch, by the two rules above, and run `ready` again. What belongs
-to a later slice is filed, not mended.
+this conversation, a clean copy to run as a stranger would; where the
+slice has screens, a second, who only looks at them. What they show
+comes back to you. Mend what is inside the slice in one batch, by the
+two rules above, and run `ready` again. What belongs to a later slice
+is filed, not mended.
 
 `build.py deliver SLICE` is refused unless `ready` said yes. It pushes
 the branch, opens the pull request with the text you write, files the

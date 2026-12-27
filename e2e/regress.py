@@ -37,7 +37,7 @@ def overlay(plugin, root=ROOT, trial=None):
     # The script the stage script names once the questions are next, and the library it reads.
     for script in ("learn/learn.py", "core/core.py", "questions/questions.py", "library/library.json", "answers/answers.py", "openfacts/openfacts.py", "openfacts/reader.md", "designing/design.py", "designing/reviewer.md", "screens/screens.py", "screens/show.py", "stack/stack.py", "readiness/readiness.py", "plan/plan.py", "plan/open.sh", "startup/source.py"):
         make_plugin.write(plugin / script, (root / script).read_text(encoding="utf-8"))
-    # The build, with its text: its scripts and the text its one reader reads, so that a stage's report names the build's commands as the
+    # The build, with its text: its scripts and the texts its readers read, so that a stage's report names the build's commands as the
     # released plugin's does.
     if "build" in {**make_plugin.SKILLS, **(trial or {})}:
         for name in make_plugin.carried():
