@@ -696,7 +696,7 @@ class Gates(Building):
         """A check of types, then of files nothing loads, then a duplication tool that prints what it finds and ends with 0, then the tests."""
         if any("'kd-gate'" in text for text in planted.values()):
             return 2, "src/kd-gate-types.ts(1,14): error TS2322: Type 'string' is not assignable to type 'number'."
-        unused = [path for path in planted if not re.search(r"kd-gate-(uses|fails)", path) and pathlib.PurePosixPath(path).stem not in uses]
+        unused = sorted(path for path in planted if not re.search(r"kd-gate-(uses|fails)", path) and pathlib.PurePosixPath(path).stem not in uses)
         copies = ("Clone found (typescript): src/kd-gate-duplicate-a.ts [2:1 - 38:2] and src/kd-gate-duplicate-b.ts [2:1 - 38:2]\nFound 1 clones."
                   if "total + seats" in planted.get("src/kd-gate-duplicate-b.ts", "") else "Found 0 clones.")
         if unused:
