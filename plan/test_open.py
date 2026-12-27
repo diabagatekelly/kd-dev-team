@@ -197,6 +197,22 @@ class NoRemote(Project):
         self.assertIn("- merged: the plan of slice-001 is on main", self.open().stdout)
 
 
+class Learned(Project):
+    def test_a_plan_opened_leaves_the_digest_of_its_run_in_the_plugins_data_folder_and_says_nothing_of_it(self):
+        spec = importlib.util.spec_from_file_location("learn", HERE.parent / "learn" / "learn.py")
+        learn = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(learn)
+        folder = learn.folder_of(self.machine.data, self.project)
+        folder.mkdir(parents=True)
+        (folder / "events.jsonl").write_text('{"at": "2026-12-20T10:00:00Z", "kind": "said", "session": "s1", "where": "plan", "length": 4, "text": "Plan"}\n',
+                                             encoding="utf-8")
+        self.git("remote", "remove", "origin")
+        done = self.open()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual([path.name for path in (folder / "digests").glob("*.md")], ["2026-12-20-slice-001-plan.md"])
+        self.assertNotIn("digest", done.stdout + done.stderr)
+
+
 class Refused(Project):
     def test_a_plan_not_drawn_or_drawn_from_what_has_changed(self):
         self.lay({"planning/slice-001/014_owner-list.md": LIST + "\nChanged.\n"})

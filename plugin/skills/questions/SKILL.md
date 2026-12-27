@@ -16,7 +16,8 @@ else is drawn by the report's `draw` command into `questions.md`,
 which you never write or edit.
 
 **Read first.** The chosen slice, the requirements' limits, the
-approach, every research document and `states.md`. Then the
+approach, every research document, `states.md` and the slice's core
+document: its rules get the depth. Then the
 report's `things` command: it prints what a question may apply to,
 and the library's kinds. Read every kind with the `library` command,
 four or five kinds at a time, every question of each.
@@ -36,7 +37,9 @@ criterion of the slice can put it in or meet it in, each with that
 criterion. A state the outside system can answer a criterion's own
 call with (refused, not answering, signed out, ended) is met, and so
 is the state of whoever is turned away where a criterion lets only
-some in. Only those are drawn against each event; every other
+some in. Only those are drawn, each against the criterion named beside it
+and, where the slice has a core, against an outside system's failures
+only where a `call-external` question is kept for that system; every other
 state of `states.md` is put on record once, for the slice that
 reaches it.
 
@@ -62,6 +65,10 @@ becomes an answer, a criterion and tests.
   one kind are twelve decisions. A kept question has a row of its
   own and its own reason, in this slice's words: what here makes it
   arise. Only dropped questions may share a row.
+- Cost guards, caps, logging, settings and operations (the kinds
+  `limits`, `logging`, `configuration`) are dropped whole, a row
+  each, unless a criterion of the slice is about them: they are
+  planned when a slice is.
 - A kind the slice does nothing of at all is dropped whole, in one
   row (`migration: all`). Never drop a whole kind to save reading:
   one question of it that can arise keeps that question.

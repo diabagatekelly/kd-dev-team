@@ -76,7 +76,7 @@ CARRIED = "KD_SIGN_IN_FILE"
 HOME = "claude-eval-home"   # a case's scaffold lays what belongs in a run's home only in a home named as the evaluation tool names one
 # The document that shows a stage was begun, by the name of the stage's text: as `startup/stage.sh` lists them.
 DOCUMENT = {"problem": r"\d{3}_problem\.md$", "scope-map": r"\d{3}_scope-map[^/]*\.md$", "requirements": r"\d{3}_requirements\.md$",
-            "slice": r"\d{3}_slices?[^/]*\.md$", "approach": r"\d{3}_approach\.md$", "research": r"\d{3}_research/[^/]+$",
+            "slice": r"\d{3}_slices?[^/]*\.md$", "approach": r"\d{3}_approach\.md$", "research": r"\d{3}_research/[^/]+$", "core": r"\d{3}_core\.md$",
             "questions": r"\d{3}_questions/kept\.md$", "security": r"\d{3}_questions/security\.md$", "answers": r"\d{3}_answers\.md$",
             "open-facts": r"\d{3}_open-facts\.md$", "design": r"\d{3}_design\.md$", "screens": r"\d{3}_screens\.md$",
             "stack": r"\d{3}_stack\.md$", "readiness": r"\d{3}_readiness\.md$", "plan": r"\d{3}_owner-list\.md$"}

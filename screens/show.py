@@ -5,10 +5,12 @@ This serves the planning folder's pages on a port of this machine, answered on t
 says the links.
 
     python3 -I show.py start SLICE [PAGE ...]   serve, and say a link for each page (all of the slice's, and the directions, when none is named)
+    python3 -I show.py start SLICE --reach      the same, on this machine's address on its network, under a path no one can guess, so that
+                                                a phone on that network opens them: anyone there who has the link can, until `stop`
     python3 -I show.py stop                     stop serving
     python3 -I show.py links SLICE [PAGE ...]   say the links only
 
-Only pages and pictures under the planning folder are served (`.html`, `.png`, `.jpg`, `.svg`), each
+Only pages and pictures under the planning folder are served (`.html`, `.png`, `.jpg`, `.svg`, and a typeface's file: `.woff2`, `.woff`, `.ttf`, `.otf`), each
 with a header that has the user's browser run no script of the page and fetch nothing from anywhere:
 a page can show itself and do nothing else. Nothing is listed; nothing is written.
 
@@ -17,7 +19,9 @@ No model, no cost.
 import http.server
 import os
 import pathlib
+import secrets
 import signal
+import socket
 import socketserver
 import subprocess
 import sys
@@ -25,20 +29,26 @@ import time
 import urllib.parse
 
 PORT = 8765
-SERVED = {".html": "text/html; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml"}
+SERVED = {".html": "text/html; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml",
+          ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf"}
 # The page may style itself and show pictures of its own folder; it may not run a script, post a form or fetch anything.
-POLICY = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'none'; base-uri 'none'"
+POLICY = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; form-action 'none'; base-uri 'none'"
 HOME = pathlib.Path(os.environ.get("KD_SHOW_HOME") or pathlib.Path.home() / ".kd-dev-team")
 
 
-def handler(planning):
+def handler(planning, prefix=""):
+    """What answers a request: a page of the planning folder, and, where served beyond this machine, only under the path `prefix`."""
     planning = pathlib.Path(planning).resolve()
 
     class Pages(http.server.BaseHTTPRequestHandler):
         server_version = "kd-show"
 
         def do_GET(self):
-            path = (planning / urllib.parse.unquote(urllib.parse.urlsplit(self.path).path).lstrip("/")).resolve()
+            asked = urllib.parse.urlsplit(self.path).path
+            if prefix and not asked.startswith(f"/{prefix}/"):
+                self.send_error(404, "Not a page of the plan")
+                return
+            path = (planning / urllib.parse.unquote(asked[len(prefix) + 1 if prefix else 0:]).lstrip("/")).resolve()
             if planning not in path.parents or path.suffix.lower() not in SERVED or not path.is_file():
                 self.send_error(404, "Not a page of the plan")
                 return
@@ -97,6 +107,8 @@ def pages(folder, named):
     found = [*sorted(planning.glob("direction-*.html")), *sorted(planning.glob("design-system.html"))]
     for screens in sorted(folder.glob("[0-9]*_screens")):
         found += sorted(screens.glob("*.html"))
+    for core in sorted(folder.glob("[0-9]*_core")):   # the core's prototype, clicked through by the owner before any question is drawn
+        found += sorted(core.glob("*.html"))
     return planning, found
 
 
@@ -108,7 +120,20 @@ def absent(folder):
             "The path is taken from the project's folder: run the command from there, or give the slice's folder by its full path.")
 
 
-def links(folder, named, out):
+def network_address():
+    """This machine's address on its network, or None where it has none: the one its own system would send from. A socket that sends nothing
+    is asked; no packet leaves."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        try:
+            probe.connect(("192.0.2.1", 9))   # an address set apart for documentation: nothing is there, and nothing is sent to it
+            address = probe.getsockname()[0]
+        except OSError:
+            return None
+    return None if address.startswith(("127.", "0.")) else address
+
+
+def links(folder, named, out, reach=None):
+    """Say the links; `reach` is (address, prefix) where the pages are served on the network."""
     if absent(folder):
         print(absent(folder), file=out)
         return 1, pathlib.Path(folder).resolve().parent
@@ -117,9 +142,13 @@ def links(folder, named, out):
     if not found:
         print("no page to show yet", file=out)
         return 1, planning
-    print("Give the user these links, each on a line of its own, to open in their own browser:", file=out)
+    if reach:
+        print("Give the user these links, each on a line of its own, to open in a browser on this machine or on a phone on the same network:", file=out)
+    else:
+        print("Give the user these links, each on a line of its own, to open in their own browser:", file=out)
+    base = f"http://{reach[0]}:{at}/{reach[1]}" if reach else f"http://localhost:{at}"
     for path in found:
-        print(f"- http://localhost:{at}/{urllib.parse.quote(path.relative_to(planning).as_posix())}", file=out)
+        print(f"- {base}/{urllib.parse.quote(path.relative_to(planning).as_posix())}", file=out)
     return 0, planning
 
 
@@ -152,17 +181,28 @@ def main(arguments, out=sys.stdout):
         # Nothing but this machine is answered.
         Server(("127.0.0.1", int(arguments[2])), handler(arguments[1])).serve_forever()
         return 0
+    if arguments[:1] == ["serve"] and len(arguments) == 5:
+        # Asked with `--reach`: the machine's address on its network, and nothing outside the path no one can guess.
+        Server((arguments[3], int(arguments[2])), handler(arguments[1], arguments[4])).serve_forever()
+        return 0
     if arguments[:1] == ["stop"]:
         return stop(out)
     if len(arguments) < 2 or arguments[0] not in ("start", "links"):
         print(__doc__, file=out)
         return 2
-    code, planning = links(arguments[1], arguments[2:], out)
+    reach = None
+    if "--reach" in arguments[2:] and arguments[0] == "start" and not absent(arguments[1]):
+        address = network_address()
+        if address is None:
+            print("this machine has no address on a network: the pages cannot be reached from a phone. Say so; serve them without --reach.", file=out)
+            return 1
+        reach = (address, secrets.token_urlsafe(18))
+    code, planning = links(arguments[1], [each for each in arguments[2:] if each != "--reach"], out, reach)
     if code or arguments[0] == "links":
         return code
     if running():
         stop(open(os.devnull, "w"))
-    served = subprocess.Popen([sys.executable, "-I", str(pathlib.Path(__file__).resolve()), "serve", str(planning), str(port())],
+    served = subprocess.Popen([sys.executable, "-I", str(pathlib.Path(__file__).resolve()), "serve", str(planning), str(port()), *(reach or ())],
                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     try:
         HOME.mkdir(parents=True, exist_ok=True)
@@ -174,6 +214,9 @@ def main(arguments, out=sys.stdout):
         print(f"and the pages could not be served: the port {port()} is taken on this machine. Say so; give no link.", file=out)
         return 1
     print("They are served until `stop`. The pages run no script and fetch nothing in the user's browser.", file=out)
+    if reach:
+        print(f"They are served on this machine's network ({reach[0]}), not on this machine only: anyone on that network who has a link can open these pages "
+              "until `stop`. Say so to the user with the links, and stop serving once they have looked.", file=out)
     return 0
 
 

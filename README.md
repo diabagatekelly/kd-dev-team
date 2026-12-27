@@ -101,8 +101,9 @@ scripts do to keep sessions to the worktree is guards, not a lock
 
 | What | Where | Released |
 |---|---|---|
-| Planning, stages 0 to 14: the stage texts as skills, the startup hooks and every planning script | `plugin/`, version 0.1.37 in `plugin/.claude-plugin/plugin.json` | yes |
+| Planning, stages 0 to 14: the stage texts as skills, the startup hooks and every planning script | `plugin/`, version 0.2.0 in `plugin/.claude-plugin/plugin.json` | yes |
 | The build: the skill that conducts it, its scripts, and the texts its sessions read | `plugin/skills/conduct/`, `plugin/build/` and `plugin/steps/`, from `build/` and the texts under `steps/17-build/`, `steps/20-readers/`, `steps/22-fix/`, `steps/23-request/`, `steps/24-conduct/` | yes, since 0.1.20 |
+| The build by one builder, since 0.2.0: the skill the builder reads, the three pages every session that writes or changes code is given, and the one script that records and checks | `plugin/skills/build/`, `plugin/shared/` and `plugin/build/build.py`, from `steps/25-build/eval/build-skill.md`, `shared/` and `build/build.py` | yes |
 
 `plugin/` is assembled from the adopted texts and scripts by
 `python3 -I e2e/make_plugin.py --release`. A unit test fails when

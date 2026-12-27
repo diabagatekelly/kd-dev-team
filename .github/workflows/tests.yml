@@ -8,22 +8,21 @@ on:
     paths-ignore: ['DECISIONS.md', 'design/**']
 permissions:
   contents: read
-# A newer push to the same branch ends the run of the older one: runs had queued three deep, each an hour on Windows.
+# A newer push to the same branch ends the run of the older one.
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   unit:
-    name: unit (${{ matrix.os }}, ${{ matrix.part }})
+    name: unit (${{ matrix.part }})
     strategy:
       fail-fast: false
       matrix:
-        # macOS on main only: on pull requests its hosted runners failed to take about one job in five for days (the code host's own note:
-        # capacity), each waiting fifteen minutes and holding the merge; every suite is run on macOS on the owner's machine before a push.
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
-        # The folders in three parts side by side: the build's tests alone took most of an hour on Windows.
+        # One system: the scripts use the standard library alone and name no path or command of one system, and every suite is run on the
+        # owner's machine before a push. Runs on three systems took up to an hour each and were held by runners that never started.
+        # The folders in three parts side by side.
         part: [planning, build, examples]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -33,8 +32,8 @@ jobs:
         run: |
           py=python3; command -v python3 >/dev/null || py=python
           case "${{ matrix.part }}" in
-            build) folders="build steps/24-conduct/eval" ;;
+            build) folders="build" ;;
             examples) folders="fixtures/playhouse e2e" ;;
-            *) folders="library briefs judge startup research questions answers openfacts designing screens stack readiness plan steps/00-startup/eval steps/01-problem/eval steps/02-scope-map/eval steps/03-requirements/eval steps/04-slice/eval steps/05-approach/eval steps/06-research/eval steps/07-questions/eval steps/07b-security/eval steps/08-answers/eval steps/09-open-facts/eval steps/10-design/eval steps/11-screens/eval steps/12-stack/eval steps/13-readiness/eval steps/14-plan/eval" ;;
+            *) folders="library briefs judge startup research core learn questions answers openfacts designing screens stack readiness plan steps/00-startup/eval steps/01-problem/eval steps/02-scope-map/eval steps/03-requirements/eval steps/04-slice/eval steps/05-approach/eval steps/06-research/eval steps/07-questions/eval steps/07b-security/eval steps/08-answers/eval steps/09-open-facts/eval steps/10-design/eval steps/11-screens/eval steps/12-stack/eval steps/13-readiness/eval steps/14-plan/eval" ;;
           esac
           for d in $folders; do (cd "$d" && "$py" -I -m unittest -q) || exit 1; done

@@ -3,6 +3,7 @@ import importlib.util
 import io
 import os
 import pathlib
+import re
 import sys
 import tempfile
 import unittest
@@ -132,16 +133,31 @@ class Next(Slice):
         read_["stacked"] = read_["stacked"].split("\n## Set up outside", 1)[0]       # a stack drawn before 0.1.34
         self.assertNotIn("## Yours to set up before the build", plan.drawing(read_)[0])
 
-    def test_whether_the_stack_was_proven_in_the_vm_is_said_as_its_drawing_says_it(self):
-        # 0.1.34: step 0 of the build runs before the plan's pull request, and the pull request says so.
-        self.assertNotIn("## The stack proven", plan.drawing(plan.load(self.folder))[0], "a plan drawn before the proof was asked says nothing of it")
-        (self.folder / "014_proven.md").write_text("# The stack proven: Slice 1\n\n<!-- drawn from: 1; proven: yes -->\n\nDrawn by the build's script.\n\n"
-                                                   "The stack was proven in the VM on 2026-12-21: install, checks, tests, journey.\n", encoding="utf-8")
-        self.assertIn("## The stack proven\n\nThe stack was proven in the VM on 2026-12-21: install, checks, tests, journey.\n", plan.drawing(plan.load(self.folder))[0])
-        (self.folder / "014_proven.md").write_text("<!-- drawn from: 1; proven: no -->\n\nThe stack is not proven: the owner said not now. The build's first step "
-                                                   "proves it, after the merge.\n", encoding="utf-8")
-        self.assertIn("## The stack proven\n\nThe stack is not proven: the owner said not now.", plan.drawing(plan.load(self.folder))[0])
+    def test_what_the_build_makes_in_the_owners_accounts_is_shown_to_them_before_they_merge_in_a_few_lines(self):
+        # Decision 162: asked once at the build, by name; seen first here, under what is theirs.
+        read_ = plan.load(self.folder)
+        read_["stacked"] = re.sub(r"\n## Ground\n.*?(?=\n## )", "", read_["stacked"], flags=re.S)      # the fixture's own, of nothing made
+        ground = ("\n## Ground\n\nService: Cloudhost, where the product runs\nMakes: an app; a database\nName: kd-play (each thing named kd-play-<what>)\n"
+                  "Costs: 7.50 dollars a month (F18)\nRemove: cloudhost apps destroy kd-play-web kd-play-db --yes\nFree: cloudhost apps list\n"
+                  "Goes up: before the merge\nGuard: a spending cap of 10 dollars a month on the account\n")
+        read_["stacked"] = read_["stacked"].replace("\n## For the owner, by harm", ground + "\n## For the owner, by harm")
+        drawn = plan.drawing(read_)[0]
+        mine = drawn[drawn.index("## Yours to set up before the build"):drawn.index("## Left open")]
+        self.assertIn("- In your account at Cloudhost, made by the build once you say yes to it by name, all of it asked once: an app and a database, each named "
+                      "kd-play; up to 7.50 dollars a month (F18); first, the guard: a spending cap of 10 dollars a month on the account; all of it removed with "
+                      "`cloudhost apps destroy kd-play-web kd-play-db --yes`. The product goes up there before the merge, and the build tries it at its address.\n", mine)
+        read_["stacked"] = read_["stacked"].replace(ground, "\n## Ground\n\nNone: it runs on the office's own machine\n")
+        self.assertIn("- Nothing is made in an account of yours: it runs on the office's own machine.\n", plan.drawing(read_)[0])
+        read_["stacked"] = read_["stacked"].replace("\n## Ground\n\nNone: it runs on the office's own machine\n", "")
+        self.assertNotIn("account of yours", plan.drawing(read_)[0], "a stack drawn before the ground was asked: nothing said of it")
 
+    def test_a_proof_of_the_stack_drawn_under_an_older_plugin_is_not_said(self):
+        # 2026-12-26: the stack's proof before the plan's pull request was taken out; a slice planned with it keeps its drawing, which no plan names.
+        (self.folder / "014_proven.md").write_text("# The stack proven: Slice 1\n\n<!-- drawn from: 1; proven: yes -->\n\nDrawn by the build's script.\n\n"
+                                                   "The stack was proven in the build's worktree on 2026-12-21: install, checks, tests.\n", encoding="utf-8")
+        drawn = plan.drawing(plan.load(self.folder))[0]
+        self.assertNotIn("The stack proven", drawn)
+        self.assertNotIn("proven", drawn)
 
 class Refused(Slice):
     def test_a_story_says_who_what_and_why(self):
@@ -263,14 +279,36 @@ class Drawn(Slice):
             self.go()
         self.assertRegex(self.plan(), r"\nSize: .*\. Placed for later: 3 \(slice 2: devices 2, a new slice 1\)\.\n")
 
-    def test_what_is_kept_in_mind_and_what_the_review_moved_to_core_are_counted_beside_the_size(self):
-        # The owner's design for 0.1.35: the plan says its criteria, what is kept in mind, what is placed for later and what the review moved to core.
+    def test_what_is_kept_in_mind_is_counted_beside_the_size_and_what_a_review_once_moved_to_core_is_not(self):
+        # The owner's design for 0.1.35: the plan says its criteria, what is kept in mind and what is placed for later. The answers' second reviewer
+        # is gone; a drawing of the answers made while it stood still says what it moved, and the plan counts nothing of it.
         answered = ("# Answered\n\n## Kept in mind\n\n- records-seen: A4: Encrypted: Her records are encrypted.\n- records-seen: A6: Slow: She is told to wait.\n\n"
                     "Moved to core by the review: 1 (A7).\n\n## Goes back\n")
-        self.assertEqual(plan.minded(answered), (2, 1))
-        with mock.patch.object(plan, "minded", return_value=(2, 1)):
+        self.assertEqual(plan.minded(answered), 2)
+        with mock.patch.object(plan, "minded", return_value=2):
             self.go()
-        self.assertRegex(self.plan(), r"\nSize: .*\. Kept in mind: 2; moved to core by the review: 1\.\n")
+        self.assertRegex(self.plan(), r"\nSize: .*\. Kept in mind: 2\.\n")
+        self.assertNotIn("moved to core", self.plan())
+
+    def test_the_plan_says_which_document_wins_and_that_what_is_decided_or_chosen_is_the_owners_to_overturn(self):
+        code, said = self.go()
+        self.assertEqual(code, 0, said)
+        text = self.plan()
+        self.assertIn("## Which document wins\n\nWhere two documents of this plan disagree, this order holds: a decision the owner made; a criterion; "
+                      "the approved screens, for what a person sees; the design; the stack.\n\nWhat the owner decided is not reopened by whoever builds it. "
+                      "What was chosen without asking may be overturned by the owner alone.\n\n## Decided by the owner\n", text)
+        self.assertIn("\n## Chosen without asking; the owner can overturn any of these\n", text)
+        shared = " ".join((pathlib.Path(plan.__file__).resolve().parent.parent / "shared" / "how-a-question-is-handled.md").read_text(encoding="utf-8").split())
+        self.assertIn("this order holds: a decision the owner made; a criterion; the approved screens, for what a person sees; the design; the stack.", shared,
+                      "the plan's order is the shared page's")
+
+    def test_a_plan_drawn_before_it_said_which_document_wins_still_counts_as_drawn(self):
+        self.go()
+        path = self.folder / "014_plan.md"
+        older = path.read_text(encoding="utf-8")
+        older = older[:older.index("## Which document wins")] + older[older.index("## Decided by the owner"):]
+        path.write_text(older, encoding="utf-8", newline="\n")
+        self.assertTrue(plan.state(str(self.folder)).startswith("drawn, "), plan.state(str(self.folder)))
 
     def test_a_plan_drawn_already_is_not_written_again(self):
         self.go()

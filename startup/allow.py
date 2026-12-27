@@ -36,11 +36,11 @@ Only the documents this plugin names are held (`NNN_answers.md`, `NNN_screens/..
 direction's page where the folder they land in is, on disk, the planning folder): any other file of the
 project is the session's and the user's as before.
 
-The build's scripts (`build/`) are asked before each run, but two: `build/steer.py preflight` and `next`, which look
-and change nothing, go without a question. `next` with `--do` or `--again` does the build's next thing (its worktree made, a
-session started, a pull request opened): it goes without a question only once the user's one yes for that slice is
-kept (`steer.py yes SLICE`, itself always asked, writes it in the plugin's data folder: `yes_kept` reads it), and is
-asked before every run until then. Every other script of the build is asked, as `steer.py` runs them itself.
+The build's scripts (`build/`) are asked before each run, but the builder's own (`build/build.py`, 0.2.0): `begin` looks and
+says what the user's yes covers, and goes without a question; `begin --yes`, which keeps that yes in the plugin's data folder
+(`yes_kept` reads it), is always asked; every other command of it goes without a question once the yes for that slice is
+kept, but `ground` keeping the owner's grant or running a command the builder hands it (`yes`, `free`, `made`), which is asked each time.
+Every other script of the build is asked.
 
 A second thing is refused, of the file tool itself: writing again whole an answers, open-facts or design
 document, or a slice's `kept.md`, that is there with something in it. Each of those texts says to change
@@ -62,12 +62,14 @@ ASKED = {("research/page.py", "fetch"), ("openfacts/openfacts.py", "run"), ("ope
          ("startup/audit.sh", "to"), ("startup/audit.sh", "fetch")}
 # What a session's shell may be told before a script of this plugin: where the plugin keeps its data, and which browser opens a page.
 TOLD = re.compile(r"^(CLAUDE_PLUGIN_DATA|KD_BROWSER|KD_SHOW_PORT)=[^$`;&|<>()\n]*$")
-# The build: its scripts are asked, but the one that steers it looking and changing nothing, and doing its next thing once the user's yes is kept.
-BUILD, STEER = "build/", "build/steer.py"
-LOOKS, DOES = ("preflight", "next", "prove"), ("--do", "--again")          # `prove`: the stack's proof, the build's own way (0.1.34)
+# The build: its scripts are asked, but the builder's own, which looks unasked and does the rest once the user's yes is kept.
+BUILD, BUILDER = "build/", "build/build.py"
+BUILDS = ("note", "check", "gates", "holds", "mutation", "screens", "ground", "smoke", "ready", "read", "deliver")   # the builder's commands that need the user's yes kept
+# What `ground` records or runs for the builder: the owner's grant, and a command the builder hands it to run, are asked each time (decision 162).
+GROUND_ASKED = ("yes", "free", "made")
 YES = "yes.json"
 SEPARATORS = {";", "&&", "||", "|"}
-STAGES = "problem|scope-map|requirements|slices?|approach|research|questions|answers|open-facts|design|screens|stack|readiness|proven|plan"
+STAGES = "problem|scope-map|requirements|slices?|approach|research|questions|answers|core|open-facts|design|screens|stack|readiness|plan"
 DOCUMENT = re.compile(rf"(?:^|/)\d{{3}}_(?:{STAGES})(?:[\w-]*\.md$|/)")            # a stage's document, or a file in its folder
 FOLDER = re.compile(rf"(?:^|/)\d{{3}}_(?:{STAGES})(?![\w.-])")                      # a stage's folder, gone into or stood in
 BESIDE = re.compile(r"(?:^|/)(?:kept|security)\.md$")
@@ -482,7 +484,7 @@ def build_folder(data, slice_folder):
 
 
 def yes_kept(data, slice_folder):
-    """The user's one yes for a slice's build, as `steer.py yes` kept it, or None where none is kept."""
+    """The user's one yes for a slice's build, as `build.py begin --yes` kept it, or None where none is kept."""
     try:
         kept = json.loads((build_folder(data, slice_folder) / YES).read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, ValueError):
@@ -490,19 +492,40 @@ def yes_kept(data, slice_folder):
     return kept if isinstance(kept, dict) and kept.get("slice") == pathlib.Path(slice_folder).resolve().as_posix() else None
 
 
-def steered(words, where, told, environ):
-    """Whether these words of the build's steering script go without a question: `preflight`, `next` and `prove` look and change nothing, and
-    `next --do` or `prove --do` (or `--again`) does the build's next thing once the user's one yes for that slice is kept."""
-    if not words or words[0] not in LOOKS or len(words) < 2:
+def built(words, where, told, environ):
+    """Whether these words of the builder's script go without a question: `begin` looks, and makes the worktree only under a yes kept already
+    (`--yes`, which keeps one, is asked); its other commands go once the user's one yes for that slice is kept."""
+    if len(words) < 2 or words[0] not in ("begin", *BUILDS):
         return False
-    doing = [word for word in words[2:] if word in DOES]
-    if not doing:
+    if words[0] == "begin" and "--yes" not in words:
         return True
-    if words[0] not in ("next", "prove"):
+    if words[0] == "begin" or (words[0] == "ground" and words[2:3] and words[2] in GROUND_ASKED):
         return False
     folder = pathlib.Path(os.path.expanduser(words[1]))
     folder = folder if folder.is_absolute() else pathlib.Path(where or os.getcwd()) / folder
-    return yes_kept(data_folder(environ, told), folder) is not None
+    data = data_folder(environ, told)
+    return yes_kept(data, folder) is not None or yes_kept(data, in_project(folder)) is not None
+
+
+def in_project(folder):
+    """A slice's folder inside a build's worktree, as the project's own folder holds it: the yes is kept for that one, and the builder's commands
+    are run from the worktree too. A linked worktree's `.git` is a file that names the project's (`gitdir: PROJECT/.git/worktrees/NAME`). The
+    folder itself where it is in no linked worktree."""
+    folder = pathlib.Path(folder).resolve()
+    for above in list(folder.parents)[:4]:
+        mark = above / ".git"
+        if mark.is_dir():
+            break
+        try:
+            named = mark.read_text(encoding="utf-8").strip() if mark.is_file() else ""
+        except (OSError, UnicodeDecodeError):
+            named = ""
+        if named.startswith("gitdir:"):
+            kept = pathlib.Path(named[len("gitdir:"):].strip())
+            if kept.parent.name == "worktrees" and kept.parent.parent.name == ".git":
+                return kept.parent.parent.parent / folder.relative_to(above)
+            break
+    return folder
 
 
 def own_script(words, root, where="", environ=None):
@@ -530,7 +553,7 @@ def own_script(words, root, where="", environ=None):
     if not script.is_file() or script.suffix != (".sh" if words[0] == "sh" else ".py"):
         return False
     if inside.startswith(BUILD):
-        return inside == STEER and steered(rest[1:], where, told, environ)
+        return inside == BUILDER and built(rest[1:], where, told, environ)
     first = rest[1] if len(rest) > 1 else None
     return (inside, None) not in ASKED and (inside, first) not in ASKED
 
@@ -555,6 +578,19 @@ def allowed(command, root, where="", environ=None):
     return True
 
 
+def learned(asked, reason, root, environ):
+    """A refusal kept in the log to learn from (`learn/learn.py`), where the plugin has one: read only when something is refused."""
+    try:
+        import importlib.util
+        sys.dont_write_bytecode = True      # nothing is left beside the plugin's own files
+        spec = importlib.util.spec_from_file_location("learn", pathlib.Path(root) / "learn" / "learn.py")
+        learn = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(learn)
+        learn.refused(asked, reason, os.environ if environ is None else environ)
+    except Exception:   # noqa: BLE001  the log never changes what the hook decides
+        pass
+
+
 def main(given, root, out=sys.stdout, environ=None):
     try:
         asked = json.loads(given)
@@ -562,6 +598,7 @@ def main(given, root, out=sys.stdout, environ=None):
             if written_again_whole((asked.get("tool_input") or {}).get("file_path") or ""):
                 json.dump({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                                   "permissionDecisionReason": WHOLE}}, out)
+                learned(asked, WHOLE, root, environ)
             return 0
         command = (asked.get("tool_input") or {}).get("command") or ""
         if asked.get("tool_name") != "Bash" or not command.strip() or not root:
@@ -569,6 +606,7 @@ def main(given, root, out=sys.stdout, environ=None):
         if writes_a_document(command, asked.get("cwd") or "", pathlib.Path(root).resolve()):
             json.dump({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                               "permissionDecisionReason": REFUSED}}, out)
+            learned(asked, REFUSED, root, environ)
             return 0
         if allowed(command, pathlib.Path(root).resolve(), asked.get("cwd") or "", environ):
             json.dump({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "allow",

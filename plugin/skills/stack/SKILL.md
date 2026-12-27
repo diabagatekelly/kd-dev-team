@@ -225,19 +225,20 @@ limits, and of a test's time, is followed by the rule, flag or setting that
 holds it, in brackets (`depth 4 (PLR1702)`), or by `(not held: <why>)`; a
 runner with no limit on a test's time is `not picked:`. The last two run once a
 slice, at its end, and say `once a slice`; every other row runs at
-every step. Imports and cycles need no tool of the stack: the build's
-own import rule holds them at every step, and the row's second cell
-reads `not picked: the build's import rule holds it`; no rule that
+every step. Imports and cycles are held by a tool of the stack like
+any other row: the established one for the language, its rules
+written from the design's parts. Where the slice is one part with
+nothing to keep apart, the row is `not picked: <why>`; no rule that
 holds something else is picked in its place.
 
 A criterion that says what the build, its checks or the code host's
 workflow do, or how often, is met by the row here (or `CI:`) that
-does it, naming the criterion, so that step 0 lays it. Where the
+does it, naming the criterion, so that the build lays it. Where the
 stack runs it otherwise, change one of the two now: the stack, or
 the criterion through `## Goes back`.
 
-Each limit is run at the build's step 0 against a file written to
-break it, so a rule counts what its row says, over everything it
+Each limit is held by the build's check from its foundation on, so
+a rule counts what its row says, over everything it
 speaks of (a line limit over comments too), or its brackets say what
 it leaves out: where the tool counts
 a function's statements, the row says `a function 40 statements`.
@@ -264,6 +265,14 @@ as left out of the format and the lint.
   install --with-deps chromium`), each `not picked: <why>` where the
   journeys are not picked. `test` and `check` run the journeys too,
   the unit runner told to leave their folder to the journey tool.
+  The language's established mutation tool is a pick, `For: checks`,
+  with its runner for the project's own test tool where it has one
+  (such a runner runs, on each break, only the tests that reach it),
+  and `- mutation:` its command, exactly as typed.
+  Where the ground says the product goes up, `- deploy:` the command
+  that puts it up, and `- smoke:` the command that does, against the
+  live address, what a person does first; it reads that address from
+  `SMOKE_ADDRESS`.
   What a machine after this one runs is these, and no other.
 - `## The machine`: what must be on the machine the build runs on
   (the owner's own, Linux, macOS or Windows) before the install
@@ -292,7 +301,22 @@ as left out of the format and the lint.
   make with a sign-in they already gave. A
   secret a test or the product needs is typed by them at the open
   facts' `key` prompt, never written in a file. The plan shows these
-  rows to the owner, and preflight checks each before their yes.
+  rows to the owner, and the build's `begin` checks each before their yes.
+- `## Ground`: what the build makes in an account of the owner's,
+  for a slice that is put up somewhere or makes anything outside this
+  machine. A block a service: `Service:` its name; `Makes:` each thing
+  made there, by kind; `Name:` the one name all of it carries, a
+  prefix, a tag or a group; `Costs:` what it may cost a month, with
+  the research fact the figure comes from (`7.50 dollars a month
+  (F18)`); `Remove:` the one command that removes all of it; `Free:` a
+  read-only command that lists what is there, so that a name is seen
+  to be free; `Goes up:` `before the merge` (the builder puts it up
+  and tries it there), `at the merge` (it goes live when the pull
+  request is merged) or `no: <why>`; `Guard:` the guard on money,
+  made first, or `no guard: <why nothing here can cost>`. With nothing
+  made outside this machine, `None: <why>`. No secret is written here.
+  The plan shows it to the owner, and the builder asks them once for
+  all of it.
 - `## Repository`: `Branch:` the default branch. `Remote:` the one
   found, or `none yet`. `Commits as:` the address the code host
   accepts for the user's commits, set in this copy before the first

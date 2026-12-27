@@ -208,8 +208,10 @@ def code(read, most=5):
     return found
 
 
-def wanted(read):
-    """{id: what it is} for everything the earlier stages settled that a part of the design is the home of."""
+def wanted(read, every=False):
+    """{id: what it is} for everything the earlier stages settled that a part of the design is the home of. With a drawn core, a state of states.md
+    written with its name alone is beyond the slice and needs no home, unless kept.md says a criterion reaches it; `every`: those too, as what
+    the slice has that a part may still name."""
     found = {name: "a criterion of the slice" for name in questions.criteria(read["slice"]["slice"])}
     tests = {openfacts.one(block, "Answer").strip("` "): block for block in read["facts"]["blocks"]}
     for answer in read["facts"]["answers"]:
@@ -225,8 +227,12 @@ def wanted(read):
             block = tests.get(name)
             either = f" Either way: {openfacts.one(block, 'Either way')}" if block else ""
             found[block["name"] if block else name] = f"an open fact ({answers.one(answer, 'Harm') or 'harm not said'}): {says}{either}"
+    beyond = not every and questions.cored(read["slice"].get("folder")) is not None
+    reached = {(questions.slug(thing), state) for thing, state, _criterion in read.get("kept", {}).get("reached") or []}
     for thing, table in questions.states(read["slice"]["research"].get("states.md", ""))[0].items():
-        for state, _source, _row in table:
+        for state, _source, row in table:
+            if beyond and questions.name_alone(row) and (questions.slug(thing), state) not in reached:
+                continue
             found[f"{questions.slug(thing)}.{state}"] = f"a state of {thing}"
     return found
 
@@ -440,7 +446,7 @@ def problems(read):
             found.append(f"{thing} is committed to and no part isolates it: one tactical part is the only place that knows it (`Isolates: {thing}`)")
     # Everything settled before has its home.
     needed, (given, none) = wanted(read), homes(read)
-    for name in sorted({*given, *none} - set(needed)):
+    for name in sorted({*given, *none} - set(wanted(read, every=True))):
         found.append(f"'{name}' is given a home and is nothing the slice has: a criterion (`item / 1`), an answer (`A12`), an open test (`T2`), a state (`thing.state`)")
     for name, why in none.items():
         if name in needed and not why:

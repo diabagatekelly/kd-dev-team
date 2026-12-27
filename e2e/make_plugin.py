@@ -29,6 +29,7 @@ SKILLS = {"start": "steps/00-startup/eval/start-skill.md",
           "slice": "steps/04-slice/eval/slice-skill.md",
           "approach": "steps/05-approach/eval/approach-skill.md",
           "research": "steps/06-research/eval/research-skill.md",
+          "core": "steps/06b-core/eval/core-skill.md",
           "questions": "steps/07-questions/eval/questions-skill.md",
           "security": "steps/07b-security/eval/security-skill.md",
           "answers": "steps/08-answers/eval/answers-skill.md",
@@ -38,15 +39,18 @@ SKILLS = {"start": "steps/00-startup/eval/start-skill.md",
           "stack": "steps/12-stack/eval/stack-skill.md",
           "readiness": "steps/13-readiness/eval/readiness-skill.md",
           "plan": "steps/14-plan/eval/plan-skill.md",
-          "conduct": "steps/24-conduct/eval/conduct-skill.md"}
+          "build": "steps/25-build/eval/build-skill.md"}
 # Texts on trial: loaded in the plugin built for the runs, never in the released one, until the owner says the stage holds. None now: the build's
-# text (stage 24) was adopted with the build's scripts and the texts its sessions read, which go with it.
+# text (stage 25) was adopted with the build's scripts and the texts its readers read, which go with it.
 ON_TRIAL = {}
-RELEASE = {"name": "kd-dev-team", "version": "0.1.37",
+RELEASE = {"name": "kd-dev-team", "version": "0.2.0",
            "description": "Plans a product one slice at a time, from the problem to a plan its owner merges: "
                           "each stage's judgement is the session's, each drawing a script's.",
            "author": {"name": "Kelly Diabagate"}, "repository": "https://github.com/diabagatekelly/kd-dev-team",
            "keywords": ["planning", "requirements", "design", "readiness"]}
+# The log to learn from (`learn/learn.py`): one hook on every event it reads, which prints nothing a session would read and always ends 0.
+LEARN = {"type": "command", "command": 'for p in python3 python; do if command -v "$p" >/dev/null 2>&1; then "$p" -I "${CLAUDE_PLUGIN_ROOT}/learn/learn.py" event'
+                                      ' >/dev/null 2>&1; exit 0; fi; done; exit 0'}
 TRIAL = {"name": "kd-dev-team-trial", "version": "0.0.1", "description": "The adopted stages together, for end-to-end runs only."}
 HOOK = """#!/bin/sh
 # The startup report of this machine and project, then what to do with it.
@@ -70,19 +74,17 @@ fi
 
 
 def carried(root=ROOT):
-    """The build's files in a plugin, as paths from `root`: its scripts but their tests and stand-ins, the helper a test of a page loads, and the
-    texts its sessions read where the conductor finds them (`conduct.TEXT_OF`, each one there)."""
+    """The build's files in a plugin, as paths from `root`: its scripts but their tests, and the texts its readers read where its script finds
+    them (`read.TEXTS`)."""
     import importlib.util
     import re
-    spec = importlib.util.spec_from_file_location("conduct", ROOT / "build" / "conduct.py")
-    conduct = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(conduct)
+    spec = importlib.util.spec_from_file_location("read", ROOT / "build" / "read.py")
+    read = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(read)
     root = pathlib.Path(root).resolve()
-    scripts = {path.relative_to(root).as_posix() for pattern in ("build/*.py", "build/helper/*.py") for path in root.glob(pattern)
-               if path.is_file() and not re.match(r"^(test_|standin)", path.name)}
-    names = (path.resolve().relative_to(ROOT.resolve()) for path in conduct.TEXT_OF.values())
-    texts = {name.as_posix() for name in names if (root / name).is_file()}
-    return sorted(scripts | texts)
+    scripts = {path.relative_to(root).as_posix() for path in root.glob("build/*.py") if path.is_file() and not re.match(r"^test_", path.name)}
+    names = [text.resolve().relative_to(ROOT.resolve()) for text in read.TEXTS.values()]
+    return sorted(scripts | {name.as_posix() for name in names if (root / name).is_file()})
 
 
 def write(path, text, executable=False):
@@ -108,14 +110,18 @@ def main(folder, trial=None, manifest=TRIAL):
             # the record's answer is left as the user gave it.
             {"matcher": "compact", "hooks": [
             {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" report'},
-            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" table'}]}],
+            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/hooks/report.sh" table'}]},
+            {"matcher": "startup|resume|clear|compact|fork", "hooks": [LEARN]}],
         # On the user's own machine a session asks before each shell command: this plugin's own scripts, named by their
         # full path, go without a question, and nothing else does (decision 79; `startup/allow.py` says what is always asked).
         "PreToolUse": [{"matcher": "Bash|Write", "hooks": [
             {"type": "command", "command": 'for p in python3 python; do command -v "$p" >/dev/null 2>&1 && exec "$p" -I "${CLAUDE_PLUGIN_ROOT}/startup/allow.py"; done; exit 0'}]}],
         # At the end of every turn, where the user said so for the session, its conversation is copied to the record.
         "Stop": [{"hooks": [
-            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/startup/audit.sh" keep'}]}]}}, indent=2) + "\n")
+            {"type": "command", "command": 'sh "${CLAUDE_PLUGIN_ROOT}/startup/audit.sh" keep'}, LEARN]}],
+        # What the log to learn from keeps besides: each run of this plugin's scripts and each skill loaded, each message of the user, each cut to a summary.
+        "PostToolUse": [{"matcher": "Bash|Skill", "hooks": [LEARN]}], "PostToolUseFailure": [{"matcher": "Bash", "hooks": [LEARN]}],
+        "UserPromptSubmit": [{"hooks": [LEARN]}], "PreCompact": [{"hooks": [LEARN]}]}}, indent=2) + "\n")
     write(folder / "hooks" / "report.sh", HOOK, executable=True)
     write(folder / "hooks" / "routing-table.md", (ROOT / "steps/00-startup/eval/routing-table.md").read_text(encoding="utf-8"))
     for script in sorted([*(ROOT / "startup").glob("*.sh"), ROOT / "startup" / "tracker.jq"]):
@@ -128,12 +134,15 @@ def main(folder, trial=None, manifest=TRIAL):
     write(folder / "startup" / "audit_read.py", (ROOT / "startup" / "audit_read.py").read_text(encoding="utf-8"))
     # The page reader the stage script names for the approach and research.
     write(folder / "research" / "page.py", (ROOT / "research" / "page.py").read_text(encoding="utf-8"))
+    # The log to learn from: kept by the hooks, a note a session leaves, the digest of a run and going through them.
+    write(folder / "learn" / "learn.py", (ROOT / "learn" / "learn.py").read_text(encoding="utf-8"))
+    # The script that checks a slice's core and draws it: the stage script names it once research is done, where the core's text is beside it.
+    write(folder / "core" / "core.py", (ROOT / "core" / "core.py").read_text(encoding="utf-8"))
     # The script that draws a slice's questions, and the library it reads.
     write(folder / "questions" / "questions.py", (ROOT / "questions" / "questions.py").read_text(encoding="utf-8"))
     write(folder / "library" / "library.json", (ROOT / "library" / "library.json").read_text(encoding="utf-8"))
     # The script that says which questions no answer settles, and draws the answers.
     write(folder / "answers" / "answers.py", (ROOT / "answers" / "answers.py").read_text(encoding="utf-8"))
-    write(folder / "answers" / "reviewer.md", (ROOT / "answers" / "reviewer.md").read_text(encoding="utf-8"))
     # The script that sorts the tests the answers leave, runs one and draws them: the stage script names it once the answers are drawn.
     write(folder / "openfacts" / "openfacts.py", (ROOT / "openfacts" / "openfacts.py").read_text(encoding="utf-8"))
     write(folder / "openfacts" / "reader.md", (ROOT / "openfacts" / "reader.md").read_text(encoding="utf-8"))
@@ -150,12 +159,16 @@ def main(folder, trial=None, manifest=TRIAL):
     # The script that draws the plan as its owner is given it, and the one that opens its pull request.
     write(folder / "plan" / "plan.py", (ROOT / "plan" / "plan.py").read_text(encoding="utf-8"))
     write(folder / "plan" / "open.sh", (ROOT / "plan" / "open.sh").read_text(encoding="utf-8"), executable=True)
-    # The build: its scripts but their tests, the helper a test of a page loads, and the texts its sessions read, where the conductor finds them
-    # (`../steps/...` beside `build/`). They go with the build's text: in every plugin built for the runs, and in the release only once the owner adopts the text.
-    if manifest != RELEASE or "conduct" in SKILLS:
+    # The build: its scripts but their tests, and the texts its readers read, where its script finds them (`../steps/...` beside `build/`). They
+    # go with the build's text: in every plugin built for the runs, and in the release only once the owner adopts the text.
+    if manifest != RELEASE or "build" in SKILLS:
         for name in carried():
             if name.startswith(("build/", "steps/")):
                 write(folder / name, (ROOT / name).read_text(encoding="utf-8"))
+    # The pages every session that writes or changes code is given: the builder's script names them by their full path (`build/build.py begin`).
+    if manifest != RELEASE or "build" in SKILLS:
+        for page in sorted((ROOT / "shared").glob("*.md")):
+            write(folder / "shared" / page.name, page.read_text(encoding="utf-8"))
     for name, source in {**SKILLS, **(trial or {})}.items():
         write(folder / "skills" / name / "SKILL.md", (ROOT / source).read_text(encoding="utf-8"))
     return folder

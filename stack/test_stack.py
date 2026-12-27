@@ -103,7 +103,7 @@ Harm: medium
 | secrets and workflows | gitleaks 8.21.2, leaving out planning/, building/, .kd/ | gitleaks detect | 0 |
 | format | ruff format, leaving out planning/, building/, .kd/ | uv run ruff format --check | a line 100 |
 | cognitive complexity | complexipy, a development dependency | uv run complexipy . | 15 |
-| imports and cycles | not picked: the build's import rule holds it, from the design's parts | | |
+| imports and cycles | not picked: the product is one part, with nothing to keep apart | | |
 | unused and undeclared packages | not picked: no package yet; with the first one | | |
 | tests that cannot fail or are switched off | ruff PT, and the test files read for a skip, an only and a sleep | uv run ruff check tests | 0 |
 | code in comments and to-dos | ruff ERA001, FIX002 | uv run ruff check | 0 |
@@ -122,6 +122,9 @@ Install tool: uv 0.5.4; check: uv --version; install: pipx install uv==0.5.4
 
 ## Set up outside
 - PayRight: a test account and its test key; by: owner; on: the owner's machine; sites: none; first needed: step 1; secret: PAYRIGHT_TEST_KEY, typed at the key prompt
+
+## Ground
+None: nothing of this slice is put up or made in an account; it runs on the office's own machine
 
 ## Repository
 Branch: main
@@ -566,7 +569,7 @@ class Rest(Slice):
     def test_the_kinds_every_step_is_held_to_and_those_once_a_slice_have_their_rows(self):
         # Decision 108: six kinds more at every step, two once a slice, each a row or `not picked:` with why.
         for row, kind in (("| cognitive complexity | complexipy, a development dependency | uv run complexipy . | 15 |\n", "cognitive complexity"),
-                          ("| imports and cycles | not picked: the build's import rule holds it, from the design's parts | | |\n", "imports and cycles"),
+                          ("| imports and cycles | not picked: the product is one part, with nothing to keep apart | | |\n", "imports and cycles"),
                           ("| unused and undeclared packages | not picked: no package yet; with the first one | | |\n", "unused and undeclared packages"),
                           ("| tests that cannot fail or are switched off | ruff PT, and the test files read for a skip, an only and a sleep | uv run ruff check tests | 0 |\n", "tests that cannot fail"),
                           ("| code in comments and to-dos | ruff ERA001, FIX002 | uv run ruff check | 0 |\n", "code in comments and to-dos"),
@@ -588,16 +591,26 @@ class Rest(Slice):
                      "(`once a slice`): security reading and advisories and licences; every other at every step"):
             self.assertIn(each, said)
 
-    def test_who_may_import_whom_is_not_picked_only_where_the_builds_import_rule_holds_it(self):
-        # Two paid runs met the refusal of "not picked: no tool" and picked a stand-in rule: the refusal says what to write, and that the gate runs it.
-        for reason in ("one module a part", "no tool of the stack reads who may import whom"):
-            with self.subTest(reason=reason):
-                self.refused(self.changed("not picked: the build's import rule holds it, from the design's parts", f"not picked: {reason}"),
-                             "the check of imports and cycles", "`not picked: the build's import rule holds it`", "at every step", "No stand-in")
-        code, said = self.go("draw", self.changed("not picked: the build's import rule holds it, from the design's parts", "not picked: the build's import rule holds it"))
+    def test_who_may_import_whom_is_held_by_a_tool_of_the_stack_or_not_picked_with_why_and_never_by_a_rule_of_the_builds(self):
+        # The build in steps ran an import rule of its own; the one builder runs none, so a row that leans on it holds nothing.
+        row = "| imports and cycles | not picked: the product is one part, with nothing to keep apart | | |"
+        self.refused(self.changed(row, "| imports and cycles | not picked: the build's import rule holds it | | |"),
+                     "the check of imports and cycles is not held by the build", "Pick the established tool", "`not picked: <why>`", "No stand-in")
+        code, said = self.go("draw", STACK)
         self.assertEqual(code, 0, said)
-        code, said = self.go("draw", self.changed("| imports and cycles | not picked: the build's import rule holds it, from the design's parts | | |",
-                                                  "| imports and cycles | import-linter, its contracts from the design's parts | uv run lint-imports | no import the design does not draw; no cycle |"))
+        code, said = self.go("draw", self.changed(row, "| imports and cycles | import-linter, its contracts from the design's parts | uv run lint-imports | "
+                                                       "no import the design does not draw; no cycle |"))
+        self.assertEqual(code, 0, said)
+
+    def test_a_stack_drawn_before_the_ground_was_asked_keeps_its_row_of_the_builds_import_rule(self):
+        row = "| imports and cycles | not picked: the product is one part, with nothing to keep apart | | |"
+        old = self.changed(row, "| imports and cycles | not picked: the build's import rule holds it | | |")
+        self.assertEqual(self.go("draw", STACK)[0], 0)
+        drawn = next(self.folder.glob("*_stacked.md"))
+        drawn.write_text(drawn.read_text(encoding="utf-8").replace(stack.GROUND_STAMP + "\n", ""), encoding="utf-8")
+        ground = "## Ground\nNone: nothing of this slice is put up or made in an account; it runs on the office's own machine\n"
+        assert ground in old
+        code, said = self.go("draw", old.replace(ground, ""))
         self.assertEqual(code, 0, said)
 
     def test_a_check_once_a_slice_says_so_and_one_at_every_step_does_not(self):
@@ -885,6 +898,90 @@ class SetUpOutside(Slice):
         read_["sections"] = {stack.SETUP: ["- deploytool: its sign-in; by: owner; on: the owner's machine; first needed: step 1"]}
         self.assertEqual(stack.setup_problems(read_, {"deploy": ["P9"]}), [])
 
+GROUND = """## Ground
+Service: Cloudhost, where the product runs
+Makes: an app; a database
+Name: kd-play (each thing named kd-play-<what>)
+Costs: 7.50 dollars a month (F18)
+Remove: cloudhost apps destroy kd-play-web kd-play-db --yes
+Free: cloudhost apps list
+Goes up: before the merge
+Guard: a spending cap of 10 dollars a month on the account
+"""
+UP = "- deploy: cloudhost deploy --app kd-play-web\n- smoke: uv run python -m smoke\n"
+
+
+class Ground(Slice):
+    """What the build makes in an account of the owner's (decision 162): one name it all carries, its cost a month and where the figure comes from,
+    the one command that removes it, a read-only look for a free name, where it goes up, and the guard on money made first."""
+
+    def grounded(self, ground=GROUND, commands=UP):
+        return STACK.replace("## Ground\nNone: nothing of this slice is put up or made in an account; it runs on the office's own machine\n", ground).replace(
+            "\n## The machine", commands + "\n## The machine", 1)
+
+    def test_a_stack_says_its_ground_or_that_nothing_is_made_outside_this_machine(self):
+        self.refused(STACK.replace("## Ground\nNone: nothing of this slice is put up or made in an account; it runs on the office's own machine\n", ""),
+                     "`## Ground` says what the build makes in an account of the owner's")
+        self.refused(STACK.replace("None: nothing of this slice is put up or made in an account; it runs on the office's own machine", "None:"),
+                     "`None: <why nothing is made outside this machine>`")
+        code, said = self.go("draw")
+        self.assertEqual(code, 0, said)
+        drawn = (self.folder / "012_stacked.md").read_text(encoding="utf-8")
+        self.assertIn("## Ground\n\nNone: nothing of this slice is put up", drawn)
+        self.assertIn(stack.GROUND_STAMP, drawn)
+        self.assertEqual(stack.ground_of(stack.load(self.folder)["sections"])["none"], "nothing of this slice is put up or made in an account; it runs on the office's own machine")
+
+    def test_each_service_says_each_field_and_the_drawing_carries_it(self):
+        code, said = self.go("draw", self.grounded())
+        self.assertEqual(code, 0, said)
+        self.assertIn("## Ground\n\nService: Cloudhost, where the product runs\nMakes: an app; a database\n", (self.folder / "012_stacked.md").read_text(encoding="utf-8"))
+        held = stack.ground_of(stack.load(self.folder)["sections"])
+        self.assertEqual(held["services"][0]["name"], "kd-play")
+        self.assertEqual(held["services"][0]["makes"], ["an app", "a database"])
+        self.assertEqual((held["services"][0]["up"], held["up"]), ("before the merge", "before the merge"))
+        self.assertEqual(held["services"][0]["figure"], 7.5)
+        for line in GROUND.splitlines()[2:]:
+            field = line.partition(":")[0]
+            self.refused(self.grounded(GROUND.replace(line + "\n", "")), f"`## Ground`: Cloudhost says its `{field}:`")
+
+    def test_what_does_not_hold_of_a_service_is_said(self):
+        self.refused(self.grounded(GROUND.replace("Costs: 7.50 dollars a month (F18)", "Costs: cheap")),
+                     "Cloudhost's `Costs:` is a figure a month and the research fact it comes from (`7.50 dollars a month (F18)`)")
+        self.refused(self.grounded(GROUND.replace("Costs: 7.50 dollars a month (F18)", "Costs: 7.50 dollars a month")), "the research fact it comes from")
+        self.refused(self.grounded(GROUND.replace("cloudhost apps destroy kd-play-web kd-play-db --yes", "cloudhost apps destroy web db --yes")),
+                     "Cloudhost's `Remove:` names kd-play, the one name")
+        self.refused(self.grounded(GROUND.replace("Goes up: before the merge", "Goes up: soon")), "`Goes up:` is `before the merge`, `at the merge` or `no: <why>`")
+        self.refused(self.grounded(GROUND.replace("Guard: a spending cap of 10 dollars a month on the account", "Guard: no guard: it is cheap")),
+                     "Cloudhost may cost 7.50 a month: the guard on money is made first")
+        self.refused(self.grounded(GROUND.replace("Free: cloudhost apps list", "Free: the list of apps, then a look")), "`Free:` is run by the build as a command")
+        self.refused(self.grounded(GROUND.replace("Free: cloudhost apps list", "Free: cloudhost apps list --token=abc123")),
+                     "Cloudhost's `Free:` reads as a secret: no secret is written in the stack")
+        nothing = GROUND.replace("Costs: 7.50 dollars a month (F18)", "Costs: 0 dollars a month (F18)").replace(
+            "Guard: a spending cap of 10 dollars a month on the account", "Guard: no guard: the free plan stops the app at its limit and bills nothing")
+        self.assertEqual(self.go("draw", self.grounded(nothing))[0], 0)
+        self.refused(self.grounded(GROUND + "None: nothing is made\n"), "`## Ground` says `None:` or names a service, not both")
+
+    def test_where_it_goes_up_deploy_and_smoke_are_named_and_never_asked_where_nothing_is_made(self):
+        self.refused(self.grounded(commands=""), "`## Commands` gives `- deploy:`", "`- smoke:` the command that does, against the live address, what a person does first")
+        at_the_merge = GROUND.replace("Goes up: before the merge", "Goes up: at the merge")
+        code, said = self.go("draw", self.grounded(at_the_merge, "- deploy: not picked: the host puts up the default branch when the pull request is merged\n"
+                                                                  "- smoke: uv run python -m smoke\n"))
+        self.assertEqual(code, 0, said)
+        self.refused(self.grounded(commands="- deploy: the host's tool, then a look\n- smoke: uv run python -m smoke\n"), "`- deploy:` is run by the build as a command")
+        self.assertEqual(self.go("draw", STACK.replace("\n## The machine", UP + "\n## The machine", 1))[0], 0, "allowed where nothing is made outside")
+        self.assertIn(("`- smoke:`", "uv run python -m smoke"), stack.run_lines(stack.load(self.folder)["sections"]))
+
+    def test_a_stack_drawn_before_the_ground_was_asked_is_drawn_as_it_was(self):
+        old = STACK.replace("## Ground\nNone: nothing of this slice is put up or made in an account; it runs on the office's own machine\n", "")
+        self.assertEqual(self.go("draw")[0], 0)
+        drawn = self.folder / "012_stacked.md"
+        drawn.write_text(drawn.read_text(encoding="utf-8").replace(stack.GROUND_STAMP + "\n", ""), encoding="utf-8")
+        code, said = self.go("draw", old)
+        self.assertEqual(code, 0, said)
+        self.assertNotIn(stack.GROUND_STAMP, drawn.read_text(encoding="utf-8"))
+        self.assertIsNone(stack.ground_of(stack.load(self.folder)["sections"]), "its ground is not planned")
+
+
 class WhatTheBuildRuns(Slice):
     """Met on the owner's two builds on 0.1.32: each fault below became a plan pull request before any build session ran."""
 
@@ -898,6 +995,19 @@ class WhatTheBuildRuns(Slice):
             self.assertEqual(stack.not_a_command(command), "", command)
         self.refused(self.changed("install: uv python install 3.12", "install: the runtime's own archive, then its tool"),
                      "`Runtime:`'s `install:` is run by the build as a command, and the shell cannot read it")
+
+    def test_the_stack_may_name_its_mutation_command_and_it_is_held_as_a_command_but_never_asked_for(self):
+        self.assertEqual(self.go()[0], 0, "a stack that names no mutation command is drawn as before")
+        named = STACK.replace("\n## The machine", "- mutation: uv run mutmut run\n## The machine", 1)
+        code, said = self.go("draw", named)
+        self.assertEqual(code, 0, said)
+        self.refused(named.replace("- mutation: uv run mutmut run", "- mutation: the mutation tool, then its report"),
+                     "`- mutation:` is run by the build as a command, and it begins with 'the', a word of prose")
+
+    def test_the_stacks_text_names_the_mutation_tool_with_its_runner_and_its_command(self):
+        text = " ".join((pathlib.Path(stack.__file__).resolve().parent.parent / "steps" / "12-stack" / "eval" / "stack-skill.md").read_text(encoding="utf-8").split())
+        self.assertIn("The language's established mutation tool is a pick, `For: checks`, with its runner for the project's own test tool where it has one "
+                      "(such a runner runs, on each break, only the tests that reach it), and `- mutation:` its command, exactly as typed.", text)
 
     def test_the_language_says_which_pick_gives_its_runtimes_types(self):
         # (f) Step 0 stopped: a typed language on its runtime, and no pick for the runtime's types.
@@ -935,7 +1045,7 @@ class WhatTheBuildDoes(Slice):
         self.assertEqual(list(stack.build_criteria(read_)), ["renew-and-pay / 9"], "the slice's other criteria say nothing of the build")
         said = [each for each in stack.problems(read_)[0] if "renew-and-pay / 9" in each]
         self.assertEqual(len(said), 1, said)
-        self.assertIn("names renew-and-pay / 9, so that step 0 lays it; where the stack runs it otherwise", said[0])
+        self.assertIn("names renew-and-pay / 9, so that the build lays it; where the stack runs it otherwise", said[0])
         for section, line in (("checks", "| advisories and licences | pip-audit 2.7.3, at every push too: renew-and-pay / 9 | uv run pip-audit | once a slice |"),
                               ("goes back", "- slice: renew-and-pay / 9: the stack reads advisories once a slice, at its end")):
             held = {**read_, "sections": {**read_["sections"], section: [*read_["sections"].get(section, []), line]}}

@@ -801,3 +801,103 @@ class OnlyWhatTheCriteriaReach(unittest.TestCase):
                       "A state the outside system can answer a criterion's own call with (refused, not answering, signed out, ended) is met"):
             self.assertIn(words, text)
         self.assertNotIn("When unsure, keep it. A question wrongly dropped is lost for good; one wrongly kept costs a line", text)
+
+
+CORED = "# The core\n\n<!-- drawn from: 1 -->\n\n## Rules\n\n- R1: A renewal is paid once.\n  Wrong result: she pays twice.\n  From: renew-and-pay / 1\n  Worked: a renewal row: paid once\n"
+OPERATIONS = LIBRARY + [{"id": "limits-01", "action": "limits", "failure": "f", "question": "What caps the spend?", "source": {}}]
+
+
+class WithACore(unittest.TestCase):
+    """A slice with a drawn core spends its depth on the core: its states are asked of its own criteria and of what it is committed to, a value
+    has one line, and what every slice is asked of targets and notice waits for a slice about them. A slice with none is drawn as it always was."""
+
+    def drawn(self, kept=REACHED, library=None, core=True):
+        folder, path = project(kept=kept)
+        if library is not None:
+            path.write_text(json.dumps(library), encoding="utf-8")
+        if core:
+            (folder / "006_cored.md").write_text(CORED, encoding="utf-8")
+        code, said = run("draw", folder, path)
+        self.assertEqual(code, 0, said)
+        return (folder / "007_questions" / "questions.md").read_text(encoding="utf-8")
+
+    def test_a_reached_state_is_asked_of_the_criteria_that_reach_it_and_of_each_system_the_slice_calls_and_of_no_event_of_every_slice(self):
+        # Two real plans, 2026-12-26: every state reached was drawn against every criterion and every outside system, though kept.md named one
+        # criterion for each state and the slice never called one of the systems while it was used.
+        text = self.drawn()
+        ids = re.findall(r"^- (S\.[^:]+):", text, re.M)
+        self.assertEqual(ids, ["S.renewal-payment.pending.renew-and-pay-1", "S.renewal-payment.pending.payright-down",
+                               "S.renewal-payment.pending.payright-slow"], "renew-and-pay / 2 does not reach it; lost: asked by call-external-01")
+        self.assertNotIn("- S.renewal-payment.pending.again:", text)
+        self.assertIn(f"\n{questions.NARROWED}\n", text)
+
+    def test_an_outside_system_the_slice_does_not_call_while_it_is_used_is_asked_of_no_state_and_said_so_once(self):
+        folder, library = project(kept=REACHED, approach=APPROACH + "- PostRight: https://docs.postright.example/, for sending the ticket overnight.\n")
+        (folder / "006_cored.md").write_text(CORED, encoding="utf-8")
+        code, said = run("draw", folder, library)
+        self.assertEqual(code, 0, said)
+        text = (folder / "007_questions" / "questions.md").read_text(encoding="utf-8")
+        self.assertNotIn(".postright-", text)
+        self.assertIn("- S.renewal-payment.pending.payright-down:", text)
+        self.assertIn("\nNot drawn against the states, the events of PostRight (cannot be reached, answers very slowly, its reply lost): kept.md keeps no "
+                      "question of calling it (call-external), so the slice does not call it while it is used.\n", text)
+        folder, library = project(kept=REACHED, approach=APPROACH + "- PostRight: https://docs.postright.example/, for sending the ticket overnight.\n")
+        code, said = run("draw", folder, library)
+        self.assertIn(".postright-down:", (folder / "007_questions" / "questions.md").read_text(encoding="utf-8"), "without a core, every system as before")
+
+    def test_a_slice_drawn_and_answered_before_the_narrowing_keeps_its_drawing(self):
+        folder, library = project(kept=REACHED)
+        (folder / "006_cored.md").write_text(CORED, encoding="utf-8")
+        run("draw", folder, library)
+        drawn = folder / "007_questions" / "questions.md"
+        narrow = drawn.read_text(encoding="utf-8")
+        wide = narrow.replace(f"\n{questions.NARROWED}\n", "\n").replace("- S.renewal-payment.pending.renew-and-pay-1:",
+                                                                         "- S.renewal-payment.pending.renew-and-pay-2: x\n- S.renewal-payment.pending.renew-and-pay-1:")
+        drawn.write_text(wide, encoding="utf-8")
+        self.assertEqual(run("check", folder, library)[0], 1, "not answered yet: drawn again, it is narrowed")
+        (folder / "008_answers.md").write_text("# Answers\n", encoding="utf-8")
+        code, said = run("draw", folder, library)
+        self.assertEqual(code, 0, said)
+        self.assertIn("the states drawn as they were when the slice was answered", said)
+        again = drawn.read_text(encoding="utf-8")
+        self.assertIn("- S.renewal-payment.pending.renew-and-pay-2:", again, "its answers keep the questions they settle")
+        self.assertNotIn(questions.NARROWED, again)
+        self.assertEqual(run("check", folder, library), (0, "ok\n"))
+        self.assertEqual(questions.state(folder, library), "drawn")
+
+    def test_a_value_taken_in_has_one_line_and_no_setting_is_asked(self):
+        text = self.drawn()
+        self.assertEqual(re.findall(r"^- (V\.[^:]+):", text, re.M), ["V.payment-status", "V.card-holder-name"])
+        self.assertIn("- V.card-holder-name: `card-holder-name` (the subscriber): what makes it wrong, and what is the person then told?", text)
+        self.assertNotIn("every-setting", text)
+
+    def test_targets_and_notice_are_not_asked_of_a_slice_that_keeps_no_question_of_operations(self):
+        kept = REACHED.replace("| migration: all |", "| limits: all | dropped | no cost guard is a criterion here |\n| migration: all |")
+        text = self.drawn(kept=kept, library=OPERATIONS)
+        self.assertEqual(re.findall(r"^- (W\.[^:]+):", text, re.M), ["W.sensitive", "W.who-sees", "W.obligations", "W.prize"])
+
+    def test_targets_and_notice_are_asked_of_a_slice_that_keeps_a_question_of_operations(self):
+        kept = REACHED.replace("| migration: all |", "| limits-01 | payment-request | she may be charged without end (renew-and-pay / 1) |\n| migration: all |")
+        text = self.drawn(kept=kept, library=OPERATIONS)
+        self.assertEqual(len(re.findall(r"^- W\.", text, re.M)), len(questions.WHOLE))
+
+    def test_a_slice_with_no_drawn_core_is_drawn_as_it_always_was(self):
+        self.assertEqual(self.drawn(core=False).count("- V.every-setting."), 4)
+        folder, library = project(kept=REACHED)
+        (folder / "006_core.md").write_text("## R1: written, not drawn\n", encoding="utf-8")
+        code, said = run("draw", folder, library)
+        self.assertEqual(code, 0, said)
+        text = (folder / "007_questions" / "questions.md").read_text(encoding="utf-8")
+        self.assertIn("- S.renewal-payment.pending.again:", text)
+        self.assertEqual(len(re.findall(r"^- W\.", text, re.M)), len(questions.WHOLE))
+
+    def test_the_rules_of_a_drawn_core_are_read_by_their_names(self):
+        folder, _library = project()
+        self.assertIsNone(questions.core_rules(folder))
+        (folder / "006_cored.md").write_text(CORED + "- R2: Another.\n", encoding="utf-8")
+        self.assertEqual(questions.core_rules(folder), ["R1", "R2"])
+
+    def test_a_row_of_states_with_its_name_alone_is_told_from_one_walked(self):
+        self.assertTrue(questions.name_alone(["`ended`", "", "", "", "\"ended\" (https://docs.example)"]))
+        self.assertTrue(questions.name_alone(["`ended`", "-", " ", "—", ""]))
+        self.assertFalse(questions.name_alone(["`pending`", "she pays", "", "", "\"pending\""]))

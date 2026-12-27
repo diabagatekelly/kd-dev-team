@@ -162,7 +162,7 @@ Gives up: a router written by hand.
 | secrets and workflows | not picked: no workflow yet; with the first build, leaving out planning/, building/, .kd/ | | |
 | format | ruff format, leaving out planning/, building/, .kd/ | uv run ruff format --check | a line 100 |
 | cognitive complexity | complexipy, a development dependency held in the lockfile | uv run complexipy . | 15 |
-| imports and cycles | not picked: the build's import rule holds it, from the design's parts | | |
+| imports and cycles | not picked: the product is one part, with nothing to keep apart | | |
 | unused and undeclared packages | deptry, a development dependency held in the lockfile | uv run deptry . | 0 |
 | tests that cannot fail or are switched off | ruff PT, and the test files read for a skip, an only and a sleep | uv run ruff check tests | 0 |
 | code in comments and to-dos | ruff ERA001, FIX002 | uv run ruff check | 0 |
@@ -183,6 +183,9 @@ Runtime: Python 3.14; check: python3 --version; install: uv python install 3.14
 
 ## Set up outside
 - PayRight: a test account and its test key; by: owner; on: the owner's machine; sites: none; first needed: step 1; secret: PAYRIGHT_TEST_KEY, typed at the key prompt
+
+## Ground
+None: nothing of this slice is put up or made in an account; it runs on the office's own machine
 
 ## Repository
 Branch: main

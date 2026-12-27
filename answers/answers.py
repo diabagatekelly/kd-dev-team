@@ -11,7 +11,7 @@ settles as many of the drawn questions as it truly answers.
     Settles: <ids of questions.md, separated by commas; `L.entry.*` is every thing of that entry>
     Under: <the slice's item a criterion belongs to, or `new: a-name`>
     Weight: core | in mind                            (an answer that arises in the slice: not `later`, not `not here`)
-    Because: on the path | cannot be undone           (core: which test it passes, and how)
+    Because: R<n> | cannot be undone: <how>           (core: the core's rule it belongs to, or `on the path` in a slice with no drawn core)
     Serves: <the criterion of the slice it is needed for, `item / n`>   (an answer with a criterion, and a test)
     Slice: <the slice of the set that takes it, or `a new slice`>   (later)
     Usable without it: <what the person does meanwhile>         (later)
@@ -26,8 +26,6 @@ settles as many of the drawn questions as it truly answers.
 Usage:
     python3 -I answers.py next SLICE [HOW-MANY]   the questions no answer settles yet, in the drawing's order
     python3 -I answers.py lookups SLICE           the answers that wait for research: what each needs to know
-    python3 -I answers.py review SLICE            hand every answer not core to a second session, which argues each into core if it can;
-                                                  its verdicts are kept beside the answers (NNN_reviewed.md)
     python3 -I answers.py draw SLICE              refuse what does not hold; else write NNN_answered.md beside it
     python3 -I answers.py state SLICE             none | written N of M | drawn | stale
 
@@ -42,14 +40,9 @@ words"`, and the drawing says that nothing is answered.
 No model, no cost.
 """
 import importlib.util
-import json
-import os
 import pathlib
 import re
-import shutil
-import subprocess
 import sys
-import tempfile
 
 _spec = importlib.util.spec_from_file_location("questions", pathlib.Path(__file__).resolve().parent.parent / "questions" / "questions.py")
 questions = importlib.util.module_from_spec(_spec)
@@ -67,10 +60,13 @@ FIELDS = ("Kind", "Says", "Rests on", "Settles", "Under", "Weight", "Because", "
 SERVING = "<!-- each criterion and each test serves a criterion of the slice -->"
 # The owner's design for 0.1.35 (met on their real plan: 75, 86 and 95 criteria in three runs, whatever the count of questions): an answer that
 # arises in the slice is core where it is on a criterion's path or cannot be undone, and carries the criteria; else it is kept in mind, answered
-# with no criterion. A second session argues every answer not core into core if it can (`review`). A drawing made under that rule says so.
-WEIGHING = "<!-- only core answers carry criteria; the rest are kept in mind, each reviewed -->"
+# with no criterion. A drawing made under that rule says so. A second session once argued every answer not core into core if it could, and
+# the drawing waited on it (`review`, removed): a drawing marked so is read as the same rule, and a `NNN_reviewed.md` it left is read by nothing.
+WEIGHING = "<!-- only core answers carry criteria; the rest are kept in mind -->"
+WEIGHING_REVIEWED = "<!-- only core answers carry criteria; the rest are kept in mind, each reviewed -->"
 WEIGHTS = ("core", "in mind")
 BECAUSE = ("on the path", "cannot be undone")
+RULES = re.compile(r"\s*`?(R\d+(?:\s*(?:,|;|and)\s*R\d+)*)\b")     # `Because: R2`, the core's rule a core answer belongs to, where the slice has a drawn core
 WEIGHED = ("fact", "chosen", "test", "owner")            # the kinds that arise in the slice and are weighed; `look up` is weighed once it is looked up
 SKIPPED = re.compile(r"^skipped at the user's word", re.I | re.M)
 STAMP = "<!-- drawn from: %s -->"
@@ -179,6 +175,7 @@ def problems(answers, ids, slice_read, serving=False, weighing=False):
     outside = {questions.slug(name): name for name in questions.committed(slice_read["approach"]) if questions.slug(name) in facts}
     words = said_by(slice_read)
     cut = cut_out(slice_read["slice"])
+    rules = questions.core_rules(slice_read.get("folder"))     # with a drawn core, a core answer may belong to one of its rules
     for answer in answers:
         name, kind = answer["name"], one(answer, "Kind").lower()
         say = lambda words: found.append(f"{name} (line {answer['line']}): {words}")   # noqa: E731
@@ -248,8 +245,13 @@ def problems(answers, ids, slice_read, serving=False, weighing=False):
                 say(f"a {kind} answer has no weight: it is not in this slice")
             elif kind in WEIGHED and not weight(answer):
                 say(f"a {kind} answer that arises in the slice is `Weight: core` or `Weight: in mind`")
+            elif weight(answer) == "core" and rules is not None and RULES.match(one(answer, "Because")):
+                for each in re.findall(r"R\d+", RULES.match(one(answer, "Because")).group(1)):
+                    if each not in rules:
+                        say(f"`Because: {each}`: the core has no rule {each} ({', '.join(rules) or 'it has none'}): name the rule of the core document this answer belongs to")
             elif weight(answer) == "core" and not any(plain(one(answer, "Because")).startswith(each) for each in BECAUSE):
-                say("a core answer says which test it passes: `Because: on the path` or `Because: cannot be undone`, and how")
+                say("a core answer says which test it passes: " + ("`Because: R1`, the core's rule it belongs to, " if rules is not None else "`Because: on the path` ")
+                    + "or `Because: cannot be undone`, and how")
             elif weight(answer) == "in mind":
                 if written:
                     say("a criterion is written of a core answer alone: one kept in mind says in `Says` what the product does, in a line or two")
@@ -352,7 +354,7 @@ def grown(answers, slice_text):
     return sorted(((name, count, names) for name, (count, names) in found.items()), key=lambda each: -each[1]), sorted(taken_in - carried)
 
 
-def drawing(answers, ids, taken, mark, slice_text="", serving=False, weighing=False, moved=(), unreviewed=""):
+def drawing(answers, ids, taken, mark, slice_text="", serving=False, weighing=False):
     """The text of NNN_answered.md: the criteria, the owner's list, what to test, what was chosen, what was placed for later."""
     by_kind = {kind: [answer for answer in answers if one(answer, "Kind").lower() == kind] for kind in KINDS}
     rank = lambda answer: HARMS.index(one(answer, "Harm").lower().split()[0].strip(".,:;"))   # noqa: E731
@@ -391,7 +393,7 @@ def drawing(answers, ids, taken, mark, slice_text="", serving=False, weighing=Fa
     if weighing:
         lines += ["## Kept in mind", ""]
         lines += [f"- {one(answer, 'Under')}: {answer['name']}: {answer['title']}: {one(answer, 'Says')}" for answer in minded] or ["Nothing."]
-        lines += ["", f"Moved to core by the review: {len(moved)}" + (f" ({', '.join(moved)})." if moved else ".") + (f" {unreviewed}" if unreviewed else ""), ""]
+        lines += [""]
     placed = placed_of(answers)
     if placed:
         lines += ["## Placed for later, by slice", ""]
@@ -410,8 +412,7 @@ def drawing(answers, ids, taken, mark, slice_text="", serving=False, weighing=Fa
     said = (f"{len(answers)} answers settle {len(ids)} questions: {len(by_kind['fact'])} facts, {len(by_kind['chosen'])} chosen, "
             f"{len(waiting)} for the owner, {len(by_kind['owner']) - len(waiting)} decided by the owner, {len(by_kind['test'])} to test, {len(by_kind['not here'])} not here"
             + (f", {len(placed)} placed for later" if placed else "") + f"; {number} criteria"
-            + (f"; {number} core criteria, {len(minded)} kept in mind, {len(placed)} placed for later, {len(moved)} moved to core by the review"
-               + (f"; not reviewed: {unreviewed}" if unreviewed else "") if weighing else "")
+            + (f"; {number} core criteria, {len(minded)} kept in mind, {len(placed)} placed for later" if weighing else "")
             + (f"; {len(back)} things go back to the slice, with {sum(each[1] for each in back)} criteria" if back else ""))
     return "\n".join(lines), said
 
@@ -423,113 +424,11 @@ def placed_of(answers):
     return sorted(found, key=lambda each: order.index(each[0]))
 
 
-REVIEWER = pathlib.Path(__file__).resolve().parent / "reviewer.md"
-REVIEW_STAMP = "<!-- reviewed by a second session: %s -->"
-VERDICT = re.compile(r"^[^\w\n]*(A\d+)[^\w\n]*:[^\w\n]*(stands|core)\b[,;: \t]*(?:because[ \t]*)?(.*)$", re.M | re.I)
-REVIEW_SESSION = {"KD_READER_SESSION": "1"}     # a session of its own, not the user's: this plugin's hooks do nothing in it, as for the open facts' reader
-
-
-def not_core(answers):
-    """The answers the review is handed: every one kept in mind or placed for later."""
-    return [answer for answer in answers if weight(answer) == "in mind" or one(answer, "Kind").lower() == "later"]
-
-
-def mark_of(answer):
-    """What an answer's verdict was given of: its own lines, as they compare."""
-    return str(questions.cksum(plain(" ".join(f"{name}: {one(answer, name)}" for name in FIELDS if one(answer, name))).encode("utf-8")))
-
-
-def review_file(written):
-    return written.with_name(written.name.replace("_answers.md", "_reviewed.md")) if written else None
-
-
-def verdicts(written):
-    """({answer: (its mark, `stands` or `core`, why)}, why the review was not run or '') as the review left them."""
-    path = review_file(written)
-    if path is None or not path.is_file():
-        return {}, ""
-    text = path.read_text(encoding="utf-8")
-    failed = re.search(r"^Not reviewed: (.*)$", text, re.M)
-    return ({name: (mark, verdict, why.strip()) for name, mark, verdict, why in re.findall(r"^- (A\d+) \[(\d+)\]: (stands|core):?(.*)$", text, re.M)},
-            failed.group(1).strip() if failed else "")
-
-
-def reviewed_problems(written, answers):
-    """(why the drawing waits on the review, the answers it moved to core and that are core now, why it was not run or ''). Only the answers not core
-    whose lines changed since their verdict are reviewed again."""
-    seen, failed = verdicts(written)
-    found, waiting = [], []
-    for answer in not_core(answers):
-        mark, verdict, why = seen.get(answer["name"], ("", "", ""))
-        if verdict == "core":
-            found.append(f"{answer['name']}: the review moved it to core ({why}): make it core, with its `Because`, `Serves` and criterion")
-        elif mark != mark_of(answer) and not failed:
-            waiting.append(answer["name"])
-    if waiting:
-        found.insert(0, f"{len(waiting)} answers not core have no verdict of the review as they stand ({', '.join(waiting)}): `answers.py review` hands them to it")
-    moved = [answer["name"] for answer in answers if weight(answer) == "core" and seen.get(answer["name"], ("", ""))[1] == "core"]
-    return found, moved, (f"the review could not be run ({failed})" if failed else "")
-
-
-def review(folder, out=sys.stdout, command=None, model=None):
-    """Hand every answer not core whose lines have no verdict yet to a fresh session, with the slice's criteria and the two tests, and keep what it
-    says of each. It never goes to the owner, and is one round: what it moves to core is made core by the answering session, with no argument."""
-    _drawn, written, _answered, _ids, answers, _mark = load(folder)
-    if written is None:
-        print("no answers yet: there is nothing to review", file=out)
-        return 1
-    slice_text = questions.read_slice(folder)["slice"]
-    seen, _failed = verdicts(written)
-    kept = {answer["name"]: seen[answer["name"]] for answer in not_core(answers) if answer["name"] in seen and seen[answer["name"]][0] == mark_of(answer)}
-    handed = [answer for answer in not_core(answers) if answer["name"] not in kept]
-    command = command or (os.environ.get("KD_REVIEWER") or "claude").split()
-    model = model or os.environ.get("KD_REVIEWER_MODEL") or "claude-sonnet-5-5"
-    cost, failed = 0.0, ""
-    if handed:
-        criteria = "\n".join(line for line in slice_text.splitlines() if re.match(r"^\s*[-*] \*\*[a-z0-9-]+ / \d+\*\*", line))
-        given = "\n\n".join(f"### {answer['name']}: {answer['title']}\n" + "\n".join(f"{name}: {one(answer, name)}" for name in ("Kind", "Weight", "Under", "Says", "Slice", "Usable without it")
-                                                                                         if one(answer, name)) for answer in handed)
-        prompt = REVIEWER.read_text(encoding="utf-8") + "\n\nThe slice's criteria:\n\n" + criteria + "\n\nThe answers:\n\n" + given
-        try:
-            if shutil.which(command[0]) is None:
-                raise OSError(f"{command[0]} is not on this machine")
-            with tempfile.TemporaryDirectory() as nowhere:          # a session of its own, with no document to look at
-                done = subprocess.run([*command, "-p", prompt, "--model", model, "--output-format", "json", "--max-turns", "1"], cwd=nowhere, capture_output=True,
-                                      text=True, encoding="utf-8", errors="replace", timeout=900, env={**os.environ, **REVIEW_SESSION})
-            said = json.loads(done.stdout)
-            text, cost = said.get("result") or "", said.get("total_cost_usd") or 0.0
-            if said.get("is_error") or not VERDICT.search(text):
-                failed = f"it answered with no verdict: {text[:120] or done.stderr[:120]}"
-            for name, verdict, why in VERDICT.findall(text):
-                if name in {answer["name"] for answer in handed}:
-                    kept[name] = (mark_of(next(answer for answer in handed if answer["name"] == name)), verdict.lower(), why.strip())
-        except (OSError, ValueError, subprocess.TimeoutExpired) as error:
-            failed = f"{type(error).__name__}: {str(error)[:120]}"
-    order = [answer["name"] for answer in answers]
-    lines = ["# Reviewed", "", REVIEW_STAMP % model, "", "Kept by script from what a second session said of each answer not core. Never written by hand.", ""]
-    lines += [f"- {name} [{mark}]: {verdict}{': ' + why if why else ''}" for name, (mark, verdict, why) in sorted(kept.items(), key=lambda each: order.index(each[0]) if each[0] in order else 0)]
-    if failed:
-        lines += ["", f"Not reviewed: {failed}"]
-    path = review_file(written)
-    try:
-        path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-        where = f"kept in {path}"
-    except OSError as error:
-        where = f"not kept ({path}: {error.strerror}): say so; it is never written by hand"
-    moved = sorted(name for name, (_mark, verdict, _why) in kept.items() if verdict == "core")
-    print(f"- reviewed: {len(handed)} answers handed to a second session ({model}); {len(kept)} have a verdict, {len(moved)} moved to core; {where}", file=out)
-    if failed:
-        print(f"- NOT REVIEWED: {failed}: say so; the drawing says it", file=out)
-    for name in moved:
-        print(f"- {name}: core, because {kept[name][2]}: make it core, with its `Because`, `Serves` and criterion, without arguing back", file=out)
-    return 0
-
-
 def weighing_for(answered, answers=(), folder=None):
     """Whether the rule of 0.1.35 holds: answers that weigh any answer (`Weight:`), a drawing made under it, or a slice whose questions were kept in
     0.1.32's form (`## States reached` in kept.md), as every plan made since is. Answers written before them weigh none, and are drawn as they were."""
     kept = sorted(pathlib.Path(folder).glob("[0-9]*_questions/kept.md")) if folder is not None else []
-    return (any(one(answer, "Weight") for answer in answers) or (answered is not None and answered.is_file() and WEIGHING in answered.read_text(encoding="utf-8"))
+    return (any(one(answer, "Weight") for answer in answers) or (answered is not None and answered.is_file() and any(mark in answered.read_text(encoding="utf-8") for mark in (WEIGHING, WEIGHING_REVIEWED)))
             or bool(kept and re.search(r"^## States reached", kept[-1].read_text(encoding="utf-8"), re.M)))
 
 
@@ -572,7 +471,7 @@ def state(folder):
 
 
 def main(arguments, out=sys.stdout):
-    if len(arguments) < 2 or arguments[0] not in ("next", "lookups", "review", "draw", "state"):
+    if len(arguments) < 2 or arguments[0] not in ("next", "lookups", "draw", "state"):
         print(__doc__, file=out)
         return 2
     command, folder = arguments[0], arguments[1]
@@ -582,8 +481,6 @@ def main(arguments, out=sys.stdout):
     if command == "state":
         print(state(folder), file=out)
         return 0
-    if command == "review":
-        return review(folder, out)
     drawn, written, answered, ids, answers, mark = load(folder)
     if drawn is None:
         print("no questions.md in the slice's questions folder: there is nothing to answer yet", file=out)
@@ -629,13 +526,7 @@ def main(arguments, out=sys.stdout):
     if found:
         print("\n".join(found + sized), file=out)
         return 1
-    moved, unreviewed = [], ""
-    if weighing:
-        found, moved, unreviewed = reviewed_problems(written, answers)
-        if found:
-            print("\n".join(found + sized), file=out)
-            return 1
-    text, said = drawing(answers, ids, taken, mark, questions.read_slice(folder)["slice"], serving, weighing, moved, unreviewed)
+    text, said = drawing(answers, ids, taken, mark, questions.read_slice(folder)["slice"], serving, weighing)
     code = keep(answered, text, said, out)
     for line in sized:
         print(line, file=out)

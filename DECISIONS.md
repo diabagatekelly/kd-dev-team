@@ -6570,3 +6570,693 @@ asking is listed apart, so it can be overturned.
       should. The texts changed (the conduct text, the builder's and
       fixer's sentence, the stack's and readiness's) are stale for their
       evaluations; no evaluation was added.
+
+149. **One builder builds a slice, and one script records and checks
+    (2026-12-23, in 0.2.0).** The owner's decision, after three real
+    plans were each built more than one way and the builds measured
+    side by side. The stepped build gave stronger tests and a worse
+    product: design parts left unbuilt, screens unlike the approved
+    pages, a check red on the code host that passed locally, and five
+    to eight times the hours. One session holding the whole plan built
+    a product that worked and matched its screens, with weaker tests;
+    given the test rules in its text it closed half of that gap.
+    - **Who builds.** The owner's own session, with the `build` skill
+      (`steps/25-build/eval/build-skill.md`), in the build's worktree.
+      No headless builder: only that session can put a question to the
+      owner. It names the slice's core rules, builds a foundation in
+      one commit, then the core on real data, then the rest, and may
+      hand tracks to helpers after the foundation.
+    - **Rules written once.** `shared/how-we-write-code.md`,
+      `shared/how-we-write-tests.md` and
+      `shared/how-a-question-is-handled.md` are given to every session
+      that writes or changes code; no skill repeats them. A question
+      that is the owner's is never answered by a builder: where it
+      matters for the core it is set aside and the rest built; where it
+      does not it is saved for a later slice and filed.
+    - **The script.** `build/build.py`: `begin`, `note`, `check`,
+      `holds`, `mutation`, `screens`, `ready`, `read`, `deliver`
+      (`steps/25-build/README.md`). It refuses twice only: `begin` on a
+      no of the machine, the plan or the owner's yes, and `deliver`
+      without a `ready` that said yes of the head commit. Everything
+      else it reports, each no ending with what to do next. A quality
+      gate is still a gate: it is in the stack's one check command,
+      which `ready` runs on a clean copy with a bare environment, and
+      a red check is no delivery. A failing check prints its gate's
+      line from the shared page, read from the page and never copied.
+    - **What it reuses.** The machine's checks and the owner's one yes
+      (`steer.looked`, `startup/allow.py`), the worktree and the plan's
+      readers (`start.py`), the clean copy (`end.clean_copy`), the
+      small changes to a line (`builder.changes`), the picture reader
+      (`end.capture`, `end.pixels`), the cold copy, the cold reader's
+      text and the findings' form (`read.py`), the session seam
+      (`conduct.session`), and the watching of the code host's checks
+      (`request.watch`). It reads no register.
+    - **Mutation, both ways.** Each small change to a line the build
+      added is run against the test files that start nothing, each run
+      alone by a command the builder writes down (or the one the
+      stack's proof left). Where every file can be run on every change
+      inside a quarter of an hour it is, and the files that notice
+      nothing another does not are listed, to be folded or deleted;
+      past that, each change is run until one file notices it and the
+      second list is said to be not measured. It is by file and not by
+      test. A change no test noticed holds `ready` until it has a test
+      or a note saying why no person could observe it.
+    - **Screens.** The builder saves each state as the product shows it
+      and the script sets it beside the approved page, drawn by the
+      same browser: the same, or the share of the picture that differs
+      and the two files to look at. A script cannot tell an example's
+      own words from a real difference, so a difference is the
+      builder's to look at and never a refusal; a state not saved
+      holds `ready`.
+    - **Fixes and issues.** What the one reader shows by running it is
+      mended in one batch where it is inside the slice, each fix held
+      to what the finding names; a follow-up issue is opened only for a
+      question saved for a later slice. A label the code host refuses
+      no longer stops an issue: it is opened without one.
+    - **Routing.** The startup report sends a slice planned and ready
+      to build to `build.py` where the plugin has the build's text, and
+      the conduct text keeps the stack's proof and a build that
+      `steer.py` steers.
+    - **Still there.** The stepped build (`steer.py`, `conduct.py`,
+      `builder.py`, the register, the planner) is not removed: it goes
+      once this way has held on a real build.
+    - **Not proven without a real build:** that a builder follows the
+      text, that the mutation's command and its quarter of an hour fit
+      a real stack, that saved screens come out at the approved page's
+      size, and that the reader's session runs as started. No
+      evaluation was added; the conduct text's description changed and
+      is stale for its evaluation.
+
+150. **The stack's own tools in place of home-made measures, and what
+    the first real build showed (2026-12-24, in 0.2.0).** The builder
+    built a real slice once. The product was written in about twenty
+    minutes; the checking round took two hours, most of them this
+    script's own doing. Mended in one batch, the version unchanged.
+    - **Mutation is the stack's tool's.** The home-made changes to a
+      line are gone from `build.py`. They broke every line the build
+      added (a linter's settings, a stylesheet, a page's markup), took
+      a test that called `exec()` on a pattern for one that starts a
+      program, and gave figures no audit shares. `mutation` now runs
+      the project's own mutation command on a clean copy of the head
+      commit and reads its report, JSON in the form the mutation
+      testing tools share (StrykerJS, Stryker.NET, Stryker4s,
+      Infection). The builder sets the tool up in the foundation, on
+      the files that hold rules, and writes its command and its
+      report's path in the records' `mutation` file. Said: the breaks
+      made, noticed, run and not noticed, on a line no test runs, the
+      score; those not noticed by file with line and kind; the files of
+      code the build added or changed that the run broke nothing in.
+      With no command it is not measured, and nothing stands in.
+    - **Repeats are by test, from the same report.** A test that ran a
+      broken line and noticed no break that another test did not
+      notice too is listed, where the report names every test that
+      noticed each break. A run
+      that stopped at the first says so, with the tool's setting that
+      runs them all.
+    - **No note for each break.** A real build was asked for a note for
+      each of 778 breaks, wrote them by a script of its own, and the
+      notes then made its pull request longer than the code host
+      takes. A break no test noticed no longer holds `ready`: each is
+      weighed in the one round of mending, a file at a time. `ready`
+      is held for mutation only where the project has a command and it
+      gave no report of the head commit.
+    - **Screens at the plan's width.** The machine's browser kept a
+      window wider than the 360 the pages are planned at, so every
+      picture differed and all were compared by eye. The approved
+      pages are now drawn by the project's own Playwright where it has
+      one (`screenshot --viewport-size 360,800 --full-page`), the whole
+      page; where it has none the machine's browser is used, and a
+      picture that did not come out 360 across is said to be not
+      measured, with no difference reported. Pages of different
+      lengths are compared over the rows both have.
+    - **A pull request's notes fit.** The notes after the builder's
+      text are whole notes in a fixed order (set aside, not built,
+      missed, disagreed, saved, in the way, chosen, looked up) up to
+      60,000 characters in all, then a line saying how many are left
+      out and where every one is kept. `deliver` never fails for
+      length.
+    - **Nothing of the script needs reading.** The builder read some
+      800 lines of `build.py` to learn what its commands change. The
+      script with no command, and `begin`, now say of each command
+      what it does, what it changes, how long it may take and what
+      makes it say no.
+    - **Unplaced issues wait behind a planned slice.** An earlier
+      build's follow-up issues sent a merged plan back to the slices,
+      and the report never offered the build. Open issues not placed
+      yet no longer stand before a slice that is planned and merged:
+      the report offers the build and says they are placed after it.
+      Every other reason for a coming-back stands as it did.
+    - **The text.** Three sentences of the build skill: the mutation
+      tool and the linter's own switch against silencing marks belong
+      to the foundation; each screen is looked at once more with the
+      text at twice its size; a break left alone is said in a sentence
+      for its file.
+    - **Not proven without a real build:** that a mutation tool runs
+      on a clean copy with a bare environment and writes its report
+      where the builder says, how long it takes on a real slice's
+      rules, and that the project's Playwright draws a saved page from
+      a `file:` address with the browsers the project installed.
+151. **What the second real build showed: whose the mutation tool is,
+    commands from the worktree, a failing check that explains itself,
+    a gate changed told from a script renamed, and pictures to look at
+    in place of a count (2026-12-24, in 0.2.0).** The builder built the
+    same slice again in 34 minutes from the owner's yes, with 19 notes
+    where the first had 815. An audit of it found no grave defect.
+    What it showed is mended in one batch, the version unchanged.
+    - **A tool that only checks the code is the builder's to add.**
+      The plan's stack named no mutation tool, the code page said a new
+      dependency is the plan's to decide, and so the builder rightly
+      added none and the measure fell between the two rules. The page
+      now tells apart a dependency the product runs on (the plan's) and
+      a tool that only checks the code and never ships (a mutation
+      tool, a linter's plug-in): where the stack names none, the
+      builder adds the established one for the language and notes it
+      as `chose`. The skill's foundation and `mutation`'s "not
+      measured" say the same.
+    - **Every command from the worktree, and a build by its name.**
+      Run inside a build's worktree, a command said the build had not
+      begun, and from the project only the build begun last was
+      reached. A command is now of the worktree it is run in, found
+      among git's worktrees by its branch; from the project's folder it
+      is of the build begun last, `--as NAME` after any command names
+      another, and where a slice has several builds and none is named
+      the first line says which this is. Each command the script
+      prints carries its build's name. `startup/allow.py` finds the
+      owner's yes from a worktree by the worktree's own `.git` file,
+      which names the project's.
+    - **A failing check says why.** The check passed in the worktree
+      and failed on the clean copy, and the builder read the script and
+      ran the check by hand. A failure now prints the last 60 lines of
+      what was said, keeps the whole in the records
+      (`check-failed.txt`), says how the clean copy is made and with
+      what, and names the three usual causes of the difference: a file
+      in no commit or passed over by git, a step that relies on what an
+      earlier step or run left, a setting only this machine has.
+    - **A gate changed, and not a script renamed.** `check` listed
+      every script of `package.json` whose name or line had changed,
+      though the check ran what it had run. It now
+      follows the stack's check command through the scripts (a name, a
+      pattern, `run-s`) to the commands that run a tool, and says only
+      those that are gone or run with other words. An ignore list is
+      said where it grew. A tool's settings file that changed is said
+      in one line to be read, with the count of its new lines that
+      name an ignore, an off, a skip or a limit; which of those
+      loosens a gate is not a thing this script can tell.
+    - **Screens are looked at, not counted.** Drawn at a true 360 the
+      ten screens "differed" by 10 to 32% of their pixels, since an
+      approved page holds an example's words and the product the real
+      ones: the count said nothing, and the builder compared by eye
+      again. `screens` now makes one picture for each state, the
+      approved page on the left and the build's on the right (the
+      first three screens of a long page, the whole pictures named),
+      and a second with both at twice the size, which is the page
+      drawn half as wide as a browser at 200% shows it
+      (`--viewport-size 180,400`; Playwright's command has a size for
+      the window and none for the text). The builder saves
+      `STATE-twice.png` beside `STATE.png`, or `STATE.html` alone. It
+      says what to look for and counts nothing; `ready` is held, as
+      before, only for a state neither saved nor noted.
+    - **The text.** The skill's foundation sentence, its paragraph on
+      looking at the product running and the `screens` row of its
+      table; one sentence of the code page.
+    - **Not changed, and worth knowing:** the owner's one yes is kept
+      for a slice, so a second build of it under another name is not
+      asked for again by the script.
+    - **Not proven without a real build:** a page drawn 180 across by
+      the project's Playwright, the pictures of two as a session reads
+      them, and how long reading the pictures of a long page takes.
+152. **What a third real build showed, on a second project: gates
+    seen to fail, what a mutation run left out and how its breaks were
+    caught, a round of mending that is confirmed, and a build in a
+    session of its own (2026-12-25, in 0.2.0).** The builder built a
+    larger slice, with a sign-in and outside services stood in for, and
+    set up the mutation tool itself, as decision 151 lets it. An audit
+    found no grave defect, and four things the build's own checks had
+    not said. They are mended in one batch, the version unchanged.
+    - **Each gate of the check is seen to fail once (`gates`).** The
+      duplication tool had been told, since the foundation, to end
+      with 0 whatever it found, and nothing said so. The new command
+      plants one small fault of each kind in a clean copy of the head
+      commit (a type error, a lint error, an unused name, a block
+      written twice, a failing test, and a function no test runs where
+      the project sets a limit on coverage), written in TypeScript,
+      JavaScript or Python, and sees the check fail on each. Where the
+      check runs a `package.json`'s scripts, every fault but the
+      failing test is planted at once and each script that runs a tool
+      is run by itself, so that one fault is not hidden behind
+      another's failure, then the failing test alone: about two
+      checks' time. Otherwise the whole check is run once a fault. A
+      fault counts as caught only where the failing command's words
+      name it and name its kind, the planted names taken out first, so
+      that a tool listing every new file as unused proves its own kind
+      only. Another language is said not proved, and the builder does
+      it by hand. `ready` runs it where the gates were never proved or
+      a file that may hold one changed since, and says no for a gate
+      that cannot fail until it is mended or a `chose` note (`gate
+      KIND: ...`) gives the reason: a check that passes whatever is in
+      the code is a claim of passing that nothing backs. A limit on
+      coverage is planted for only where the project sets one that the
+      script can see: the tests page holds coverage to be a result, so
+      a project without a limit is told so and not held.
+    - **`mutation` says what the run left out, and how breaks were
+      caught.** The builder had set the tool on nine files, about half
+      of what a run over all the product's code breaks, and the report
+      read well. It now lists each file of the product's code the
+      build added or changed that the run did not break, with its
+      lines, under words that say a file holding a rule belongs in the
+      run; gives the share caught outright apart from the share caught
+      only by running out of time, with what that means; and counts
+      the breaks by the test file that noticed them, from the report's
+      own `killedBy`. The standard report does not say what level a
+      test is, so the files are named and the builder reads which run
+      the product; with a tool that stops at the first failing test
+      only the first is named, and that is said.
+    - **The round of mending on mutation is confirmed.** One round
+      took the score from 72% to 82% and was not run again as part of
+      the round. The skill now ends the round with the run once more,
+      leaves no break in a file that holds a core rule without its
+      test or its sentence, and gives a break caught only by running
+      out of time a test that calls the rule directly. Still one
+      round, and still no number to reach.
+    - **Settings nothing applies hold no criterion.** Three criteria
+      were counted held through settings written as data that no
+      command applied, while four like them were noted not built.
+      `holds` cannot see whether a test would fail, and now says so;
+      the skill says such a criterion is noted `not-built` with what
+      would apply it.
+    - **A build is begun in a session of its own.** The session had
+      planned the slice again first and was full, so it handed the
+      whole build to a copy of itself and relayed. The skill now says
+      to begin a build in a session of its own, and where the session
+      is already heavy to say so and offer a fresh one. Helpers for a
+      slice too large stay as they were.
+    - **Rough, and known to be:** the faults are generic, so a tool
+      that words its finding in a way the script does not look for is
+      said not caught though it failed; the function no test runs is
+      put in the first file of the product a test names, which the
+      fast tests may not load; scripts of the check that no planted
+      fault touches (a secret, a workflow, a format, a journey) are
+      listed and not proved; twenty minutes is the most the faults are
+      given, and what was not tried by then is said.
+    - **Not proven without a real build:** the faults against real
+      tools (a type checker, a linter, a tool for unused names, a
+      duplication tool, a test runner with a limit on coverage), and
+      how long two rounds of a real check's scripts take.
+
+153. **What a fourth real build showed: the script's own costs**
+     (2026-12-25).
+    - **Seen:** the code was written in about 40 minutes of a build of
+      2 hours 40. Four mutation runs took about 100 minutes, two of
+      them inside `ready` after mends of a few lines. `begin` refused
+      for a sign-in that its own line said no step of the build needs.
+      The planted failing test was counted as caught by the formatter,
+      which only read its file. The mutation report named an empty
+      test file where the tool ran the tests as one command.
+    - **Mended in the script:** what is set up outside and not signed
+      in is said and no longer keeps a build from beginning; a failing
+      test is proved only by words a tool says once it has run it;
+      `ready` takes the mutation as last measured on a commit of the
+      build, says the commit and what changed since, and measures only
+      where there is no measure yet; a report that does not tell the
+      tests apart says so, and says that the tool's runner for the
+      test tool would.
+    - **The skill kept as it stood:** a first cut of it, made the same
+      day, took out sentences that earlier runs had shown to work (the
+      linter's switch, the faults to look for on a screen, the rules
+      of mending) and was put back. Looked at run by run, the problems
+      the earlier batches answered were general ones and the builds
+      got better on each: mutation measured by the stack's tool,
+      screens matched, gates seen to fail, rules tested directly. One
+      sentence changes, because `ready` does: it takes the mutation as
+      last measured. A sentence is cut only on evidence that a build
+      does as well without it; a finding that is one tool's detail
+      goes into what the script prints, not into the skill.
+    - **Left as it is, and why:** criteria counted as held by a test
+      of settings that nothing applies, and a part of the design left
+      unbuilt, both come from building on stand-ins with no cloud
+      ground; that is the next rounds' work, not a sentence here. The
+      files a mutation run leaves out are already listed by the
+      script, and the builder took two of them in.
+    - **Not proven without a real build:** each of the four mends
+      against real tools.
+
+154. **What a fifth real build showed: what a picture cannot show**
+     (2026-12-26).
+    - **Seen:** the build met the bar on time, mutation, criteria and
+      the check, and none of the mends of decision 153 got in its
+      way. A shade laid behind a phrase covered part of a small mark
+      beside it, and the builder, looking at its pictures, wrote that
+      every mark stood clear. In the picture of the whole page such a
+      mark is a few pixels; the picture "at twice the size" is the
+      page drawn half as wide, where a letter is no larger; and a long
+      page is shown smaller still. Drawn at twice the pixel density,
+      the same place shows the fault plainly. A limit on coverage set
+      in the test command's own words was not seen, and the six lines
+      planted would not have brought a product of 1,600 lines under
+      it. A note on a gate was refused for the everyday word for it.
+    - **Mended in the script:** `screens` asks, for each state with
+      small type, marks or something laid over text, for one window
+      of the page at twice the pixel density, lists each such picture
+      to look at, and says of one that is no closer than the page
+      that it is not; the code planted to prove a limit on coverage
+      is as much again as the product has, in small functions, and a
+      limit in the test command's flags is seen; a note names a gate
+      by its kind or by the word a person would use.
+    - **The skill and the shared pages unchanged:** the skill already
+      names a mark hidden or run through as a fault. What was missing
+      was a picture in which it can be seen, and that is the script's.
+    - **Not proven without a real build:** that a builder saves the
+      close picture where it matters and sees the fault in it; the
+      larger planted code against a real coverage tool.
+
+155. **Planning for the core, first parts** (2026-12-26). The second
+     round of the redesign moves planning's effort from the edges to
+     the core. Its first four parts change no stage's order.
+    - **The second reviewer of the answers is removed.** It could
+      only move an answer into core, and the drawing waited on it. A
+      builder that holds the whole plan notes what the plan missed,
+      which acts later but on what a build really met. A plan already
+      reviewed stays valid.
+    - **The stack may name the mutation tool**, with its runner for
+      the project's own test tool, and its command. A real build that
+      chose such a runner by itself measured in two minutes what took
+      twenty-eight with a runner of any command. Allowed, never
+      required: no merged stack is refused.
+    - **The plan says which document wins** where two disagree, in
+      the order the shared page on questions gives, and that what was
+      chosen without asking is the owner's alone to overturn.
+    - **A shared page, "How we plan"**, is named to every planning
+      stage by the startup report, and not to a build.
+    - **Not proven without a real plan:** each of these; the page is
+      read, so far, by no stage's own text.
+
+156. **A stage for the core, before the questions** (2026-12-26).
+    - **What it is:** between research and the questions, one
+      document for the slice: its core rules (each with the wrong
+      result a person would get, worked on the owner's real data
+      where they have it, and brought to one reading), the owner's
+      tie-breakers, and a plain prototype of the core flow that the
+      owner clicks through. A script checks the document's form and
+      nothing of its content.
+    - **The owner is asked two things:** what wins when things pull
+      apart, and whether this is the flow.
+    - **A record of a look** is the owner's own dated words. A
+      session's own look is none.
+    - **Nothing real is written:** a rule worked on the owner's data
+      is recorded by the kind of row tried and what came out.
+    - **The prototype is plain pages**, linked, with no script; the
+      design system is chosen later, as before. Pages can be shown on
+      the machine's network address under a path that cannot be
+      guessed, only when asked for, and the report says who can then
+      reach them.
+    - **Older plans stay as they are:** a slice whose questions are
+      drawn is past this stage, and the stage enters no checksum.
+    - **The builder is shown the plan's core rules and tie-breakers**
+      when it begins, to confirm and not to invent.
+    - **Left for the next part:** thinning the questions and the
+      stages after them to what the core and the prototype reach.
+    - **Not proven without a real plan:** all of it. The cases of
+      the stages after research were written before this stage and
+      would send a paid run to it first.
+
+157. **Planning spends its depth on the core** (2026-12-26). For a
+     slice that has a core document, and for no other:
+    - **Research** walks what the slice's criteria reach of a
+      lasting thing's life; what lies beyond is a row with its name.
+    - **The questions** ask a reached state of the slice's criteria
+      and of what the outside can answer, not of five general
+      events; a value once, not once for each way it can be wrong;
+      and nothing of availability, targets, noticing or settings
+      unless the slice keeps a question of limits, logging or
+      configuration.
+    - **An answer is core** where it belongs to a rule of the core
+      document, named, or cannot be undone.
+    - **The design** gives a home to what fails on the core's path;
+      **the screens** show the prototype's steps, what a criterion
+      reaches and what a core answer names. A state off that path is
+      the builder's to answer when met, from the tie-breakers.
+    - **What the owner said is theirs to look after** (how they sign
+      in to an outside service of their own) is a fact with their
+      words, and is not asked again.
+    - **Two checks of the screens report and no longer hold** for
+      such a slice (a list not drawn empty, or with fewer than
+      twenty rows): a script cannot tell whether a criterion fills
+      the list.
+    - **A plan without a core document is planned exactly as
+      before**: every merged plan, fixture and case.
+    - **Not proven without a real plan:** how many questions are
+      drawn, how long planning takes, and what a builder then lacks.
+      Tried on the next slice of a real project, then built.
+
+158. **Four mends from the sixth and seventh real builds** (2026-12-26).
+    - **A planted fault is caught only by its own gate.** A check's
+      duplication tool printed a figure and never failed; the
+      unused-code tool failed on the planted copy's two files, and
+      the copy was said caught. Every planted fault now has a control
+      that differs from it by the fault alone, the planted code is
+      loaded by a planted test where a test of the project loads a
+      product file by a path, and each command is run first with the
+      controls. A command that fails as much without the fault proves
+      nothing ("not proved", with the line it failed on); a script
+      that names two faults at once is run again with each alone.
+    - **With a core, a state is asked only of what reaches it**: the
+      criteria `kept.md` names for it, and an outside system's three
+      failures only where a kept question of calling that system
+      says the slice calls it while it is used. The systems left out
+      are named in one line. A slice drawn and answered before keeps
+      its drawing, so no answer settles a question drawn no more; one
+      not answered yet is drawn narrowed.
+    - **The builder's first check makes nothing without the yes given
+      now.** A yes left by an older build, whose worktree was gone,
+      made a worktree and a branch. A yes on record now only picks up
+      a build whose worktree is there; the worktree the stack's proof
+      left is still taken up on the proof's yes, which told the owner
+      it covers the build.
+    - **The screens stage keeps pictures of each page**: the whole page
+      360 across and the same at twice the pixel density, at `draw` and
+      by `look`, in no commit, each path printed with what to look for.
+      They count nothing and the drawing never waits on them.
+    - **The skills and the shared pages unchanged.**
+    - **Not proven without a real build or plan:** the controls on a
+      real check (a formatter that fails on planted code withholds the
+      gates after it, as before); how many questions a core slice now
+      draws; that a session looks at the close picture and sees a
+      covered mark in it.
+
+159. **A log to learn from, kept as the plugin is used** (2026-12-26).
+     Finding what went wrong in a run meant reading whole session
+     records by hand.
+    - **Kept by hooks, so no stage script changes:** each run of one
+      of the plugin's scripts (its command, slice, exit and time, and
+      the first lines of what it printed where it failed), each
+      refusal of the plugin's own hook, each of its skills loaded,
+      each message of the owner (its length, its text cut short),
+      each session's start, end of turn and cut to a summary, and
+      where the session's record is.
+    - **Kept in the plugin's data folder**, by project, never in the
+      project nor on a code host, and only where the plugin is at
+      work. No setting of the machine is kept; a line that reads as
+      a key is dropped.
+    - **A session can leave a note**: something in the way, or
+      something missing. Every planning stage is told the command in
+      one line. The build's own notes stay where they are.
+    - **A digest of each run**, one page, written when a plan's pull
+      request is opened and when a build is delivered: time by stage,
+      working and waiting; what was refused, how often and how long
+      in a row; notes, gates and findings; cuts to a summary; what
+      the owner said after a stage's first message; red checks. It
+      says what it could not read.
+    - **Read by whoever improves the plugin**, across projects, with
+      a list of the digests not yet gone through. No stage shows it
+      to the owner.
+    - **Not proven without real use:** that the hooks fire as the
+      documentation says in every event, and that a digest saves the
+      reading it was made for.
+
+160. **Two mends from a real build: the plan read once, and no copy
+     left behind** (2026-12-26).
+    - **The builder is given each document of the plan once, with its
+      size and the total.** A builder read each document and the
+      drawing a script made of it, compared them with `diff`, and read
+      the research's saved pages, all through the shell, whose output
+      was cut; its context was cut to a summary a quarter of an hour
+      in. Of each pair the one read is the one that holds what the
+      build relies on: the answers' drawing (it names the criteria as
+      the tests name them), the design as written (its order of harm,
+      the states each part keeps, why each decision was taken), and
+      the drawings of the core, the open facts, the screens, the stack,
+      the readiness and the plan. The other is named beside it with
+      what it adds and when to open it, and of the answers, the ones
+      whose words the drawing does not carry, by name; one that adds
+      nothing is named as not read. The research, its saved pages, the
+      questions, the tests' scripts and the second reader's verdicts
+      are named apart, not to be read whole. Each document is read with
+      the file tool, a part at a time where it is long, never through
+      the shell. No planning document changed: on two real plans the
+      reading went from about 36,000 and 44,000 words to about 22,000
+      and 25,000, with some 340,000 to 390,000 words of sources apart.
+    - **A clean copy of a commit is taken away however its command
+      ends**, short of a kill no process can catch: an error, an
+      interrupt, or a signal to end it, whose handler stands while the
+      copy does. Each copy names the process that made it; the next
+      copy made prunes the registrations whose folder is gone and
+      removes each copy of the scripts' names in the temporary folder,
+      of this project, whose maker no longer runs (one made before
+      makers were named, once it is a day old), and says so in one
+      line. A worktree of another name, place or project is never
+      touched. The four places that made such a copy now make it one
+      way.
+    - **The skills and the shared pages unchanged.**
+    - **Not proven without a real build:** that a builder reads the
+      list as given and keeps the plan whole for longer.
+
+161. **The build in steps and the stack's proof taken out** (2026-12-26).
+     The one builder (0.2.0) builds every merged plan, and nothing of
+     the build in steps ran any more but the stack's proof before the
+     plan's pull request. In two real plans the proof ran several
+     headless sessions, proved none of the stack's limits, and neither
+     build used what it made: each builder laid its own foundation and
+     proved its own gates with `build.py gates`.
+    - **Planning ends with readiness and the plan.** The stage "the
+      stack proven" is gone from the report, the plan's drawing has no
+      section on it, and the hook lets no `steer.py` through. A slice
+      planned with a proof keeps its drawing, which nothing reads: it
+      reads as planned and ready to build as before.
+    - **What the proof left is never built over.** `begin` takes up no
+      worktree it did not begin: where one holds what an earlier proof
+      left, or an earlier build, it says so and offers to build beside
+      it under a name of its own (`--as NAME`). A yes kept by the old
+      steering script picks up nothing; the owner gives theirs again.
+    - **What the one builder used is kept, and moved, not written
+      again:** the machine, git, the clean copies and the code host's
+      checks (`build/machinery.py`); the plan as the build reads it
+      and every check before `begin` (`build/planned.py`); the one
+      reader's cold copy, session and findings (`build/read.py`, whose
+      `findings` command the reader's text names). Each with its tests.
+    - **Removed:** the steering script, the conductor, the start, the
+      stepped builder, the end, its readers, fixers and request, the
+      planner and the principles, the helper that drives pages; the
+      skill `conduct`; the texts and rigs of stages 17, 18, 22 and 24;
+      of stages 20 and 23 all but the cold reader's text and three kept
+      as material for what follows (security, accessibility, an outside
+      reviewer's comments); the runners, scorers, places and held-out
+      tests of the playhouse that only the build in steps used.
+    - **The stage texts:** only the sentences that spoke of the proof,
+      of step 0 before the merge or of the build in steps, each changed
+      as little as makes it true. The build's text and the shared pages
+      unchanged.
+    - **Not proven without a real build:** that a builder given an old
+      slice's leftover worktree goes beside it as told.
+
+162. **Cloud ground: what the build makes in the owner's accounts**
+     (2026-12-26). Of two real builds, one product was never put up:
+     its builder asked for the whole deploy in one command at the very
+     end, and the session's own permissions refused it, since a deploy
+     goes only where the owner's own message in that session names it.
+     The deploy tool it wrote named nothing as a group, had no way to
+     remove what it made, and would have taken over what was already
+     under its names. The other product goes live only when its pull
+     request is merged, and nobody tried it at its real address.
+    - **A page every session is given**, "How we treat what is the
+      owner's": their word first and by name, asked once for a
+      project's ground; create and never take over, one name for all
+      of it and one command to remove it, the guard on money made
+      first; what is kept and what never is; at hand-over, what was
+      made, what it costs and how to remove it. `begin` prints it with
+      the three before it, and the startup report names it to every
+      planning stage beside how we plan.
+    - **The stack says the ground** (`## Ground`): a block a service,
+      with what is made there by kind, the one name it all carries, its
+      cost a month with the research fact the figure comes from, the
+      one command that removes it, a read-only command that lists what
+      is there, `before the merge` or `at the merge`, and the guard made
+      first (`no guard: <why>` only where nothing can cost); or `None:
+      <why>`. Where the product goes up, `- deploy:` and `- smoke:`
+      beside `- mutation:`, and the smoke test reads the live address
+      from `SMOKE_ADDRESS`. The script checks form alone, and refuses a
+      value that reads as a secret. The plan shows the ground to the
+      owner in a line a service, under what is theirs to set up.
+    - **A stack drawn before is drawn as it was**: no stale, no refusal.
+      Its ground is "not planned", and the builder's `ground` says that
+      anything outside this machine is then asked of the owner first.
+    - **The builder's `ground`** says the ground for the owner in one
+      message, with the two lines for a command this session's own
+      permissions refuse (not got done another way; the owner names it
+      in their own words, or runs the one line themselves). `yes` keeps
+      their dated words, refused where they name nothing of it. `free`
+      and `made` run a read-only command the builder gives, never one
+      holding a word that makes, and keep how it ended and the line
+      that named the thing, said as evidence and not proof. `made` is
+      refused without a yes on record that covers the ground, for a
+      name that does not carry the one name, and where the check does
+      not show it. A thing made before the guard, or under a name not
+      looked at first, is said. The hook asks the owner before `yes`,
+      `free` and `made` each time.
+    - **One ground file for the project**, `ground.md` beside
+      `sources.md`, written by the script alone and committed with the
+      build's branch: the next slice's builder reads it, and is asked
+      only what its own ground adds. "Adds" is told from the grants on
+      record: a thing of a kind not granted at that service, another
+      name, a figure a month above the one granted, the product put up
+      where it was not.
+    - **The smoke test at the live address** (`smoke`), on a clean copy
+      with nothing set but the address, kept with its commit on this
+      machine and in the build's records. `ready` says no where the
+      product goes up before the merge and none passed of this commit
+      (or of one from which only the ground file changed), unless a
+      `not-built` note says `put up: ...` with why. Where it goes live at
+      the merge, `deliver` says the smoke test comes after the merge,
+      and the startup report says so for that slice until one passes.
+      The digest of a run names a smoke test that failed.
+    - **The skills and pages:** the build's text in four places, and
+      "the three shared pages" made "the shared pages" twice; the stack's
+      text in two. No other text changed.
+    - **Not proven without a real build:** that a builder asks the
+      ground once and whole, that an owner's yes in their own words gets
+      a deploy past the session's permissions, and that a cloud's own
+      list command shows a name taken as this script reads it.
+
+163. **A second reader who only looks, and two pages: how we build a
+     screen, how we report** (2026-12-26). Audits of two real builds
+     found three faults their one reader did not, each seen only in a
+     picture of the rendered screen: a shade covering a mark that
+     follows highlighted text, an underline through a mark in a second
+     browser engine, a typed value cut off in its field at twice the
+     text size. Both pull requests made claims that could not be
+     reproduced. The owner approved the three texts word for word.
+    - **The looking reader** (`steps/20-readers/eval/looking-text.md`):
+      a phone's width, every screen and state it can reach, the whole
+      page and close pictures, at twice the text size by zoom and by the
+      browser's own text size, in a second engine where one is there;
+      every finding something it saw in a picture it took. Its closing
+      parts are the cold reader's, but for where its pictures go, the
+      browser it has, a port of its own beside the other reader, and
+      `grave` true also where text a person relies on is shown wrong
+      or in part. It supersedes the accessibility text, deleted.
+    - **`read` runs it beside the cold reader, at once, only where the
+      slice has screens** (as the plan's screens say: `has_screens`).
+      Each has a clean copy and a room of its own, and both are held
+      alike: the sign-ins withheld, the file tools let write in its own
+      room alone, the most capable model, the same minutes. Its
+      findings are marked with their reader; one reader that cannot be
+      run, whose findings cannot be read or that runs out of its
+      minutes loses none of the other's, and how each ended is said.
+      The pictures the looking reader names are where `read` says. The
+      records keep of which commit the readers ran, how each ended, and
+      whether the slice is read: once both have ended, or the one
+      where there is no screen. `begin`, `ready` and the digest of a run
+      say one reader or two as the slice has.
+    - **Two shared pages**, "How we build a screen" and "How we
+      report", given by `begin` (six pages; the first only where the
+      slice has screens) and named in the build's text.
+    - **The build's text in three places** (the pages, the readers,
+      its description); no other text changed.
+    - **Considered and left out for want of evidence:** a skill for an
+      outside reviewer's comments, since no outside reviewer commented
+      on either real build's pull request; and a security reader, since
+      the builder of a sign-in slice found its own security faults.
+      Their texts stay as material.
+    - **Not proven without a real build:** that the looking reader
+      takes and looks at every picture and finds a covered mark in one;
+      that two readers at once do not meet on one port; that a builder
+      reports by the new page.

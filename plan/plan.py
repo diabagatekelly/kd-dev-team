@@ -109,13 +109,12 @@ def load(folder):
     named = {"slice": sorted(folder.glob("[0-9]*_slice.md")), "requirements": sorted(folder.parent.glob("[0-9]*_requirements.md")), "problem": problem}
     ready = text_of(read_["ready"])
     drawn = [read_["ready"], document]
-    proven = sorted(folder.glob("[0-9]*_proven.md"))        # the stack's proof, drawn by the build's script before the plan (0.1.34)
     return {"folder": folder, "readiness": read_, "document": document, "plan": plan, "text": text, "story": story, "blocks": blocks,
             "ready": ready, "designed": text_of(read_["stacked"]["designed"]), "screened": text_of(read_["stacked"]["screened"]),
             "answered": text_of(read_["facts"]["answered"]), "stacked": text_of(read_["stacked"]["stacked"]),
             "sources": {"slice": read_["slice"]["slice"], "requirements": read_["requirements"], "problem": text_of(problem[-1]) if problem else ""},
             "named": {name: found[-1].name if found else "" for name, found in named.items()},
-            "skipped": bool(answers.SKIPPED.search(text)), "proven": text_of(proven[-1]) if proven else "",
+            "skipped": bool(answers.SKIPPED.search(text)),
             "mark": str(questions.cksum(b"".join(path.read_bytes() for path in drawn if path is not None and path.is_file())))}
 
 
@@ -245,15 +244,41 @@ def placed(answered):
 
 
 def minded(answered):
-    """(how many answers are kept in mind, how many the review moved to core), from the answers' drawing (0.1.35); (0, 0) for one drawn before."""
-    kept = [line for line in under(answered or "", "Kept in mind") if re.match(r"^\s*[-*] .+?: A\d+: ", line)]
-    moved = re.search(r"^Moved to core by the review: (\d+)", answered or "", re.M)
-    return len(kept), int(moved.group(1)) if moved else 0
+    """How many answers are kept in mind, from the answers' drawing (0.1.35); 0 for one drawn before. What a review once moved to core is not counted."""
+    return len([line for line in under(answered or "", "Kept in mind") if re.match(r"^\s*[-*] .+?: A\d+: ", line)])
+
+
+# Which document wins where two disagree, as the page every session that builds or mends is given says it (`shared/how-a-question-is-handled.md`):
+# the plan says it, so that a builder finds it in the plan, with what is decided and what was chosen without asking.
+WINS = ["## Which document wins", "",
+        "Where two documents of this plan disagree, this order holds: a decision the owner made; a criterion; the approved screens, for what a person "
+        "sees; the design; the stack.", "",
+        "What the owner decided is not reopened by whoever builds it. What was chosen without asking may be overturned by the owner alone."]
 
 
 def parts(read_):
     """The parts of the design (its `C` blocks), by name."""
     return [block["name"] for block in read_["readiness"]["designed"]["blocks"] if block.get("letter") == "C"]
+
+
+def ground(read_):
+    """What the build makes in the owner's accounts, as the stack drew it (`## Ground`), a line a service: none where the stack was drawn before it
+    was asked (decision 162)."""
+    lines = [line.strip() for line in under(read_["stacked"], "Ground") if line.strip()]
+    held = stack.ground_of({stack.GROUND: lines}) if lines else None
+    if held is None:
+        return []
+    if held["none"] is not None:
+        return [f"- Nothing is made in an account of yours: {held['none'].rstrip('.')}."]
+    said = []
+    for each in held["services"]:
+        guard = each["guard"] if not re.match(r"no guard\b", each["guard"], re.I) else each["guard"].replace("no guard:", "no guard, as", 1)
+        up = {"before the merge": " The product goes up there before the merge, and the build tries it at its address.",
+              "at the merge": " The product goes live there when the build's pull request is merged, and is tried at its address after."}.get(each["up"], "")
+        said.append(f"- In your account at {each['title']}, made by the build once you say yes to it by name, all of it asked once: "
+                    f"{' and '.join([', '.join(each['makes'][:-1]), each['makes'][-1]] if len(each['makes']) > 1 else each['makes'])}, each named {each['name']}; "
+                    f"up to {each['costs'].rstrip('.')}; first, the guard: {guard.rstrip('.')}; all of it removed with `{each['remove']}`.{up}")
+    return said
 
 
 def drawing(read_):
@@ -276,20 +301,16 @@ def drawing(read_):
     path = [line for line in under(read_["sources"]["slice"], "Thin path") if line.strip()]
     size = f"Size: {len(own)} criteria of the slice, {len(added)} rows the answers add, {len(parts(read_))} parts of the design."    # its true size (0.1.30)
     later = placed(read_["answered"])
-    kept_in_mind, moved = minded(read_["answered"])
-    if "## Kept in mind" in (read_["answered"] or "") or kept_in_mind or moved:        # and what is kept in mind, and what the review moved (0.1.35)
-        size += f" Kept in mind: {kept_in_mind}; moved to core by the review: {moved}."
+    kept_in_mind = minded(read_["answered"])
+    if "## Kept in mind" in (read_["answered"] or "") or kept_in_mind:        # and what is kept in mind (0.1.35)
+        size += f" Kept in mind: {kept_in_mind}."
     if later:                    # and what the answers placed for a later slice, by slice (0.1.31)
         size += f" Placed for later: {sum(later.values())} (" + ", ".join(f"{where} {count}" for where, count in later.items()) + ")."
     lines += ["## What is built", "", *path, "", size, ""]
     # What must exist outside before a step of the build needs it (0.1.34): the owner sees it here, before merging, and not first at the build.
-    setup = listed(read_["stacked"], "Set up outside")
+    setup = [f"- {line}" for line in listed(read_["stacked"], "Set up outside")] + ground(read_)
     if setup:
-        lines += ["## Yours to set up before the build", "", *[f"- {line}" for line in setup], ""]
-    # Whether the stack was proven before this plan's pull request (0.1.34), as the proof's drawing says it; nothing for a plan drawn before.
-    proof = next((line.strip() for line in read_.get("proven", "").splitlines() if line.startswith(("The stack was proven", "The stack is not proven"))), "")
-    if proof:
-        lines += ["## The stack proven", "", proof, ""]
+        lines += ["## Yours to set up before the build", "", *setup, ""]
     lines += [f"## Left open, by harm ({len(things)})", ""]
     # A real plan leaves twenty or more things open (the two read before the pilot: 23 and 26), most of them met and put right by whoever builds it:
     # those of low harm are one line of names, so that what the owner must read stays what could hurt someone.
@@ -308,6 +329,7 @@ def drawing(read_):
     chosen = listed(read_["answered"], "Chosen without asking; the owner can overturn any of these")
     picks = picked(read_)
     earned = records(read_)
+    lines += ["", *WINS]
     lines += ["", "## Decided by the owner", "", *([f"- {line}" for line in decided(read_)] or ["Nothing."])]
     lines += ["", "## Chosen without asking; the owner can overturn any of these", "",
               f"- {len(chosen)} answers, each with what it rests on: `{read_['readiness']['facts']['answered'].name if read_['readiness']['facts']['answered'] else 'the answers'}`",

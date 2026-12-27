@@ -25,7 +25,8 @@ built.
 
 **Read first.** The chosen slice and the set it is from, the
 requirements' limits, the approach, every research document,
-`states.md`, `security.md`, then `answered.md` and `tested.md`: the
+`states.md`, the slice's core document, `security.md`, then
+`answered.md` and `tested.md`: the
 criteria, what the owner decided, what was chosen, and each open
 fact with what the slice does either way. Then the report's `next`
 command: it lists everything settled that has no home yet, sixty at
@@ -96,18 +97,15 @@ that thing, and the script refuses it.
   things of two parts together, say which part gives them together.
   No layout, no component: how it looks is the next stage's, and no
   strategic part says how a thing is shown.
-- **What fails has a home too.** For each thing that can fail or
-  stop half way, one part records it and says what state is left:
-  no reply; a save that fails after the step that cannot be taken
-  back; the product stopped between two steps; a start that finds
-  what it stored unreadable, of an older layout, or its address
-  taken; a setting that is there and wrong; a fault nobody foresaw
-  inside a request; one bad item among many from outside (the one
-  set aside, or the whole refused: say which); a loop over what the
-  outside gives, bounded in count and in time where the promise is
-  made; what trying again removes and what it keeps. Name the case,
-  not only the concern. A design whose parts cover only what works
-  has left the rest to the builder.
+- **What fails on the core's path has a home too.** For each thing
+  a core rule, or a step that cannot be taken back, depends on that
+  can fail or stop half way, one part records it and says what
+  state is left: no reply; a save that fails after the step that
+  cannot be taken back; the product stopped between two steps; one
+  bad item among many from outside (the one set aside, or the whole
+  refused: say which); what trying again removes and what it keeps.
+  Name the case, not only the concern. A failure off that path is
+  the builder's to answer when it is met, from the tie-breakers.
 
 **A boundary** is where a strategic part asks for something it must
 not know how to get.

@@ -143,7 +143,7 @@ UNLOOKED = re.compile(r"not (?:read|checked)\b", re.I)
 ONCE = re.compile(r"\bonce a slice\b", re.I)
 ONCE_A_SLICE = ("security reading", "advisories and licences")
 # A criterion that says what the build, its checks or the code host's workflow do, or how often: met by a row of `## Checks` (or `CI:`) that names it,
-# so that step 0 lays it, or sent back to the slice (met in two real builds, 2026-12-22: a criterion asked a check at each build, the stack ran it once
+# so that the build lays it, or sent back to the slice (met in two real builds, 2026-12-22: a criterion asked a check at each build, the stack ran it once
 # a slice, and the build had no way through).
 BUILD_SAID = re.compile(r"\b(?:CI|GitHub Actions)\b|continuous integration|\b(?:CI|build|code host's) (?:workflow|pipeline)\b"
                         r"|\b(?:at|on|in|for|with) (?:each|every) (?:build|push|commit|pull request)\b", re.I)
@@ -203,6 +203,112 @@ RELEASE_AGE = re.compile(r"(?:minimum[- ]?release[- ]?age|min[- ]?release[- ]?ag
 # A word a command may begin with besides a program's name or path: the shell's own.
 SHELL_WORDS = frozenset("sudo env set export cd if for while case test [ . exec command".split())
 one = design.one
+# What the build makes in an account of the owner's (decision 162), a block a service: `Service:` begins one, and each field is a line of it. Met
+# on two real builds: a deploy tool that named nothing as a group, had no way to remove what it made and would have taken over what was under its
+# names; and a product that went live at the merge, never tried at its real address. A stack drawn before it was asked has none, and is drawn as
+# it was (`ground_asked`): its ground is not planned.
+GROUND = "ground"
+GROUND_STAMP = "<!-- the ground asked -->"
+GROUND_FIELDS = {"makes": "each thing the build makes there, by kind, `;` between", "name": "the one name everything made there carries (a prefix, a tag or a group)",
+                 "costs": "what it may cost a month and the research fact it comes from (`7.50 dollars a month (F18)`)",
+                 "remove": "the one command that removes all of it", "free": "a read-only command that lists what is there, so that a name is seen to be free",
+                 "goes up": "`before the merge` (the builder puts the product up and tries it there), `at the merge` (it goes live when the pull request is "
+                            "merged) or `no: <why the product is not put up there>`",
+                 "guard": "the guard on money made first (a budget alarm, a cap), or `no guard: <why nothing here can cost>`"}
+GOES_UP = ("before the merge", "at the merge")
+A_MONTH = re.compile(r"\b(?:a|per|each|every) month\b|/\s*month\b|\bmonthly\b", re.I)
+FACT = re.compile(r"\bF\d+[a-z]?\b")
+learn = _load("learn", _HERE.parent / "learn" / "learn.py")
+SECRETS = learn.KEY_SHAPES          # what reads as a key, as the log to learn from drops it: no such value is written in the plan
+
+
+def ground_of(sections):
+    """None where the stack has no `## Ground` (planned before it was asked); else {"none": why it is none, or None, "services": [{"service", each
+    field as written, "makes": [each thing], "name": the one name, "figure": its cost a month or None, "up": before the merge | at the merge | ''}],
+    "up": the earliest any service goes up, or '', "lines": the section as written}."""
+    if GROUND not in sections:
+        return None
+    lines, none, services = sections[GROUND], None, []
+    for line in lines:
+        key, colon, value = line.lstrip("-* ").partition(":")
+        key, value = key.strip(" `*").lower(), value.strip()
+        if not colon:
+            continue
+        if key == "none":
+            none = value
+        elif key == "service":
+            services.append({"service": value, **{field: "" for field in GROUND_FIELDS}})
+        elif key in GROUND_FIELDS and services:
+            services[-1][key] = value
+    for each in services:
+        named = re.match(r"`?([A-Za-z0-9][\w.:/=@-]*)`?", each["name"])
+        figure = re.search(r"(?<![\w.])(\d+(?:[.,]\d+)?)", each["costs"])
+        up = each["goes up"].lower().strip(" .`")
+        each.update({"makes": [part.strip(" .") for part in re.split(r"[;,]", each["makes"]) if part.strip(" .")], "name": named.group(1) if named else "",
+                     "figure": float(figure.group(1).replace(",", ".")) if figure else None, "amount": figure.group(1) if figure else "", "up": next((way for way in GOES_UP if up.startswith(way)), ""),
+                     "title": re.split(r"[,(]", each["service"], maxsplit=1)[0].strip()})
+    ups = [each["up"] for each in services if each["up"]]
+    return {"none": none, "services": services, "up": next((way for way in GOES_UP if way in ups), ""), "lines": lines}
+
+
+def ground_asked(read_):
+    """Whether the ground is asked of this stack: always, but of one drawn before it was (its drawing holds no `GROUND_STAMP`) that names none."""
+    if GROUND in read_["sections"]:
+        return True
+    stacked = read_.get("stacked")
+    return not (stacked and stacked.is_file() and GROUND_STAMP not in stacked.read_text(encoding="utf-8", errors="replace"))
+
+
+def ground_problems(read_):
+    """What does not hold of `## Ground` as the build reads it (`ground_of`): its form only."""
+    held = ground_of(read_["sections"])
+    if held is None:
+        return ["`## Ground` says what the build makes in an account of the owner's, for a slice that is put up somewhere or makes anything outside this "
+                "machine: a block a service, `Service:` then a line each of " + ", ".join(f"`{field.capitalize()}:`" for field in GROUND_FIELDS)
+                + "; or `None: <why nothing is made outside this machine>`"]
+    found = []
+    if held["none"] is not None and held["services"]:
+        found.append("`## Ground` says `None:` or names a service, not both")
+    elif held["none"] is not None and not held["none"].strip():
+        found.append("`## Ground` says `None: <why nothing is made outside this machine>`")
+    elif held["none"] is None and not held["services"]:
+        found.append("`## Ground` names each service with `Service:`, or says `None: <why nothing is made outside this machine>`")
+    title, seen = "the section", set()
+    for line in held["lines"]:
+        key = line.lstrip("-* ").partition(":")[0].strip(" `*")
+        title = line.partition(":")[2].strip().split(",")[0].split("(")[0].strip() if key.lower() == "service" else title
+        if SECRETS.search(line) and (title, key) not in seen:
+            seen.add((title, key))
+            found.append(f"`## Ground`: {title}'s `{key}:` reads as a secret: no secret is written in the stack, only the name of the store that keeps it")
+    for each in held["services"]:
+        title = each["title"] or "a service"
+        missing = [field for field in GROUND_FIELDS if not each[field] if not (field == "makes" and each["makes"])]
+        for field in missing:
+            found.append(f"`## Ground`: {title} says its `{field.capitalize()}:`: {GROUND_FIELDS[field]}")
+        if each["costs"] and (each["figure"] is None or not A_MONTH.search(each["costs"]) or not FACT.search(each["costs"])):
+            found.append(f"`## Ground`: {title}'s `Costs:` is a figure a month and the research fact it comes from (`7.50 dollars a month (F18)`); it says "
+                         f"'{each['costs'][:60]}'")
+        if each["name"] and each["remove"] and each["name"] not in each["remove"]:
+            found.append(f"`## Ground`: {title}'s `Remove:` names {each['name']}, the one name, so that it removes what carries it and nothing else")
+        if each["goes up"] and not each["up"] and not re.match(r"no\s*:\s*\S", each["goes up"], re.I):
+            found.append(f"`## Ground`: {title}'s `Goes up:` is `before the merge`, `at the merge` or `no: <why>`; it says '{each['goes up'][:40]}'")
+        bare = re.match(r"no guard\s*:\s*(.*)$", each["guard"], re.I)
+        if bare and not bare.group(1).strip():
+            found.append(f"`## Ground`: {title}'s `Guard: no guard:` says why nothing there can cost")
+        elif bare and each["figure"]:
+            found.append(f"`## Ground`: {title} may cost {each['amount']} a month: the guard on money is made first, and `Guard:` names it")
+        for field in ("remove", "free"):
+            why = not_a_command(each[field]) if each[field] else ""
+            if why:
+                found.append(f"`## Ground`: {title}'s `{field.capitalize()}:` is run by the build as a command, and {why}: '{each[field][:70]}'")
+    if held["up"]:
+        commands = read_["sections"].get("commands", [])
+        for name, what in (("deploy", "the command that puts the product up (or, where it goes up at the merge, `not picked: <what puts it up>`)"),
+                           ("smoke", "the command that does, against the live address, what a person does first; it reads the address from `SMOKE_ADDRESS`")):
+            said = lines_of(commands, name)
+            if not said or (re.match(r"not picked\b", said, re.I) and (name == "smoke" or held["up"] == "before the merge")):
+                found.append(f"`## Commands` gives `- {name}:` {what}, since the ground says the product goes up {held['up']}")
+    return found
 
 
 def not_a_command(line):
@@ -233,11 +339,12 @@ def not_a_command(line):
 
 
 def run_lines(sections):
-    """[(where, the command)] of every line the build runs from the stack: `## Commands`' install, test, check, journeys and browser, and each
-    `check:` and `install:` of `## The machine`."""
+    """[(where, the command)] of every line the build runs from the stack: `## Commands`' install, test, check, journeys, browser and mutation, and
+    each `check:` and `install:` of `## The machine`. `mutation` is never asked for: the build runs it where the stack names it (`mutation_command`);
+    nor are `deploy` and `smoke` but where the ground says the product goes up (`ground_problems`)."""
     found = []
     commands = sections.get("commands", [])
-    for name in ("install", "test", "check", "journeys", "browser"):
+    for name in ("install", "test", "check", "journeys", "browser", "mutation", "deploy", "smoke"):
         said = lines_of(commands, name)
         ticked = re.match(r"`([^`]+)`", said)
         command = ticked.group(1) if ticked else re.split(r",\s|;\s|\s\(|:\s", said, maxsplit=1)[0].strip()
@@ -393,7 +500,7 @@ def setup_problems(read_, given):
                          f"sign-in the owner already gave; it says '{by[:30]}'")
         tool, check = row["fields"].get("tool", ""), row["fields"].get("check", "")
         if check and (not tool or check.split()[0] != tool.split()[0]):
-            found.append(f"`## Set up outside`: {row['name']}'s `check:` is a command of its `tool:` ({tool or 'none named'}), which preflight runs on the "
+            found.append(f"`## Set up outside`: {row['name']}'s `check:` is a command of its `tool:` ({tool or 'none named'}), which the build's `begin` runs on the "
                          "owner's machine and says only whether it answered")
     return found
 
@@ -732,7 +839,7 @@ def build_problems(read_):
     """Each criterion of `build_criteria` that no row of `## Checks`, no line of `## Repository` and no line of `## Goes back` names."""
     named = " ".join(line for name in ("checks", "repository", "goes back") for line in read_["sections"].get(name, []))
     return [f"{name} says what the build, its checks or its workflow do (\"{words[:90]}\"): the row of `## Checks`, or `CI:`, that does it names {name}, so "
-            "that step 0 lays it; where the stack runs it otherwise, one of the two is changed here: the stack, or `## Goes back` says "
+            "that the build lays it; where the stack runs it otherwise, one of the two is changed here: the stack, or `## Goes back` says "
             f"`- slice: {name}: <what the stack runs>`" for name, words in build_criteria(read_).items() if not re.search(rf"(?<![\w-]){re.escape(name)}\b", named)]
 
 
@@ -860,6 +967,8 @@ def problems(read_):
     found += running_problems(read_, given, none)
     if machine_asked(read_):
         found += machine_problems(read_) + types_problems(read_) + checks_leave_out(read_) + release_age(read_) + setup_problems(read_, given)
+    if ground_asked(read_):
+        found += ground_problems(read_)
     for name, why in none.items():
         if name in needed and not why:
             found.append(f"{name} is under `## Not picked` with no reason")
@@ -879,10 +988,12 @@ def problems(read_):
         if re.match(r"not picked\b", with_, re.I):
             if not re.match(r"not picked\s*:\s*\S", with_, re.I):
                 found.append(f"the check of {kind} is not picked with no reason")
-            elif kind == "imports and cycles" and not re.search(r"\bimport rule\b", with_, re.I):
-                found.append("the check of imports and cycles needs no tool of the stack: the build's own import rule holds it, run by the gate at every step "
-                             "from the design's parts, and the row says so in its second cell: `not picked: the build's import rule holds it`. "
-                             "No stand-in: a rule that holds something else is never picked in its place")
+            elif kind == "imports and cycles" and ground_asked(read_) and re.search(r"\bimport rule\b", with_, re.I):
+                # A stack drawn before the one builder said the build's own import rule held this row: no such rule runs now.
+                found.append("the check of imports and cycles is not held by the build: no import rule of its own runs. Pick the established tool for the "
+                             "language that reads who may import whom, its rules written from the design's parts, with its command; or, where the slice "
+                             "is one part with nothing to keep apart, `not picked: <why>`. No stand-in: a rule that holds something else is never picked "
+                             "in its place")
             continue
         if not with_ or not command:
             found.append(f"the check of {kind} says what holds it and the exact command that runs it")
@@ -1022,7 +1133,8 @@ def drawing(read_):
     bounds, (given, none) = boundaries(read_), picked(read_)
     picks = [block for block in read_["blocks"] if block["letter"] == "P"]
     kinds = [one(block, "Kind").lower().split(":")[0].strip() for block in picks]
-    lines = ["# Stacked", "", STAMP % (read_["mark"], len(waiting(read_)), len(back(read_))), *([RUNNING_STAMP] if running_asked(read_) else []), *([MACHINE_STAMP] if machine_asked(read_) else []), "",
+    lines = ["# Stacked", "", STAMP % (read_["mark"], len(waiting(read_)), len(back(read_))), *([RUNNING_STAMP] if running_asked(read_) else []), *([MACHINE_STAMP] if machine_asked(read_) else []),
+             *([GROUND_STAMP] if ground_asked(read_) else []), "",
              "Drawn by script from the stack, the design and the screens. Nothing here is written by hand: change the stack and draw again.", "",
              f"Situation: {read_['situation']}", "", "## Picked", "", "| For | Pick | Kind | Version | Read at |", "|---|---|---|---|---|"]
     for block in picks:
@@ -1047,6 +1159,8 @@ def drawing(read_):
         lines += ["", f"## {heading.capitalize()}", "", *read_["sections"].get(heading, [])]
     if read_["sections"].get(SETUP):
         lines += ["", "## Set up outside", "", *read_["sections"][SETUP]]
+    if GROUND in read_["sections"]:
+        lines += ["", "## Ground", "", *read_["sections"][GROUND]]
     lines += ["", "## For the owner, by harm", ""]
     rank = lambda block: answers.HARMS.index(one(block, "Harm").lower().split()[0].strip(".,:;")) if one(block, "Harm") else 2   # noqa: E731
     for block in sorted(waiting(read_), key=rank):
@@ -1156,6 +1270,10 @@ def main(arguments, out=sys.stdout):
         print("The build runs on the owner's own machine (Linux, macOS or Windows): `## The machine` says what must be there before the install runs, "
               f"a line each, `Runtime: {NEED_FORM}` first. Before `draw`, `try` asks each download address for its headers from here and says where it ends",
               file=out)
+        if ground_asked(read_):
+            print("What the build makes in an account of the owner's, under `## Ground`: a block a service, `Service:` then " + ", ".join(
+                f"`{field.capitalize()}:`" for field in GROUND_FIELDS) + "; or `None: <why nothing is made outside this machine>`. Where the product goes "
+                "up, `- deploy:` and `- smoke:` under `## Commands`", file=out)
         print("The checks, a row each under `## Checks`: " + ", ".join(CHECKS) + ". A tool a row names that is no pick already is a pick of its own (`For: checks`)", file=out)
         print("Their numbers where nothing asks another: " + ", ".join(f"{name} {default}" for each in LIMITS.values() for name, _pattern, default in each)
               + "; a stricter one freely, a looser one with `looser: <why>` in its row. Coverage and duplication are figures reported, never a "

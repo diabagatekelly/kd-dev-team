@@ -20,6 +20,10 @@ SELF="sh \"$(cd "$(dirname "$0")" && pwd)/stage.sh\""
 [ -z "${CLAUDE_PLUGIN_DATA:-}" ] || SELF="CLAUDE_PLUGIN_DATA=\"$CLAUDE_PLUGIN_DATA\" $SELF"
 # The page reader is in the plugin's research folder, beside this script's own.
 PAGE="python3 \"$(cd "$(dirname "$0")" && pwd)/../research/page.py\""
+# And the one that checks a slice's core and draws it, where this plugin has the core's text beside it (`skills/core`): a slice whose questions
+# are not drawn yet goes there first. A copy of these scripts with no such text, as an earlier stage's tests run them, goes on to the questions as before.
+CORE="python3 \"$(cd "$(dirname "$0")" && pwd)/../core/core.py\""
+[ -f "$(dirname "$0")/../skills/core/SKILL.md" ] && [ -f "$(dirname "$0")/../core/core.py" ] || CORE=""
 # The script that draws a slice's questions is beside it.
 QUESTIONS="python3 \"$(cd "$(dirname "$0")" && pwd)/../questions/questions.py\""
 # And the one that says which questions no answer settles yet, and draws the answers.
@@ -41,9 +45,15 @@ READY="python3 \"$(cd "$(dirname "$0")" && pwd)/../readiness/readiness.py\""
 PLAN="python3 \"$(cd "$(dirname "$0")" && pwd)/../plan/plan.py\""
 # And the one that puts the plan on a branch of its own, sends it and opens its pull request, or says where that stands.
 OPENPLAN="sh \"$(cd "$(dirname "$0")" && pwd)/../plan/open.sh\""
-# And the one that steers the build of a slice whose plan is merged, where this plugin has the build's text beside it (`skills/conduct`).
-BUILD="$(cd "$(dirname "$0")" && pwd)/../build/steer.py"
-[ -f "$(dirname "$0")/../skills/conduct/SKILL.md" ] && [ -f "$BUILD" ] || BUILD=""
+# And the one a slice's builder runs, where this plugin has the builder's text beside it (`skills/build`): a planned slice goes there (0.2.0).
+BUILDER="$(cd "$(dirname "$0")" && pwd)/../build/build.py"
+[ -f "$(dirname "$0")/../skills/build/SKILL.md" ] && [ -f "$BUILDER" ] || BUILDER=""
+# And the pages every planning stage holds to, in the plugin's shared folder beside those the build's script names: how we plan, and how we treat
+# what is the owner's (decision 162), which the build's script names too.
+PLANNING_PAGE="$(cd "$(dirname "$0")" && pwd)/../shared/how-we-plan.md"
+OWNERS_PAGE="$(cd "$(dirname "$0")" && pwd)/../shared/how-we-treat-what-is-the-owners.md"
+# And the note a planning session leaves for whoever improves this plugin, kept in the plugin's data folder and shown to the owner by no stage.
+LEARN="$(cd "$(dirname "$0")" && pwd)/../learn/learn.py"
 # A hook is told where the plugin keeps its data and a session's own shell is not: a folder remembered by one is
 # found by the other (met in the owner's own session, 2026-12-03: the plugin was installed in a running session, the
 # folder was remembered under the home folder, and every hook looked in the data folder and did nothing). The data
@@ -84,6 +94,7 @@ the set of slices|slices*.md
 slice|SLICE/slice.md
 approach|SLICE/approach.md
 research|SLICE/research/
+core|SLICE/core.md
 questions|SLICE/questions/
 security|SLICE/security.md
 answers|SLICE/answers.md
@@ -92,7 +103,6 @@ design|SLICE/design.md
 screens|SLICE/screens.md
 stack and repository|SLICE/stack.md
 readiness|SLICE/readiness.md
-the stack proven|SLICE/proven.md
 the owner's list|SLICE/owner-list.md
 STAGES
 }
@@ -138,12 +148,6 @@ merged() {
     fi
     [ -n "$base" ] || exit 1
     [ -z "$(git status --porcelain -- . 2>/dev/null)" ] && git diff --quiet "$base" -- . 2>/dev/null )
-}
-
-# The worktree made at the stack's proof is never left behind unsaid: where the proof's drawing says proven, it is named (0.1.34).
-kept_worktree() {
-  [ -n "$pdone" ] && [ "$pdone" != before ] && grep -q "; proven: yes -->" "$dir/$pdone" 2>/dev/null || return 0
-  say "- the build's worktree the stack was proven in, $root-builds/$slice, is kept for the build, which goes on in it once the plan is merged"
 }
 
 # What a drawing sends back to earlier stages: the lines under its "Goes back", as it wrote them.
@@ -328,6 +332,7 @@ END {
     else all_checked = 0
   }
   for (i = 1; i <= issues_n; i++) if (!(issues[i] in placed)) waiting = add(waiting, "#" issues[i] " \"" title[issues[i]] "\"", ", ")
+  other = due
   if (waiting != "") due_line("open issues not placed yet (each is placed, by its number, in " folder "/" set "): " waiting)
   if (later != "") due_line("answers placed for later, each written in " folder "/" set " on the line of the slice that takes it, or as a new row, with its name: " later)
   if (due != "") {
@@ -338,6 +343,8 @@ END {
     printf "- a coming-back to the slices is due:\n%s", due
   }
   print "@table 1"; print "@chosen " chosen; print "@open " open_n + 0; print "@due " (due != "")
+  # Whether the open issues not placed yet are all that is due: those wait for a slice that is planned and merged to be built (0.2.0).
+  print "@issuesonly " (waiting != "" && other == "" && later == "")
   print "@built " any_built + 0; print "@done " (all_marked && were_checked && items_n > 0); print "@unchecked " unchecked(); print "@questions " questions + 0
 }
 function unchecked(    i, n) { for (i = 1; i <= items_n; i++) if (!checked[items[i]]) n++; return n + 0 }
@@ -362,6 +369,15 @@ recorded() {
     [ -z "$folder" ] && [ -f "$each" ] && folder=$(awk -F'\t' -v r="$root" -v s="$spelled" '$1 == r || $1 == s {print $2}' "$each" | tail -1)
   done
   return 0
+}
+
+# The stage that comes next, and before it, where that is a planning stage, the page every planning stage holds to: said here alone, so that each
+# stage's session is told of it once. A slice planned goes to the build, whose own script names the pages its sessions read.
+next_stage() {
+  case "$1" in none*) ;; *) [ ! -f "$LEARN" ] || say "- where a script or a rule of this plugin gets in the way, or the work needs what it does not offer, say so in a line: python3 -I \"$LEARN\" note in-the-way|missing \"WHAT\" \"WHY\""
+    if [ -f "$PLANNING_PAGE" ] && [ -f "$OWNERS_PAGE" ]; then say "- every planning stage holds to these pages, read before the stage's own text: $PLANNING_PAGE and $OWNERS_PAGE"
+    elif [ -f "$PLANNING_PAGE" ]; then say "- every planning stage holds to this page, read before the stage's own text: $PLANNING_PAGE"; fi ;; esac
+  say "- next stage by the documents: $1"
 }
 
 report() {
@@ -416,7 +432,7 @@ report() {
     slice=${slice:-slice-001}
   fi
   found=""; missing=""; next=""; disorder=""; needs=""; approach=""; counted=""; skipped=""; research=""
-  rfolder=""; stale=""; qfolder=""; qstate=""; adone=""; odone=""; obrought=""; ddone=""; dbrought=""; sdone=""; sbrought=""; kdone=""; kbrought=""; sentby=""; sentin=""; rdone=""; pdone=""
+  rfolder=""; stale=""; qfolder=""; qstate=""; adone=""; odone=""; obrought=""; ddone=""; dbrought=""; sdone=""; sbrought=""; kdone=""; kbrought=""; sentby=""; sentin=""; rdone=""
   own=""; [ -z "$slice" ] || own=$(numbered "$dir/$slice" "slice.md")
   [ -z "$own" ] || needs=$(awk "$NEEDS" "$dir/$slice/$own")
   while IFS='|' read -r name document; do
@@ -479,6 +495,30 @@ report() {
           continue
         fi
         there=yes ;;
+      core)
+        # The core, counted as the screens are: core.md and the prototype's pages in the folder of its name are the session's, and cored.md is
+        # drawn from them by script. Done while that drawing carries the mark of the core and every page as they stand. A slice whose questions
+        # were drawn before this stage was asked has no core, and goes on as before: it is never sent back to it, nor said to be out of order.
+        [ -n "$CORE" ] || continue
+        asked=$(numbered "$dir/$under" questions)
+        drawnq=no; [ -n "$asked" ] && [ -f "$dir/$under$asked/questions.md" ] && drawnq=yes
+        if [ "$there" = no ]; then
+          [ "$drawnq" = no ] || continue
+          missing="${missing:+$missing, }$name"
+          [ -n "$next" ] || next="core (its document: $folder/$under${number}_core.md, the prototype's pages in $folder/$under${number}_core/)"
+          continue
+        fi
+        cored="$under${is%_core.md}_cored.md"; pages="$under${is%.md}"
+        cmark=$( (cat "$dir/$under$is"; for file in $(cd "$dir/$pages" 2>/dev/null && LC_ALL=C ls *.html 2>/dev/null); do cat "$dir/$pages/$file"; done) 2>/dev/null | cksum | awk '{ print $1 }')
+        if grep -q "drawn from: $cmark " "$dir/$cored" 2>/dev/null; then
+          found="${found:+$found, }$name ($under$is)"
+          continue
+        fi
+        [ "$drawnq" = yes ] || missing="${missing:+$missing, }$name"
+        [ -f "$dir/$cored" ] && owes="to draw again: the core or a page of its prototype changed after $cored was drawn" \
+          || owes="written in, and not yet drawn: what the draw command names is still to put right"
+        [ -n "$next" ] || next="core (its document: $folder/$under$is, the prototype's pages in $folder/$pages/, $owes)"
+        continue ;;
       questions)
         # The questions, counted: kept.md is the session's (or skipped.md, the user's word), and
         # questions.md is drawn from it by script. They are done only while the drawing carries the
@@ -719,29 +759,6 @@ report() {
           missing="${missing:+$missing, }$name"
           continue
         fi ;;
-      "the stack proven")
-        # Step 0 of the build run in its worktree as the last thing of planning, before the plan's pull request (0.1.34): proven.md is drawn by the
-        # build's script alone. Done while it carries the mark of the stack's drawing as it stands and says proven, or says not proven (the owner's word). A plan drawn before this stage was asked has none, and goes on as before.
-        if [ -n "$rdone" ] && [ -z "$next" ] && [ -z "$BUILD" ]; then
-          pdone=before; continue        # no build beside these scripts: nothing here proves a stack, and the plan's stage comes next
-        elif [ -n "$rdone" ] && [ -z "$next" ]; then
-          kmark=$(cksum < "$dir/${kdone%_stack.md}_stacked.md" 2>/dev/null | awk '{ print $1 }')
-          if [ "$there" = yes ] && { grep -q "; proven: no -->" "$dir/$under$is" 2>/dev/null || grep -q "drawn from: $kmark; proven: yes -->" "$dir/$under$is" 2>/dev/null; }; then
-            found="${found:+$found, }$name ($under$is)"; pdone="$under$is"
-            continue
-          fi
-          if [ "$there" = no ] && [ -n "$(numbered "$dir/$under" owner-list.md)" ]; then
-            pdone=before; continue
-          fi
-          missing="${missing:+$missing, }$name"
-          if [ "$there" = yes ]; then owes="to prove again: the stack's drawing changed after $under$is was drawn"
-          else owes="not yet: step 0 of the build, run in the build's worktree before the plan's pull request, so that a fault of the stack is mended at its stage before anything is merged"; fi
-          next="$name (its document: $folder/$under${is:-${number}_proven.md}, drawn by the build's script, never by hand; $owes)"
-          continue
-        elif [ "$there" = yes ]; then
-          missing="${missing:+$missing, }$name"
-          continue
-        fi ;;
       "the owner's list")
         # The plan, counted as readiness is: owner-list.md is the session's, and plan.md is drawn by script from it and from readiness's drawing. Done
         # while that drawing carries the mark of both as they stand, and the slice's folder is on the default branch as it stands here (the plan's
@@ -796,10 +813,12 @@ STAGES
   say "  (the place, never the value) is rewritten or shown to the user: $source scan FILE $folder"
   say "  a plan drawn again after it was committed is scanned in the lines it changed alone: $source scan FILE $folder --since HEAD"
   say "- found: ${found:-no planning document}"
+  # Open issues not placed yet never stand before a slice that is planned and merged: it is built first, and they are placed after (0.2.0).
+  after=""; { [ "$(told issuesonly)" = 1 ] && [ -z "$next" ] && [ -z "$missing" ] && [ -n "$chosen" ]; } && after=yes
   [ -z "$list" ] || count "$dir/$list" "$list"
   if [ -n "$ledger" ]; then
     own=""; [ -z "$slice" ] || own=$(numbered "$dir/$slice" "slice.md")
-    printf '%s\n' "$ledger" | grep -v '^@' | sed "s|@DOCUMENT@|$slice/$own|"
+    printf '%s\n' "$ledger" | grep -v '^@' | sed "s|@DOCUMENT@|$slice/$own|" | { [ -z "$after" ] && cat || sed 's|^- a coming-back to the slices is due:$|- a coming-back to the slices is due after the build, not before it:|'; }
     [ -z "$unread" ] || say "- whether a coming-back to the slices is due is not known: the tracker could not be read"
     if [ "$(told table)" = 1 ]; then
       if [ "$(told built)" = 1 ]; then
@@ -810,21 +829,26 @@ STAGES
       fi
     fi
   fi
+  # A slice whose build went live at its merge, said until its smoke test has passed at the live address (decision 162): the ground file, committed
+  # in the project's own folder by the build's merge, says where each slice goes up, and the slice's build folder on this machine what was tried.
+  if [ -n "$BUILDER" ] && [ -f "$dir/ground.md" ] && [ -f "$(dirname "$BUILDER")/ground.py" ]; then
+    python3 -I "$(dirname "$BUILDER")/ground.py" live "$dir" "$folder" 2>/dev/null || :
+  fi
   [ -z "$disorder" ] || printf '%s' "$disorder"
   if [ -n "$ledger" ] && [ -z "$missing" ] || { [ -n "$ledger" ] && [ -z "$chosen" ]; } || [ "$(told due)" = 1 ]; then
     # Past the set, what comes next is the set's to say before the documents'.
     if [ "$(told table)" = 0 ]; then
-      say "- next stage by the documents: slice (the set is to be written as that table, in $folder/$set)"; return 0
-    elif [ "$(told due)" = 1 ]; then
-      say "- next stage by the documents: slice, the coming-back (before anything else is planned)"; return 0
+      next_stage "slice (the set is to be written as that table, in $folder/$set)"; return 0
+    elif [ "$(told due)" = 1 ] && [ -z "$after" ]; then
+      next_stage "slice, the coming-back (before anything else is planned)"; return 0
     elif [ "$(told done)" = 1 ] && [ "$(told questions)" != 0 ]; then
-      say "- next stage by the documents: requirements (every slice cut so far is built, and $(told questions) questions of $folder/$list are not yet confirmed: their answers may add to the list, and the activity is not done before them)"; return 0
+      next_stage "requirements (every slice cut so far is built, and $(told questions) questions of $folder/$list are not yet confirmed: their answers may add to the list, and the activity is not done before them)"; return 0
     elif [ "$(told done)" = 1 ]; then
-      say "- next stage by the documents: none: every slice of this activity is built and every requirement checked; which row of the scope map is the next \"now\" is the user's to say"; return 0
+      next_stage "none: every slice of this activity is built and every requirement checked; which row of the scope map is the next \"now\" is the user's to say"; return 0
     elif [ -z "$chosen" ] && [ "$(told open)" != 0 ]; then
-      say "- next stage by the documents: slice (the user chooses where to start; the chosen slice's own document: $folder/slice-NNN/${number}_slice.md, NNN its number in the set)"; return 0
+      next_stage "slice (the user chooses where to start; the chosen slice's own document: $folder/slice-NNN/${number}_slice.md, NNN its number in the set)"; return 0
     elif [ -z "$chosen" ]; then
-      say "- next stage by the documents: slice (every slice of the set is built and $(told unchecked) of the requirements are not checked: the set does not cover the list)"; return 0
+      next_stage "slice (every slice of the set is built and $(told unchecked) of the requirements are not checked: the set does not cover the list)"; return 0
     fi
   fi
   [ -z "$skipped" ] || say "$skipped"
@@ -852,20 +876,23 @@ STAGES
   # The page reader, from the approach through the plan: a page may still have to be read at any stage of a slice (a lead the user
   # passes on late, a site they allow late, a version the stack needs), and a session given no command read it some other way.
   case "$next" in
-    approach*|research*|questions*|security*|answers*|"tests of open facts"*|design*|screens*|"stack and repository"*|readiness*|"the owner's list"*)
+    approach*|research*|core*|questions*|security*|answers*|"tests of open facts"*|design*|screens*|"stack and repository"*|readiness*|"the owner's list"*)
       say "- a page of documentation is read with: $PAGE fetch URL --to $folder/$slice/pages"
       say "  and every quote written from one is then looked for in its saved page: $PAGE check $folder/$slice/pages DOCUMENT"
       kept=$(ls "$dir/$slice/pages"/*.txt 2>/dev/null | wc -l | tr -d ' ')
       [ "$kept" = 0 ] || say "- $kept pages are already kept in $folder/$slice/pages, read from their copies: $PAGE kept $folder/$slice/pages" ;;
   esac
   case "$next" in
+    core*)
+      say "- the core is checked and drawn by script, never written by hand: $CORE draw $folder/$slice"
+      say "- the prototype is shown to the user by a link, never by a path: $SHOW start $folder/$slice serves its pages and prints the links to give them; $SHOW stop ends it"
+      say "  where they would look on their phone: $SHOW start $folder/$slice --reach serves them on this machine's network too, to anyone there who has the link, until stopped" ;;
     security*)
       say "- what kept.md lists and the documents name: $QUESTIONS things $folder/$slice"
       say "  the questions are drawn again with security.md by script, never written by hand: $QUESTIONS draw $folder/$slice" ;;
     answers*)
       say "- the questions no answer settles yet, sixty at a time: $ANSWERS next $folder/$slice"
       say "  what the answers still need looked up in the research, together: $ANSWERS lookups $folder/$slice"
-      say "  what is not core, argued into core by a second session where it can be: $ANSWERS review $folder/$slice"
       say "  the answers are checked and drawn by script once none is left: $ANSWERS draw $folder/$slice" ;;
     questions*)
       say "- what a question may apply to, and the library's kinds: $QUESTIONS things $folder/$slice"
@@ -923,17 +950,7 @@ STAGES
       say "- what does not hold across the plan, each with the stage whose it is, and what each pick of the stack is still to be held against: $READY next $folder/$slice"
       say "  the plan is checked as a whole and drawn by script, never written by hand: $READY draw $folder/$slice"
       say "  readiness changes no document of an earlier stage: what does not hold there goes back to its stage, by the drawing" ;;
-    "the stack proven"*)
-      if [ -n "$BUILD" ]; then
-        b="python3 -I \"$BUILD\""; s="$folder/$slice"
-        say "- the stack's proof is the build's own step 0, steered by the build's text: $b preflight $s --proof says what it needs and makes, and asks nothing;"
-        say "  on the user's one yes (the build's too), $b yes $s, then $b prove $s takes it one thing at a time ($b prove $s --do does each)"
-        say "  where the user says no or not now: $b prove $s --not \"WHY\", and the build's first step proves it after the merge"
-      else
-        say "- the stack's proof is the build's: where this plugin has no build here, it is not proven, and the plan's stage comes next"
-      fi ;;
     "the owner's list"*)
-      kept_worktree
       say "- what the plan leaves open with no word yet on what happens if it is left, and what does not hold in the list as written: $PLAN next $folder/$slice"
       say "  the plan is drawn by script, never written by hand, and its drawing is the text of its pull request: $PLAN draw $folder/$slice"
       say "  the pull request is opened, brought up to date or found merged by one command, never by hand: $OPENPLAN $folder/$slice"
@@ -946,14 +963,14 @@ STAGES
     say "  a thing sent back that its stage's own document already settles changes nothing there: say which of its words settle it; it is then for $sentby to take up again, not the earlier stage"
     say "  every stage after a changed one is then drawn again in its order: read the documents again after each"
   fi
-  if [ -n "$next" ]; then say "- next stage by the documents: $next"; return 0; fi
+  if [ -n "$next" ]; then next_stage "$next"; return 0; fi
   # A slice fully planned goes to the build; it is built when merged work names its criteria.
-  kept_worktree
   say "- every planning document of slice ${chosen:-${slice#slice-}} exists"
-  say "- next stage by the documents: none, slice ${chosen:-${slice#slice-}} is planned and ready to build"
-  if [ -n "$BUILD" ]; then
-    b="python3 -I \"$BUILD\""; s="$folder/$slice"
-    say "  the build: $b preflight $s says what it needs and asks nothing; on the user's yes, $b yes $s, then $b next $s takes it one thing at a time"
+  next_stage "none, slice ${chosen:-${slice#slice-}} is planned and ready to build"
+  [ -z "$after" ] || say "  the open issues not placed yet do not stand before it: they are placed in the set after the build, at the coming-back"
+  if [ -n "$BUILDER" ]; then
+    b="python3 -I \"$BUILDER\""; s="$folder/$slice"
+    say "  the build: its text is the build skill; $b begin $s checks this machine and says what the user's one yes covers, changing nothing; on their yes, $b begin $s --yes makes the worktree and says what to read"
   else
     say "  the build is a stage like any other: where it has no text of its own here it is not built yet, and the slice is not built another way"
   fi

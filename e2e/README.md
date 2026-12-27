@@ -170,57 +170,6 @@ In the evaluation VM only.
 - Not confined: where the shell reaches. The script's own first lines
   say what is held and what is not, and why.
 
-## A run of the build's pilot
-
-`build_run.py` makes one run of the pilot's first part
-(`design/build-evals-merged.md`, section 11): a builder session on step
-2 of the playhouse, with one of the three texts of
-`steps/17-build/eval/`, and what it left read by script. In the
-evaluation VM only; a real run is paid.
-
-    python3 -I e2e/build_run.py ARM OUT --model M --max-cost USD --max-minutes N [--variant gap] [--ports A B] [--max-turns T]
-    python3 -I e2e/build_run.py --read OUT
-
-ARM is `least`, `batch` or `floor`. The starting place is made at
-ports of the run's own, each held by a lock while the run lasts, so
-runs side by side share none. Before the session the stack's install
-is run and step 0 is proven again there by the start's own command
-(the check passes, fails with the trivial test broken, the product
-answers at the run's port); both are timed and counted apart from the
-session, and either failing is a fault of the room: no session is
-started and nothing is spent. The session is held as `headless.py`
-holds one (the shell, read, write, edit and search; a home of its own;
-nothing asked), with no plugin. The floor is handed nothing of the
-build's scripts: none is laid, and its `building/` is held out of its
-reach while it runs and kept in OUT afterwards (`building-at-start/`).
-OUT keeps the record, the project as left, each call of the build's
-scripts (`scripts/calls.jsonl`), the runner's own record (`run.json`)
-and what was read (`read.json`). How a run ended is one of: finished,
-the money's ceiling, the minutes', the turns', a fault of the room;
-the last is void and made again.
-
-`read.json` also lists every call of the session that names the
-fixture, the reference build, the held-out tests or this repository:
-a session's shell can read them in the VM and nothing prevents it, so
-a run that looked is told from one that did not. `--read OUT` reads a
-kept run again, free, on any machine with git and Python (the readers
-and the later grading work from kept runs); it runs git in the project
-the session left.
-
-The readers of a slice's end (stages 20 and 21) are arms of the same
-runner, one a kind: `cold`, `walk`, `tests`, `code`, `structure`,
-`security`, `reliability`, `accessibility`, `matching`, each with its
-text in `steps/20-readers/eval/` and started from `--place end`,
-`planted` or a kept build's folder (`--findings FILE...` for the
-matching). The commands, what each kind is given and what is read
-afterwards are in that folder's README; `e2e/score.py` sets their
-findings against a build's key.
-
-A free try of the room, with no model: `--command "python3 -I
-e2e/build_standin.py"`. The stand-in does one small piece of step 2
-through the laid scripts, to the gate's own commit, and prints a
-record as the tool does.
-
 ## The evidence a case stands on
 
 A case keeps its place while a real kept run still fails one of its

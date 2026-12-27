@@ -10,13 +10,19 @@ test holds it.
 ## Where it stands
 
 - **Planning, stages 0 to 14, is released** as the plugin
-  `kd-dev-team`, version 0.1.37 (`plugin/, named by
+  `kd-dev-team`, version 0.2.0 (`plugin/, named by
   `.claude-plugin/marketplace.json`; a test holds the two versions
   equal). Since 0.1.18 readiness walks each criterion as its test
   would be written (decision 134). Since 0.1.19 startup offers a
   choice of where to resume, where more than one of the documents,
   an open pull request and the open issues has something waiting
   (decision 136).
+- **Since 0.2.0 one builder builds a slice** (decision 149): the
+  owner's own session, holding the whole plan, with the `build` skill,
+  the three pages of `shared/` and `build/build.py`, which records
+  and checks and never builds. The stepped build below is still in
+  the plugin (the stack's proof is steered by it) and is taken out
+  once the new way has held on a real build.
 - **The build is released in the plugin since 0.1.20** (decision
   137). The session that planned a slice conducts its build with
   `build/steer.py`: preflight, the owner's one yes, then `next` and

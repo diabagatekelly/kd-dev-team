@@ -54,13 +54,17 @@ A user who says to skip the stage: one line, `Skipped at the user's word, DATE: 
 
 Usage:
     python3 -I screens.py next SLICE [HOW-MANY]   what no state shows yet (sixty at a time), and what does not hold as written
-    python3 -I screens.py draw SLICE     refuse what does not hold; else write NNN_screened.md beside it
+    python3 -I screens.py draw SLICE     refuse what does not hold; else write NNN_screened.md beside it, and keep pictures of each page
+    python3 -I screens.py look SLICE     keep pictures of each page, before the screens hold: changes nothing of the plan
     python3 -I screens.py state SLICE    none | written N of M | drawn, N waiting, N back | stale
 
 A page is read as written, and at `draw` opened in this machine's own browser, 360 across, and measured as
 drawn: what falls off the screen, text under the contrast it needs, text cut, a control too small to
 press. Where the eye is when a message appears, and whether it looks right, nothing here checks: the
-user sees the pages themselves (`show.py` beside this file).
+user sees the pages themselves (`show.py` beside this file). Once drawn, and at `look`, each page is
+kept as two pictures for the session to look at, in no commit and among no planning document: the
+whole page 360 across, and the same at twice the pixel density (720 across), where a small mark and
+what is laid over it can be seen. They count nothing.
 
 No model, no cost.
 """
@@ -73,6 +77,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 _spec = importlib.util.spec_from_file_location("design", pathlib.Path(__file__).resolve().parent.parent / "designing" / "design.py")
 design = importlib.util.module_from_spec(_spec)
@@ -467,7 +472,7 @@ MEASURE = r"""(function () {
     if (cs.display === "none" || !cr.width) continue;
     if (c.tagName !== "A" && (cr.height < 24 || cr.width < 24)) out.push("small|" + name(c) + "|" + Math.round(cr.width) + "x" + Math.round(cr.height));
   }
-  parent.postMessage("KD-MEASURED " + W + "|" + out.join("\n") + "\nKD-END", "*");
+  parent.postMessage("KD-MEASURED " + W + " " + Math.ceil(document.documentElement.scrollHeight) + "|" + out.join("\n") + "\nKD-END", "*");
 })();
 """
 WRAP = ('<!doctype html><html><body style="margin:0"><iframe src="%s" style="width:360px;height:800px;border:0"></iframe>'
@@ -493,6 +498,11 @@ def browser():
 
 def opened(path, command):
     """What a page shows once drawn 360 across: [(kind, what, detail)], or, when the browser did not open it, its last words."""
+    return opened_long(path, command)[0]
+
+
+def opened_long(path, command):
+    """(what `opened` gives, how long the page is drawn 360 across, or None where the browser did not say)."""
     text = path.read_text(encoding="utf-8", errors="replace")
     script = "<script>" + MEASURE + "</script>"
     inner = text.replace("</body>", script + "</body>") if "</body>" in text else text + script
@@ -505,13 +515,117 @@ def opened(path, command):
                                    f"--user-data-dir={folder / 'profile'}", "--dump-dom", (folder / "around.html").as_uri()],
                                   capture_output=True, text=True, timeout=90, errors="replace")
         except (OSError, subprocess.SubprocessError) as error:
-            return f"{type(error).__name__}: {error}"[:200]
-    found = re.search(r"KD-MEASURED \d+\|([\s\S]*?)\n?KD-END", said.stdout)
+            return f"{type(error).__name__}: {error}"[:200], None
+    found = re.search(r"KD-MEASURED \d+(?: (\d+))?\|([\s\S]*?)\n?KD-END", said.stdout)
     if not found:
         # Its own last words, so that whoever reads the refusal can tell a browser that cannot start from a page that cannot be read.
         last = [line.strip() for line in said.stderr.splitlines() if line.strip()]
-        return (last[-1] if last else f"it ended with {said.returncode} and said nothing")[:200]
-    return [tuple((line.split("|") + ["", ""])[:3]) for line in found.group(1).replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").splitlines() if line.strip()]
+        return (last[-1] if last else f"it ended with {said.returncode} and said nothing")[:200], None
+    return ([tuple((line.split("|") + ["", ""])[:3]) for line in found.group(2).replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").splitlines() if line.strip()],
+            int(found.group(1)) if found.group(1) else None)
+
+
+LOOKS, CLOSE = "looks", "-close"     # where the pictures of a slice's pages are kept (building/SLICE/looks/), and the close one's ending
+AT_ONCE, SHOT_FOR = 4, 90            # how many pictures are drawn at a time, and the seconds all of them are given
+
+
+def looks_folder(folder):
+    """Where the pictures of a slice's pages are kept, in no commit and among no planning document: `building/SLICE/looks/` at the top of
+    the planning folder's repository, which the repository's own list of what it leaves out keeps out (as a build keeps its records; never the
+    project's `.gitignore`), else this plugin's data folder where the planning folder is in no repository."""
+    folder = pathlib.Path(folder).resolve()
+    try:
+        said = subprocess.run(["git", "-C", str(folder), "rev-parse", "--show-toplevel", "--git-path", "info/exclude"], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        said = None
+    lines = said.stdout.splitlines() if said and said.returncode == 0 else []
+    if len(lines) == 2:
+        top, exclude = pathlib.Path(lines[0]), pathlib.Path(lines[1])
+        exclude = exclude if exclude.is_absolute() else folder / exclude
+        try:
+            text = exclude.read_text(encoding="utf-8") if exclude.is_file() else ""
+            if "/building/" not in text.splitlines():
+                exclude.parent.mkdir(parents=True, exist_ok=True)
+                exclude.write_text(text + ("" if not text or text.endswith("\n") else "\n") + "/building/\n", encoding="utf-8", newline="\n")
+            return top / "building" / folder.name / LOOKS
+        except OSError:
+            pass
+    allow = _load_allow()
+    return allow.build_folder(allow.data_folder(), folder) / LOOKS
+
+
+def _load_allow():
+    spec = importlib.util.spec_from_file_location("allow", pathlib.Path(__file__).resolve().parent.parent / "startup" / "allow.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def width_of(path):
+    """How many pixels across a PNG is, by its header; 0 where it is none."""
+    try:
+        head = pathlib.Path(path).read_bytes()[:24]
+    except OSError:
+        return 0
+    return int.from_bytes(head[16:20], "big") if head[:8] == b"\x89PNG\r\n\x1a\n" else 0
+
+
+def shoot(command, shots):
+    """Each (page, how long it is, scale, picture) drawn by the browser, a few at a time and all within SHOT_FOR seconds: what is not drawn by
+    then is not. Nothing is returned: a picture is there or not."""
+    with tempfile.TemporaryDirectory() as folder:
+        waiting, running, began = list(enumerate(shots)), [], time.monotonic()
+        while waiting or running:
+            while waiting and len(running) < AT_ONCE:
+                number, (page, long, scale, into) = waiting.pop(0)
+                pathlib.Path(into).unlink(missing_ok=True)
+                try:
+                    running.append(subprocess.Popen([command, "--headless", "--disable-gpu", "--no-sandbox", "--hide-scrollbars", f"--window-size={NARROW},{long}",
+                                                     f"--force-device-scale-factor={scale}", f"--user-data-dir={pathlib.Path(folder) / str(number)}",
+                                                     f"--screenshot={into}", pathlib.Path(page).resolve().as_uri()],
+                                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+                except OSError:
+                    continue
+            for process in list(running):
+                if process.poll() is not None:
+                    running.remove(process)
+                elif time.monotonic() - began > SHOT_FOR:
+                    process.kill()
+                    process.wait()
+                    running.remove(process)
+            if running:
+                time.sleep(0.05)
+
+
+def pictures(read_, command, longs, out):
+    """Each page of the slice kept as two pictures, said on `out` with what to look for: the whole page NARROW across, and the same at twice
+    the pixel density. A real build, 2026-12-26: an approved page laid an opaque shade over a small mark beside a word, and the session that
+    judged the page from its source did not see it; three builds took it. They count nothing, and the drawing never waits on them."""
+    if not command:
+        print("\nNo picture of a page was made: no page was opened.", file=out)
+        return
+    where = looks_folder(read_["folder"])
+    where.mkdir(parents=True, exist_ok=True)
+    named = {}
+    for block in read_["blocks"]:
+        if block["letter"] == "S" and one(block, "Mockup").strip("` "):
+            named.setdefault(one(block, "Mockup").strip("` "), []).append(block["name"])
+    shots = [(path, longs.get(name) or 800, scale, where / f"{path.stem}{ending}.png")
+             for name, path in read_["files"].items() for scale, ending in ((1, ""), (2, CLOSE))]
+    shoot(command, shots)
+    print(f"\nPictures of each page, kept in no commit ({where.as_posix()}): it counts nothing: look at each.", file=out)
+    for name, path in read_["files"].items():
+        said = []
+        for scale, ending, what in ((1, "", "the whole page"), (2, CLOSE, "the same at twice the pixel density")):
+            shot = where / f"{path.stem}{ending}.png"
+            wide = width_of(shot)
+            said.append(f"{shot.as_posix()}: not made (the browser drew nothing)" if not wide else
+                        f"{shot.as_posix()}, {what}, {wide} across" + ("" if wide == NARROW * scale else f" and not {NARROW * scale}: this browser goes no narrower"))
+        print(f"- {', '.join(named.get(name, [])) or 'no state'} ({name}): " + "; ".join(said), file=out)
+    print(f"What to look for: in the whole page, a part missing or one too many, the order, a space, a word broken across two lines, what the page's "
+          f"source does not show; in the one at twice the pixel density ({NARROW * 2} across), small type, a mark above or beside a letter, and whatever is "
+          "laid over or under text (a shade, a line, a badge): a mark cut, covered or touched by it is a fault, and is looked for in every place of its kind.",
+          file=out)
 
 
 def find(folder):
@@ -569,11 +683,20 @@ def load(folder):
 
 
 def wanted(read_):
-    """{id: what it is} for what may reach a person: the slice's criteria, the states research found, every answer that carries a criterion, every open fact."""
+    """{id: what it is} for what may reach a person: the slice's criteria, the states research found, every answer that carries a criterion, every open fact.
+    With a drawn core, of the states only those a criterion of the slice reaches (kept.md's `## States reached`, where it has one): the screens' text
+    asks for a state of a lasting thing that a criterion shows a person or lets them act in, and leaves the rest to the builder."""
     everything = design.wanted({**read_, "blocks": read_["design"]})
     criteria = {answer["name"] for answer in read_["facts"]["answers"] if answer["fields"].get("Criterion")}
+    reached = read_.get("kept", {}).get("reached")
+    reached = None if reached is None or not core(read_) else {f"{questions.slug(thing)}.{state}" for thing, state, _criterion in reached}
     return {name: what for name, what in everything.items()
-            if what == "a criterion of the slice" or what.startswith(("a state of ", "an open fact")) or name in criteria}
+            if what == "a criterion of the slice" or what.startswith("an open fact") or name in criteria or (what.startswith("a state of ") and (reached is None or name in reached))}
+
+
+def core(read_):
+    """Whether the slice has a drawn core: the screens are then asked for what its path reaches, and what grows is reported, not refused."""
+    return questions.cored(read_["folder"]) is not None
 
 
 def shown(read_):
@@ -783,6 +906,7 @@ def example_problems(read_, pages):
 def problems(read_, command=None):
     """(every reason the screens cannot be drawn from, a line each; what no state shows: {id: what it is}); with a browser's command, each page is opened too."""
     found = [f"design system: {each}" for each in system_problems(read_["system"])]
+    read_["reported"] = reported = []     # with a drawn core, what is said and holds nothing (`main` prints it)
     colours = {value.lower()[:7] for name, value in (read_["system"]["tokens"] if read_["system"] else {}).items() if kind_of(name) == "colour"}
     colours |= {"#" + "".join(digit * 2 for digit in each[1:]) for each in colours if len(each) == 4}
     states = [block for block in read_["blocks"] if block["letter"] == "S"]
@@ -843,7 +967,7 @@ def problems(read_, command=None):
             for each in page_problems(page, colours):
                 say(f"{mockup}: {each}")
             if command:
-                measured = opened(read_["files"][mockup], command)
+                measured, read_.setdefault("longs", {})[mockup] = opened_long(read_["files"][mockup], command)
                 if isinstance(measured, str):
                     say(f"{mockup}: the browser ({command}) did not open it ({measured}): say so, with those words; it is not drawn unopened")
                     measured = []
@@ -881,14 +1005,17 @@ def problems(read_, command=None):
                 others = [name for words, names in said.items() if words != most for name in names]
                 found.append(f"the screen '{screen}' has not one {what} on all its pages ({', '.join(others[:6])} differ from the rest): a state is the whole screen as it is "
                              "then, its frame the same and only what changed changed. A state that is another place is another `Screen:`")
+        # With a core, only a list a criterion fills is drawn empty and full, and no page says which list that is: the two are said, and hold nothing.
+        grew = reported if core(read_) else found
         grows = [(block, max(page.growing)) for block, page in these if page.growing]
         if grows and max(rows for _block, rows in grows) < MANY:
-            found.append(f"the screen '{screen}' shows what can grow (a table, a list) and no page of it has {MANY} rows or more: draw it full, where it breaks")
+            grew.append(f"the screen '{screen}' shows what can grow (a table, a list) and no page of it has {MANY} rows or more: draw it full, where it breaks"
+                        + (" (where a criterion of the slice fills it)" if grew is reported else ""))
         if grows and min(rows for _block, rows in grows) > 0 and not any(one(block, "Never empty") for block, _page in these):
-            found.append(f"the screen '{screen}' shows what can grow and no state shows it with nothing in it: draw the empty state and what it says, "
-                         "or `Never empty: <why>` on one of its states")
+            grew.append(f"the screen '{screen}' shows what can grow and no state shows it with nothing in it: draw the empty state and what it says, "
+                        "or `Never empty: <why>` on one of its states" + (" (where a criterion of the slice fills it)" if grew is reported else ""))
     needed, (given, none) = wanted(read_), shown(read_)
-    for name in sorted({*given, *none} - set(design.wanted({**read_, "blocks": read_["design"]})) - set(needed)):
+    for name in sorted({*given, *none} - set(design.wanted({**read_, "blocks": read_["design"]}, every=True)) - set(needed)):
         found.append(f"'{name}' is shown and is nothing the slice has: a criterion (`item / 1`), an answer (`A12`), an open test (`T2`), a state (`thing.state`)")
     for name, why in none.items():
         if name in needed and not why:
@@ -1001,7 +1128,7 @@ def keep(read_, text, said, out):
 
 
 def main(arguments, out=sys.stdout):
-    if len(arguments) < 2 or arguments[0] not in ("next", "draw", "state"):
+    if len(arguments) < 2 or arguments[0] not in ("next", "draw", "state", "look"):
         print(__doc__, file=out)
         return 2
     command, folder = arguments[0], arguments[1]
@@ -1012,6 +1139,8 @@ def main(arguments, out=sys.stdout):
         print(state(folder), file=out)
         return 0
     read_ = load(folder)
+    if command == "look":
+        return look(read_, out)
     if read_["designed"] is None or not read_["designed"].is_file():
         print("no design drawn in the slice's folder: the screens show what the design gives them, and it comes first", file=out)
         return 1
@@ -1035,6 +1164,7 @@ def main(arguments, out=sys.stdout):
             print(f"\nThe design system has {len(read_['system']['tokens'])} tokens and {len(read_['system']['pairs'])} pairs: a page uses these and no other colour.", file=out)
         if found:
             print("\nNot holding as written:\n" + "\n".join(found), file=out)
+        say_reported(read_, out)
         return 0
     if read_["document"] is None:
         print("no screens yet: write NNN_screens.md in the slice's folder, NNN the next number there, and its pages in the folder NNN_screens/", file=out)
@@ -1047,19 +1177,51 @@ def main(arguments, out=sys.stdout):
         return keep(read_, drawn, f"{why}: no state is drawn", out)
     command = browser()
     if command is None:
-        # The user's own machine: nothing is installed on it for them (decision 79).
-        print("no browser of the Chromium family was found on this machine (Chrome, Edge, Chromium, Brave), and the pages are opened before they are "
-              "drawn. Install nothing: say so to the user. They install one of those, or give the command of the one they have (KD_BROWSER=<command> "
-              "before the draw command); or, at their word, the pages are drawn as written and measured by nobody (KD_BROWSER=none before it), "
-              "which the drawing then says.", file=out)
+        print(NO_BROWSER, file=out)
         return 1
     command = None if command == "none" else command
     found, _left = problems(read_, command)
     if found:
         print("\n".join(found), file=out)
+        say_reported(read_, out)
         return 1
     drawn, said = drawing(read_, command)
-    return keep(read_, drawn, said + ("; every page opened 360 across and measured" if command else "; NO PAGE OPENED"), out)
+    code = keep(read_, drawn, said + ("; every page opened 360 across and measured" if command else "; NO PAGE OPENED"), out)
+    say_reported(read_, out)
+    if command:     # told to open nothing, the drawing says no page was opened, and no picture is made
+        pictures(read_, command, read_.get("longs") or {}, out)
+    return code
+
+
+# The user's own machine: nothing is installed on it for them (decision 79).
+NO_BROWSER = ("no browser of the Chromium family was found on this machine (Chrome, Edge, Chromium, Brave), and the pages are opened before they are "
+              "drawn. Install nothing: say so to the user. They install one of those, or give the command of the one they have (KD_BROWSER=<command> "
+              "before the draw command); or, at their word, the pages are drawn as written and measured by nobody (KD_BROWSER=none before it), "
+              "which the drawing then says.")
+
+
+def look(read_, out):
+    """`look`: each page measured for its length and kept as pictures, whether or not the screens hold yet. Nothing of the plan is changed."""
+    if not read_["files"]:
+        print("no pages yet: each state's page is written in the folder NNN_screens/ beside NNN_screens.md, and then looked at", file=out)
+        return 1
+    command = browser()
+    if command is None:
+        print(NO_BROWSER, file=out)
+        return 1
+    command = None if command == "none" else command
+    if command is None:
+        pictures(read_, None, {}, out)
+        return 1
+    pictures(read_, command, {name: opened_long(path, command)[1] for name, path in read_["files"].items()}, out)
+    return 0
+
+
+def say_reported(read_, out):
+    """What a slice with a core is told and not held to: whether a list is one a criterion fills is the session's to know, not the script's."""
+    if read_.get("reported"):
+        print("\nSaid, and holding nothing (the slice has a core: only a list a criterion of the slice fills is drawn empty and full):\n"
+              + "\n".join(read_["reported"]), file=out)
 
 
 if __name__ == "__main__":

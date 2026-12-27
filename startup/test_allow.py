@@ -99,6 +99,7 @@ class Allow(unittest.TestCase):
     def test_a_planning_document_written_through_the_shell_is_refused(self):
         # The six of the pass of decision 80, as the sessions ran them, and the ways the suite's own check names.
         for command in ("cd /tmp/x/home/cwd/planning/slice-001 && cat >> 008_answers.md <<'EOF'\n\n## A223: A payment\nEOF",
+                        "cd /p/planning/slice-001 && cat >> 007_core.md <<'EOF'\n\n## R9: A rule\nEOF",
                         "cd /p; printf '\\n## The owner'\"'\"'s list, read\\n' >> planning/slice-001/009_open-facts.md 2>&1; tail -4 planning/slice-001/009_open-facts.md",
                         "cat >> planning/slice-001/006_research/payright.md <<'EOF'\n\n## Shown by a test\nEOF",
                         "cd planning/slice-001 && sed -i '/^Home of: none$/d' 010_design.md && grep -n '^## C' 010_design.md",
@@ -433,15 +434,31 @@ class Allow(unittest.TestCase):
         self.assertEqual(allow.main(json.dumps({"tool_name": "Bash", "tool_input": {"command": "sh x"}}), "", out), 0)
         self.assertEqual(out.getvalue(), "")
 
+    def test_a_refusal_is_kept_in_the_log_to_learn_from_where_the_plugin_has_one(self):
+        learn = self.root / "learn" / "learn.py"
+        learn.parent.mkdir()
+        shutil.copy(pathlib.Path(__file__).resolve().parent.parent / "learn" / "learn.py", learn)
+        project, data = self.elsewhere / "bakery", self.elsewhere / "data"
+        (project / ".git").mkdir(parents=True)
+        data.mkdir()
+        (data / "planning-folders").write_text(f"{project.as_posix()}\tplanning\n", encoding="utf-8")
+        out = io.StringIO()
+        allow.main(json.dumps({"tool_name": "Bash", "tool_input": {"command": "cat > planning/001_problem.md"}, "cwd": project.as_posix(), "session_id": "s1"}),
+                   str(self.root), out, {"CLAUDE_PLUGIN_DATA": data.as_posix(), "HOME": self.elsewhere.as_posix()})
+        self.assertEqual(json.loads(out.getvalue())["hookSpecificOutput"]["permissionDecision"], "deny")
+        kept = [json.loads(line) for path in data.glob("learned/*/events.jsonl") for line in path.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([(each["kind"], each["reason"]) for each in kept if each["kind"] == "refused"], [("refused", allow.REFUSED)])
+        self.assertEqual(sorted(path.name for path in learn.parent.iterdir()), ["learn.py"], "nothing is left beside the plugin's own files")
+
 
 class TheBuild(unittest.TestCase):
-    """The build's scripts: its steering script looks unasked, does its next thing unasked once the user's yes for the slice is kept, and every
-    other script of the build is asked."""
+    """The build's scripts: the builder's own looks unasked and does the rest unasked once the user's yes for the slice is kept, and every other
+    script of the build is asked."""
 
     def setUp(self):
         self.root = pathlib.Path(tempfile.mkdtemp(prefix="allow-test-")).resolve()
         self.addCleanup(shutil.rmtree, self.root, True)
-        for name in ("build/steer.py", "build/start.py", "build/conduct.py", "build/request.py"):
+        for name in ("build/build.py", "build/machinery.py", "build/planned.py", "build/read.py", "build/steer.py"):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             (self.root / name).write_text("", encoding="utf-8")
         self.project = pathlib.Path(tempfile.mkdtemp(prefix="allow-project-")).resolve()
@@ -465,50 +482,77 @@ class TheBuild(unittest.TestCase):
         folder.mkdir(parents=True)
         (folder / allow.YES).write_text(json.dumps({"slice": (self.project / "planning" / "slice-001").as_posix()}), encoding="utf-8")
 
-    def test_preflight_and_next_look_unasked(self):
-        steer = f"python3 -I {self.p('build/steer.py')}"
-        for command in (f"{steer} preflight planning/slice-001", f"{steer} preflight planning/slice-001 --json", f"{steer} next planning/slice-001",
-                        f"{steer} next planning/slice-001 --json", f"{steer} next planning/slice-001 | tail -40"):
-            self.assertEqual(self.decided(command), "allow", command)
-
-    def test_next_does_its_thing_unasked_only_once_the_yes_for_that_slice_is_kept(self):
-        steer = f"python3 -I {self.p('build/steer.py')}"
-        for command in (f"{steer} next planning/slice-001 --do", f"{steer} next planning/slice-001 --again"):
-            self.assertIsNone(self.decided(command), command)
-        self.say_yes()
-        for command in (f"{steer} next planning/slice-001 --do", f"{steer} next planning/slice-001 --again",
-                        f"{steer} next {(self.project / 'planning' / 'slice-001').as_posix()} --do"):
-            self.assertEqual(self.decided(command), "allow", command)
-        self.assertIsNone(self.decided(f"{steer} next planning/slice-002 --do"), "a yes is for its own slice")
-        self.assertIsNone(self.decided(f"{steer} preflight planning/slice-001 --do"))
-
-    def test_the_stacks_proof_looks_unasked_and_does_its_thing_unasked_once_the_yes_is_kept(self):
-        # 0.1.34: step 0 of the build run as the last thing of planning, by the same script and the same one yes.
-        steer = f"python3 -I {self.p('build/steer.py')}"
-        for command in (f"{steer} prove planning/slice-001", f"{steer} preflight planning/slice-001 --proof", f'{steer} prove planning/slice-001 --not "not now, the owner said"'):
-            self.assertEqual(self.decided(command), "allow", command)
-        self.assertIsNone(self.decided(f"{steer} prove planning/slice-001 --do"))
-        self.say_yes()
-        self.assertEqual(self.decided(f"{steer} prove planning/slice-001 --do"), "allow")
-
     def test_the_yes_is_found_where_the_command_says_the_data_is_or_where_the_startup_hook_kept_its_path(self):
-        steer = f"python3 -I {self.p('build/steer.py')}"
+        build = f"python3 -I {self.p('build/build.py')}"
         other = self.project / "elsewhere"
         self.say_yes(other)
-        self.assertIsNone(self.decided(f"{steer} next planning/slice-001 --do"))
-        self.assertEqual(self.decided(f'CLAUDE_PLUGIN_DATA="{other.as_posix()}" {steer} next planning/slice-001 --do'), "allow")
+        self.assertIsNone(self.decided(f"{build} check planning/slice-001"))
+        self.assertEqual(self.decided(f'CLAUDE_PLUGIN_DATA="{other.as_posix()}" {build} check planning/slice-001'), "allow")
         (self.project / ".kd-dev-team").mkdir()
         (self.project / ".kd-dev-team" / "data-folder").write_text(other.as_posix() + "\n", encoding="utf-8")
-        self.assertEqual(self.decided(f"{steer} next planning/slice-001 --do", {"HOME": self.project.as_posix()}), "allow")
+        self.assertEqual(self.decided(f"{build} check planning/slice-001", {"HOME": self.project.as_posix()}), "allow")
 
-    def test_the_yes_itself_the_owners_word_and_every_other_script_of_the_build_are_asked(self):
+    def test_the_builders_script_begins_by_looking_unasked_and_keeps_the_yes_only_when_asked(self):
+        # 0.2.0: one builder builds the slice, and runs one script of its own.
+        build = f"python3 -I {self.p('build/build.py')}"
+        for command in (f"{build} begin planning/slice-001", f"{build} begin planning/slice-001 --as second", f"{build} begin planning/slice-001 | tail -60"):
+            self.assertEqual(self.decided(command), "allow", command)
+        for command in (f"{build} begin planning/slice-001 --yes", f"{build} begin planning/slice-001 --as second --yes"):
+            self.assertIsNone(self.decided(command), command)
         self.say_yes()
-        for command in (f"python3 -I {self.p('build/steer.py')} yes planning/slice-001", f"python3 -I {self.p('build/steer.py')} owner planning/slice-001 cold-1:2 ship",
-                        f"python3 -I {self.p('build/steer.py')} state planning/slice-001", f"python3 -I {self.p('build/start.py')} start planning/slice-001",
-                        f"python3 -I {self.p('build/start.py')} next planning/slice-001", f"python3 -I {self.p('build/conduct.py')} next planning/slice-001",
-                        f"python3 -I {self.p('build/request.py')} open planning/slice-001 /tmp/out-1"):
+        self.assertIsNone(self.decided(f"{build} begin planning/slice-001 --yes"), "the yes is the user's word each time it is kept")
+
+    def test_the_builders_other_commands_go_unasked_only_once_the_yes_for_that_slice_is_kept(self):
+        build = f"python3 -I {self.p('build/build.py')}"
+        commands = [f'{build} note planning/slice-001 chose "a name" "the plan gives none"', *(f"{build} {verb} planning/slice-001" for verb in
+                    ("check", "gates", "holds", "mutation", "screens", "ready", "read", "deliver")), f"{build} mutation planning/slice-001 --every"]
+        for command in commands:
+            self.assertIsNone(self.decided(command), command)
+        self.say_yes()
+        for command in commands:
+            self.assertEqual(self.decided(command), "allow", command)
+        self.assertIsNone(self.decided(f"{build} check planning/slice-002"), "a yes is for its own slice")
+        self.assertIsNone(self.decided(f"{build} remove planning/slice-001"), "no such command")
+        self.assertIsNone(self.decided(f"{build}"))
+
+    def test_the_builders_commands_run_from_the_builds_worktree_go_by_the_yes_kept_for_the_projects_own_folder(self):
+        # A real build, 2026-12-24: the builder works in the worktree, and ran its script from there.
+        tree = self.project.parent / f"{self.project.name}-builds" / "slice-001"
+        self.addCleanup(shutil.rmtree, tree.parent, True)
+        (tree / "planning" / "slice-001").mkdir(parents=True)
+        (tree / ".git").write_text(f"gitdir: {(self.project / '.git' / 'worktrees' / 'slice-001').as_posix()}\n", encoding="utf-8")
+        build = f"python3 -I {self.p('build/build.py')}"
+
+        def from_tree(command):
+            out = io.StringIO()
+            allow.main(json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": tree.as_posix()}), str(self.root), out, self.environ)
+            return json.loads(out.getvalue() or "{}").get("hookSpecificOutput", {}).get("permissionDecision")
+
+        self.assertIsNone(from_tree(f"{build} check planning/slice-001"), "not before the yes")
+        self.say_yes()
+        for command in (f"{build} check planning/slice-001", f"{build} ready planning/slice-001 --as second", f'{build} note planning/slice-001 chose "a name" "why"'):
+            self.assertEqual(from_tree(command), "allow", command)
+        self.assertIsNone(from_tree(f"{build} check planning/slice-002"), "a yes is for its own slice")
+        self.assertIsNone(from_tree(f"{build} begin planning/slice-001 --yes"))
+        (tree / ".git").write_text("gitdir: /somewhere/else\n", encoding="utf-8")
+        self.assertIsNone(from_tree(f"{build} check planning/slice-001"), "a folder that is no worktree of a project is its own")
+
+    def test_the_ground_looks_and_tries_unasked_once_the_yes_is_kept_and_every_command_it_records_or_runs_for_the_builder_is_asked(self):
+        # Decision 162: the owner's grant is their word each time it is kept, and a command the builder hands the script to run is seen by them first.
+        build = f"python3 -I {self.p('build/build.py')}"
+        self.say_yes()
+        for command in (f"{build} ground planning/slice-001", f"{build} smoke planning/slice-001", f"{build} ground planning/slice-001 --as second"):
+            self.assertEqual(self.decided(command), "allow", command)
+        for command in (f'{build} ground planning/slice-001 yes "make the app"', f'{build} ground planning/slice-001 free "kd-a" "cloud list"',
+                        f'{build} ground planning/slice-001 made "an app" "kd-a" "cloud show kd-a"'):
             self.assertIsNone(self.decided(command), command)
 
+    def test_the_yes_itself_and_every_other_script_of_the_build_are_asked(self):
+        self.say_yes()
+        for command in (f"python3 -I {self.p('build/build.py')} begin planning/slice-001 --yes", f"python3 -I {self.p('build/read.py')} findings out.jsonl",
+                        f"python3 -I {self.p('build/machinery.py')} anything", f"python3 -I {self.p('build/planned.py')} anything",
+                        f"python3 -I {self.p('build/steer.py')} next planning/slice-001 --do", f"python3 -I {self.p('build/steer.py')} preflight planning/slice-001"):
+            self.assertIsNone(self.decided(command), command)
 
 if __name__ == "__main__":
     unittest.main()
