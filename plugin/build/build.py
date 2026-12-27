@@ -78,7 +78,9 @@ file read.
         commit; a state of a screen is neither saved nor noted; the ground says the product goes up before the merge and no smoke test passed
         of this commit (or of one from which only the ground file changed), and no `not-built` note says `put up: ...` with why.
     python3 -I build.py read SLICE
-        Does: starts one reader, on the most capable model, in a clean copy without the plan, and prints what they showed by running it.
+        Does: starts one reader, on the most capable model, in a clean copy without the plan; where the slice has screens, a second at the
+        same time, in a clean copy of its own, who only looks at them. Prints what each showed, marked with its reader, and how each ended:
+        one that fails or runs out of its minutes loses none of the other's findings. The slice is read once each has ended.
         Changes: the build's records. Takes: about a quarter of an hour. Reports only.
     python3 -I build.py deliver SLICE [--minutes N]
         Does: sends the branch, files the `saved` notes as issues (none twice), opens or brings up to date the pull request with the text
@@ -90,6 +92,7 @@ Three commands refuse: `begin`, `ground` as said above, and `deliver` without a 
 unless it could not run.
 """
 import collections
+import concurrent.futures
 import copy as copying
 import importlib.util
 import json
@@ -115,7 +118,7 @@ def _load(name, path):
 
 planned = _load("planned", _HERE / "planned.py")         # the plan as the build reads it, and through it the machine (`machinery.py`)
 machinery = planned.machinery
-reader = _load("read", _HERE / "read.py")                 # the one reader: its cold copy, its session and its findings
+reader = _load("read", _HERE / "read.py")                 # the readers: each one's cold copy, its session and its findings
 allow = _load("allow", ROOT / "startup" / "allow.py")     # where the plugin's data is, and the owner's yes: one reading, the hook's and this script's
 ground_file = _load("ground", _HERE / "ground.py")        # the project's ground file: what the owner granted and what was made in their accounts
 YES, NO, UNSHOWN = planned.YES, planned.NO, planned.UNSHOWN
@@ -125,7 +128,9 @@ AS_YOU = ("every session of the build runs on this machine as you: it can run an
           "those are guards, not a lock")
 
 SHARED = ROOT / "shared"            # the pages every session that writes or changes code is given
-PAGES = ("how-we-write-code.md", "how-we-write-tests.md", "how-a-question-is-handled.md", "how-we-treat-what-is-the-owners.md")
+PAGES = ("how-we-write-code.md", "how-we-write-tests.md", "how-a-question-is-handled.md", "how-we-treat-what-is-the-owners.md", "how-we-build-a-screen.md",
+         "how-we-report.md")
+SCREEN_PAGE = PAGES[4]              # given only where the slice has screens
 OWNERS = "How we treat what is the owner's"
 GATES_UNDER = "## When a check says no"
 BEGUN = "begun.json"                # beside the owner's yes, on their machine: the name this build goes by, where it has one
@@ -328,7 +333,8 @@ def covers(read):
     return [f"making the build's worktree at {place(read).as_posix()} and its branch {read['branch']}, on this machine",
             "everything this session does inside that worktree: writing, running, committing, and what the stack installs there"
             + (f" (`{install}`)" if install else ""),
-            f"one reader's session, started by `read` in a clean copy: {AS_YOU}",
+            (f"two readers' sessions, started at once by `read`, each in a clean copy of its own: {AS_YOU}" if planned.has_screens(read) else
+             f"one reader's session, started by `read` in a clean copy: {AS_YOU}"),
             "the branch sent, the pull request opened, the saved questions filed as issues, and its checks watched, with your own `gh` and `git`"]
 
 
@@ -357,6 +363,9 @@ COMMANDS = (
     ("read", (), "one reader in a clean copy without the plan; prints what they showed by running it. About a quarter of an hour."),
     ("deliver", (), "refused unless `ready` said yes of the head commit and pull-request.md has text: the branch sent, `saved` notes filed as issues, the pull request "
                     "opened with its notes, its checks watched."))
+# What `begin` says of `read` where the slice has screens, in place of the line above.
+TWO_READ = ("two readers at once, each in a clean copy without the plan: one runs it as a stranger would, the other only looks at its screens; prints "
+            "what each showed and how each ended. About a quarter of an hour.")
 NOT_COVERED = "merging the pull request; anything deleted that the build did not make; anything outside the project; a question that is yours"
 
 
@@ -586,7 +595,8 @@ def begin(read, machine, out, yes=False, name=None):
     print(f"\nYes. Work in: {pathlib.Path(tree).as_posix()}  (branch {read['branch']})", file=out)
     print("\nThe shared pages, read first: they are rules for all of this work.", file=out)
     for page in PAGES:
-        print(f"- {(SHARED / page).as_posix()}", file=out)
+        if page != SCREEN_PAGE or planned.has_screens(read):
+            print(f"- {(SHARED / page).as_posix()}", file=out)
     print("\nThe plan, read whole, in this order:", file=out)
     for line in documents(read, tree):
         print(line, file=out)
@@ -615,6 +625,8 @@ def begin(read, machine, out, yes=False, name=None):
     print("\nThis script's commands, each run as written, from the project's folder or from the worktree. All but `deliver` only report and change nothing but the "
           "build's records; none needs this script read:", file=out)
     for verb, more, says in COMMANDS:
+        if verb == "read" and planned.has_screens(read):
+            says = TWO_READ
         print(f"  {own(verb, read, *more)}\n      {says}", file=out)
     return 0
 
@@ -1803,7 +1815,7 @@ def ready(read, build, records, out):
     if why:
         print(f"No, of {head[:7]}: " + "; ".join(why) + f". Next: mend each, commit, and {own('ready', read)}", file=out)
     else:
-        print(f"Yes, of {head[:7]}. Next: {own('read', read)}, mend what the reader shows inside the slice, then {own('deliver', read)}", file=out)
+        print(f"Yes, of {head[:7]}. Next: {own('read', read)}, mend what {'the readers show' if len(readers_of(read)) == 2 else 'the reader shows'} inside the slice, then {own('deliver', read)}", file=out)
     return 0
 
 
@@ -2090,39 +2102,96 @@ def smoke_holds(build, run, head, where):
 
 # --- the reader ----------------------------------------------------------------------------------------------------------------------
 
+READERS = {"cold": "the cold reader runs it as a stranger would", "looking": "the looking reader only looks at its screens"}
+READ = "read.json"                  # in the build's records' `read`: of which commit the readers ran, how each ended, and whether the slice is read
+
+
+def readers_of(read):
+    """The readers a slice is given: the cold one, and the looking one where it has screens."""
+    return ["cold", "looking"] if planned.has_screens(read) else ["cold"]
+
+
+def the_readers(read):
+    return "both readers have" if len(readers_of(read)) == 2 else "the reader has"
+
+
 def read_slice(read, build, records, out):
-    """One reader in a clean copy without the plan, on the most capable model: what they showed by running it, said on `out`."""
-    head, folder = head_of(build), records / "read"
+    """The readers, each in a clean copy and a room of its own without the plan, on the most capable model, at once where there are two: what
+    they showed, said on `out`, each marked with its reader, and how each ended. One that fails, or runs out of its minutes, loses none of the
+    other's findings."""
+    head, folder, who = head_of(build), records / "read", readers_of(read)
     number = 1 + max([int(path.name) for path in folder.glob("[0-9]*") if path.name.isdigit()], default=0)
-    room = folder / str(number)
-    cold, given = room / "copy", room / "out"
-    (given / "work").mkdir(parents=True, exist_ok=True)
-    reader.cold({**read, "project": build.project, "planning": build.project / machinery.relative(read, read["planning"])}, cold)
-    machinery.write(given / "findings.jsonl", "")
-    missing, text = reader.fill(reader.TEXT.read_text(encoding="utf-8"), {
-        "helper": "none is laid: the project's own tools, or a small script of your own", "out": given.as_posix(), "scripts": _HERE.as_posix(),
-        "outside": "What the README says of it, and nothing else is known here: where the README does not say how the outside system is stood in for, that is a finding."})
-    if missing:
-        raise Stopped(f"the reader's text has places this script does not fill ({', '.join(missing)})")
-    print(f"One reader, in a clean copy of {head[:7]} without the plan ({cold.as_posix()}). It can take a quarter of an hour.", file=out, flush=True)
-    code, seconds = reader.session(reader.session_command(room), cold, {**build.environ, "KD_MODEL": reader.OPUS, "KD_READER_SESSION": "1"}, room / "session", text,
-                                   reader.STALL_MINUTES)
-    try:
-        findings = [finding for _at, finding in reader.read_findings(given / "findings.jsonl")]
-    except reader.Refused as error:
-        raise Stopped(f"the reader's findings could not be read ({error}). Next: {own('read', read)}") from None
-    shown = [each for each in findings if each["ran"]]
+    rooms = {name: folder / str(number) / name for name in who}
+    browser = build.browser()
+    places = {"cold": {"helper": "none is laid: the project's own tools, or a small script of your own",
+                       "outside": "What the README says of it, and nothing else is known here: where the README does not say how the outside system is "
+                                  "stood in for, that is a finding."},
+              "looking": {"browser": (f"`{browser}`, of Chrome's kind, which a script of yours drives headless" if browser else "none was found on this "
+                                      "machine of Chrome's kind") + "; and where the project has Playwright among its tools, its install brings it, "
+                                      "with each engine this machine holds for it."}}
+    texts = {}
+    for name, room in rooms.items():
+        (room / "out" / "work").mkdir(parents=True, exist_ok=True)
+        reader.cold({**read, "project": build.project, "planning": build.project / machinery.relative(read, read["planning"])}, room / "copy")
+        machinery.write(room / "out" / "findings.jsonl", "")
+        missing, texts[name] = reader.fill(reader.TEXTS[name].read_text(encoding="utf-8"),
+                                           {"out": (room / "out").as_posix(), "scripts": _HERE.as_posix(), **places[name]})
+        if missing:
+            raise Stopped(f"the {name} reader's text has places this script does not fill ({', '.join(missing)})")
+    if len(who) == 2:
+        print(f"Two readers, at once, each in a clean copy of {head[:7]} without the plan: {READERS['cold']} ({(rooms['cold'] / 'copy').as_posix()}), "
+              f"{READERS['looking']} ({(rooms['looking'] / 'copy').as_posix()}). It can take a quarter of an hour.", file=out, flush=True)
+    else:
+        print(f"One reader, in a clean copy of {head[:7]} without the plan ({(rooms['cold'] / 'copy').as_posix()}). The slice has no screen: no second "
+              "reader looks at it. It can take a quarter of an hour.", file=out, flush=True)
+
+    def run(name):
+        # Each reader held alike: the environment withheld by the seam, its file tools let write in its own room alone, the model, the minutes.
+        try:
+            return reader.session(reader.session_command(rooms[name]), rooms[name] / "copy", {**build.environ, "KD_MODEL": reader.OPUS, "KD_READER_SESSION": "1"},
+                                  rooms[name] / "session", texts[name], reader.STALL_MINUTES)
+        except Exception as error:      # noqa: BLE001 - one reader that cannot be run loses none of the other's findings
+            return error, 0.0
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(who)) as pool:
+        ended = dict(zip(who, pool.map(run, who)))
+    shown, ends, failed = [], {}, False
+    for name in who:
+        code, seconds = ended[name]
+        label = f"The {name} reader"
+        if isinstance(code, Exception):
+            failed = True
+            ends[name] = {"ended": f"not run: {type(code).__name__}: {code}", "read": False}
+            print(f"{label} could not be run ({type(code).__name__}: {code}): none of its findings is kept.", file=out)
+            continue
+        how = "at its minutes" if code is None else f"({code})"
+        try:
+            findings = [finding for _at, finding in reader.read_findings(rooms[name] / "out" / "findings.jsonl")]
+        except reader.Refused as error:
+            failed = True
+            ends[name] = {"ended": "at its minutes" if code is None else code, "read": False, "why": str(error)}
+            print(f"{label} ended {how} after {seconds / 60:.0f} minutes. {label}'s findings could not be read ({error}): none of its findings is kept.", file=out)
+            continue
+        ran = [{**each, "reader": name} for each in findings if each["ran"]]
+        shown += ran
+        ends[name] = {"ended": "at its minutes" if code is None else code, "read": code is not None, "findings": len(ran)}
+        print(f"{label} ended {how} after {seconds / 60:.0f} minutes: {len(ran)} findings shown by running it"
+              + (f", and {len(findings) - len(ran)} it did not run, which are not kept" if len(findings) != len(ran) else "") + "."
+              + (f" The pictures it names are in {(rooms[name] / 'out' / 'work').as_posix()}." if name == "looking" else ""), file=out)
+    done = all(each["read"] for each in ends.values())
     machinery.write(folder / "findings.jsonl", "".join(json.dumps(each, ensure_ascii=False) + "\n" for each in shown))
-    print(f"The reader ended ({'at its minutes' if code is None else code}) after {seconds / 60:.0f} minutes: {len(shown)} findings shown by running it"
-          + (f", and {len(findings) - len(shown)} it did not run, which are not kept" if len(findings) != len(shown) else "") + ".", file=out)
+    machinery.write(folder / READ, json.dumps({"commit": head, "at": machinery.now(), "readers": ends, "read": done}, indent=2, ensure_ascii=False) + "\n")
     for each in shown:
-        print(f"- {'GRAVE: ' if each['grave'] else ''}{each['place']}: {each['meets']}\n    shown by: {each['command']}", file=out)
+        print(f"- [{each['reader']}] {'GRAVE: ' if each['grave'] else ''}{each['place']}: {each['meets']}\n    shown by: {each['command']}", file=out)
     if shown:
         print(f"Next: what is inside the slice is mended in one batch, each fix a test that fails on it first and nothing the finding does not name; what "
               f"belongs to a later slice is filed: {own('note', read, 'saved', 'WHAT', 'WHY')}. Then {own('ready', read)}", file=out)
-    else:
+    if not done:
+        print(f"Not read yet: the slice is read once {the_readers(read)} ended, each with its findings read (not: "
+              + ", ".join(f"the {name} reader" for name in who if not ends[name]["read"]) + f"). Next: {own('read', read)} again", file=out)
+    elif not shown:
         print(f"Next: {own('deliver', read)}", file=out)
-    return 0
+    return 1 if failed else 0
 
 
 # --- delivery ------------------------------------------------------------------------------------------------------------------------

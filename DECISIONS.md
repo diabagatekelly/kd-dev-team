@@ -7215,3 +7215,48 @@ asking is listed apart, so it can be overturned.
       ground once and whole, that an owner's yes in their own words gets
       a deploy past the session's permissions, and that a cloud's own
       list command shows a name taken as this script reads it.
+
+163. **A second reader who only looks, and two pages: how we build a
+     screen, how we report** (2026-12-26). Audits of two real builds
+     found three faults their one reader did not, each seen only in a
+     picture of the rendered screen: a shade covering a mark that
+     follows highlighted text, an underline through a mark in a second
+     browser engine, a typed value cut off in its field at twice the
+     text size. Both pull requests made claims that could not be
+     reproduced. The owner approved the three texts word for word.
+    - **The looking reader** (`steps/20-readers/eval/looking-text.md`):
+      a phone's width, every screen and state it can reach, the whole
+      page and close pictures, at twice the text size by zoom and by the
+      browser's own text size, in a second engine where one is there;
+      every finding something it saw in a picture it took. Its closing
+      parts are the cold reader's, but for where its pictures go, the
+      browser it has, a port of its own beside the other reader, and
+      `grave` true also where text a person relies on is shown wrong
+      or in part. It supersedes the accessibility text, deleted.
+    - **`read` runs it beside the cold reader, at once, only where the
+      slice has screens** (as the plan's screens say: `has_screens`).
+      Each has a clean copy and a room of its own, and both are held
+      alike: the sign-ins withheld, the file tools let write in its own
+      room alone, the most capable model, the same minutes. Its
+      findings are marked with their reader; one reader that cannot be
+      run, whose findings cannot be read or that runs out of its
+      minutes loses none of the other's, and how each ended is said.
+      The pictures the looking reader names are where `read` says. The
+      records keep of which commit the readers ran, how each ended, and
+      whether the slice is read: once both have ended, or the one
+      where there is no screen. `begin`, `ready` and the digest of a run
+      say one reader or two as the slice has.
+    - **Two shared pages**, "How we build a screen" and "How we
+      report", given by `begin` (six pages; the first only where the
+      slice has screens) and named in the build's text.
+    - **The build's text in three places** (the pages, the readers,
+      its description); no other text changed.
+    - **Considered and left out for want of evidence:** a skill for an
+      outside reviewer's comments, since no outside reviewer commented
+      on either real build's pull request; and a security reader, since
+      the builder of a sign-in slice found its own security faults.
+      Their texts stay as material.
+    - **Not proven without a real build:** that the looking reader
+      takes and looks at every picture and finds a covered mark in one;
+      that two readers at once do not meet on one port; that a builder
+      reports by the new page.

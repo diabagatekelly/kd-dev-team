@@ -362,8 +362,9 @@ def digest_text(project, folder, events, older, slice_, kind, problems):
         findings = read_lines(kept / "read" / "findings.jsonl", problems)
         if findings:
             grave = [each for each in findings if each.get("grave")]
-            noted.append(f"- the reader's findings: {len(grave)} grave, {len(findings) - len(grave)} other")
-            noted += [f"  - {each.get('place', '')}: {str(each.get('meets', ''))[:160]}" for each in grave[:8]]
+            noted.append(f"- the readers' findings: {len(grave)} grave, {len(findings) - len(grave)} other")
+            noted += [f"  - {'[' + str(each['reader']) + '] ' if each.get('reader') else ''}{each.get('place', '')}: {str(each.get('meets', ''))[:160]}"
+                      for each in grave[:8]]
         # A smoke test that failed at the live address (decision 162): `smoke` reports and ends 0, so no run of it reads as failed.
         noted += [f"- the smoke test failed at {each.get('address', '')}, of {str(each.get('commit', ''))[:7]}: {str(each.get('line', ''))[:160]}"
                   for each in read_lines(kept / "smoke.jsonl", problems) or [] if each.get("passed") is False]
