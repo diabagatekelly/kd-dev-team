@@ -1,5 +1,6 @@
 import importlib.util
 import io
+import json
 import pathlib
 import shutil
 import unittest
@@ -1045,6 +1046,31 @@ class Stage(unittest.TestCase):
                       f"changing nothing; on their yes, {build} begin planning/slice-001 --yes makes the worktree and says what to read\n", out)
         self.assertNotIn("steer.py", out)
         self.assertNotIn("not built yet", out)
+
+    def test_a_slice_that_went_live_at_its_merge_is_said_until_its_smoke_test_has_passed_at_the_live_address(self):
+        # Decision 162: a real product went live only when its pull request was merged, and nobody tried it at its real address.
+        self.plan_drawn()
+        self.report_built()
+        plugin, here = self.machine.root / "plugin", pathlib.Path(__file__).resolve().parent.parent
+        for name in ("build/ground.py", "learn/learn.py"):
+            (plugin / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(here / name, plugin / name)
+        spec = importlib.util.spec_from_file_location("ground", here / "build" / "ground.py")
+        ground = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(ground)
+        service = {"title": "Cloudhost", "makes": ["an app"], "name": "kd-play", "costs": "7.50 dollars a month (F18)", "figure": 7.5,
+                   "remove": "cloudhost apps destroy kd-play-web --yes", "guard": "a cap", "up": "at the merge"}
+        ground.keep(self.machine.project / "planning" / "ground.md", [ground.planned("slice-001", [service])])
+        out = self.report_built()
+        self.assertNotIn("went live", out, "not merged: the ground file is in no commit of the project's own folder")
+        self.committed()
+        out = self.report_built()
+        self.assertRegex(out, r"\n- slice-001 went live when its build's pull request was merged, and its smoke test has not passed at the live address since: "
+                              r"python3 -I \"\S*/build/build\.py\" smoke planning/slice-001\n")
+        kept = ground.allow.build_folder(self.machine.data, self.machine.project / "planning" / "slice-001")
+        kept.mkdir(parents=True)
+        (kept / ground.SMOKED).write_text(json.dumps([{"commit": "a1b2c3d", "passed": True, "merged": True}]), encoding="utf-8")
+        self.assertNotIn("went live", self.report_built())
 
     def test_a_plan_changed_after_its_merge_is_drawn_and_merged_again(self):
         folder = self.plan_drawn()

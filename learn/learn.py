@@ -364,6 +364,9 @@ def digest_text(project, folder, events, older, slice_, kind, problems):
             grave = [each for each in findings if each.get("grave")]
             noted.append(f"- the reader's findings: {len(grave)} grave, {len(findings) - len(grave)} other")
             noted += [f"  - {each.get('place', '')}: {str(each.get('meets', ''))[:160]}" for each in grave[:8]]
+        # A smoke test that failed at the live address (decision 162): `smoke` reports and ends 0, so no run of it reads as failed.
+        noted += [f"- the smoke test failed at {each.get('address', '')}, of {str(each.get('commit', ''))[:7]}: {str(each.get('line', ''))[:160]}"
+                  for each in read_lines(kept / "smoke.jsonl", problems) or [] if each.get("passed") is False]
     out += noted or ["None."]
     out += ["", "## Context", ""]
     compactions = [[each["at"], each.get("trigger", ""), None, stage_at[id(each)], each.get("session", "")] for each in events if each["kind"] == "compact"]

@@ -537,6 +537,16 @@ class TheBuild(unittest.TestCase):
         (tree / ".git").write_text("gitdir: /somewhere/else\n", encoding="utf-8")
         self.assertIsNone(from_tree(f"{build} check planning/slice-001"), "a folder that is no worktree of a project is its own")
 
+    def test_the_ground_looks_and_tries_unasked_once_the_yes_is_kept_and_every_command_it_records_or_runs_for_the_builder_is_asked(self):
+        # Decision 162: the owner's grant is their word each time it is kept, and a command the builder hands the script to run is seen by them first.
+        build = f"python3 -I {self.p('build/build.py')}"
+        self.say_yes()
+        for command in (f"{build} ground planning/slice-001", f"{build} smoke planning/slice-001", f"{build} ground planning/slice-001 --as second"):
+            self.assertEqual(self.decided(command), "allow", command)
+        for command in (f'{build} ground planning/slice-001 yes "make the app"', f'{build} ground planning/slice-001 free "kd-a" "cloud list"',
+                        f'{build} ground planning/slice-001 made "an app" "kd-a" "cloud show kd-a"'):
+            self.assertIsNone(self.decided(command), command)
+
     def test_the_yes_itself_and_every_other_script_of_the_build_are_asked(self):
         self.say_yes()
         for command in (f"python3 -I {self.p('build/build.py')} begin planning/slice-001 --yes", f"python3 -I {self.p('build/read.py')} findings out.jsonl",

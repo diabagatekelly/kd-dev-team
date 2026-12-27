@@ -227,13 +227,18 @@ class Digest(Log):
                                                                      "ran": True}) + "\n", encoding="utf-8")
         (records / "watched.jsonl").write_text(json.dumps({"at": "2026-12-20T11:00:00Z", "head": "abcdef123", "result": "red", "round": 1,
                                                            "checks": [{"name": "unit", "bucket": "fail"}]}) + "\n", encoding="utf-8")
+        (records / "smoke.jsonl").write_text("".join(json.dumps(each) + "\n" for each in (
+            {"commit": "fedcba987", "address": "https://kd-shop-web.example", "passed": False, "line": "the first page answered 502"},
+            {"commit": "fedcba988", "address": "https://kd-shop-web.example", "passed": True, "line": "ok"})), encoding="utf-8")
         learn.main(["note", "in-the-way", "the report named an old path", "after the merge"], environ=self.environ, out=io.StringIO(), cwd=self.project,
                    now=lambda: "2026-12-20T10:30:00Z")
         _, text = self.page(self.digest("--slice", "slice-001"))
         for said in ("in-the-way: the report named an old path (after the merge)", "build, in-the-way: check refused a lint rule the plan never named (three rounds)",
-                     "types: caught False", "1 grave, 0 other", "orders.py:12: a deposit is counted twice", "abcdef1, red, round 1: unit fail"):
+                     "types: caught False", "1 grave, 0 other", "orders.py:12: a deposit is counted twice", "abcdef1, red, round 1: unit fail",
+                     "- the smoke test failed at https://kd-shop-web.example, of fedcba9: the first page answered 502"):
             self.assertIn(said, text)
         self.assertNotIn("a date format", text)
+        self.assertEqual(text.count("the smoke test"), 1, "a smoke test that passed is no line")
 
     def test_on_events_alone_it_says_in_one_line_what_it_could_not_read(self):
         self.a_planning_run()

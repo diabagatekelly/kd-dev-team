@@ -829,6 +829,11 @@ STAGES
       fi
     fi
   fi
+  # A slice whose build went live at its merge, said until its smoke test has passed at the live address (decision 162): the ground file, committed
+  # in the project's own folder by the build's merge, says where each slice goes up, and the slice's build folder on this machine what was tried.
+  if [ -n "$BUILDER" ] && [ -f "$dir/ground.md" ] && [ -f "$(dirname "$BUILDER")/ground.py" ]; then
+    python3 -I "$(dirname "$BUILDER")/ground.py" live "$dir" "$folder" 2>/dev/null || :
+  fi
   [ -z "$disorder" ] || printf '%s' "$disorder"
   if [ -n "$ledger" ] && [ -z "$missing" ] || { [ -n "$ledger" ] && [ -z "$chosen" ]; } || [ "$(told due)" = 1 ]; then
     # Past the set, what comes next is the set's to say before the documents'.
