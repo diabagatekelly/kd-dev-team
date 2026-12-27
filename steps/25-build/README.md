@@ -77,9 +77,10 @@ build's worktree.
 
 ## What is not here yet
 
-The stepped build (stage 24, `build/steer.py`) is still in the plugin:
-the stack's proof before a plan's pull request is steered by it. It is
-taken out once this way has held on a real build.
+The stepped build (stage 24) and the stack's proof before a plan's
+pull request were taken out on 2026-12-26 (`DECISIONS.md`, 161). A
+worktree an earlier proof left is never built over: `begin` says so and
+builds beside it under a name of its own.
 
 No evaluation is written for this stage. Its unit tests are
 `build/test_build.py`.

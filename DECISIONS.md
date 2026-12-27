@@ -7109,3 +7109,41 @@ asking is listed apart, so it can be overturned.
     - **The skills and the shared pages unchanged.**
     - **Not proven without a real build:** that a builder reads the
       list as given and keeps the plan whole for longer.
+
+161. **The build in steps and the stack's proof taken out** (2026-12-26).
+     The one builder (0.2.0) builds every merged plan, and nothing of
+     the build in steps ran any more but the stack's proof before the
+     plan's pull request. In two real plans the proof ran several
+     headless sessions, proved none of the stack's limits, and neither
+     build used what it made: each builder laid its own foundation and
+     proved its own gates with `build.py gates`.
+    - **Planning ends with readiness and the plan.** The stage "the
+      stack proven" is gone from the report, the plan's drawing has no
+      section on it, and the hook lets no `steer.py` through. A slice
+      planned with a proof keeps its drawing, which nothing reads: it
+      reads as planned and ready to build as before.
+    - **What the proof left is never built over.** `begin` takes up no
+      worktree it did not begin: where one holds what an earlier proof
+      left, or an earlier build, it says so and offers to build beside
+      it under a name of its own (`--as NAME`). A yes kept by the old
+      steering script picks up nothing; the owner gives theirs again.
+    - **What the one builder used is kept, and moved, not written
+      again:** the machine, git, the clean copies and the code host's
+      checks (`build/machinery.py`); the plan as the build reads it
+      and every check before `begin` (`build/planned.py`); the one
+      reader's cold copy, session and findings (`build/read.py`, whose
+      `findings` command the reader's text names). Each with its tests.
+    - **Removed:** the steering script, the conductor, the start, the
+      stepped builder, the end, its readers, fixers and request, the
+      planner and the principles, the helper that drives pages; the
+      skill `conduct`; the texts and rigs of stages 17, 18, 22 and 24;
+      of stages 20 and 23 all but the cold reader's text and three kept
+      as material for what follows (security, accessibility, an outside
+      reviewer's comments); the runners, scorers, places and held-out
+      tests of the playhouse that only the build in steps used.
+    - **The stage texts:** only the sentences that spoke of the proof,
+      of step 0 before the merge or of the build in steps, each changed
+      as little as makes it true. The build's text and the shared pages
+      unchanged.
+    - **Not proven without a real build:** that a builder given an old
+      slice's leftover worktree goes beside it as told.
