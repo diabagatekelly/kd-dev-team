@@ -48,8 +48,10 @@ OPENPLAN="sh \"$(cd "$(dirname "$0")" && pwd)/../plan/open.sh\""
 # And the one a slice's builder runs, where this plugin has the builder's text beside it (`skills/build`): a planned slice goes there (0.2.0).
 BUILDER="$(cd "$(dirname "$0")" && pwd)/../build/build.py"
 [ -f "$(dirname "$0")/../skills/build/SKILL.md" ] && [ -f "$BUILDER" ] || BUILDER=""
-# And the page every planning stage holds to, in the plugin's shared folder beside the three the build's script names.
+# And the pages every planning stage holds to, in the plugin's shared folder beside those the build's script names: how we plan, and how we treat
+# what is the owner's (decision 162), which the build's script names too.
 PLANNING_PAGE="$(cd "$(dirname "$0")" && pwd)/../shared/how-we-plan.md"
+OWNERS_PAGE="$(cd "$(dirname "$0")" && pwd)/../shared/how-we-treat-what-is-the-owners.md"
 # And the note a planning session leaves for whoever improves this plugin, kept in the plugin's data folder and shown to the owner by no stage.
 LEARN="$(cd "$(dirname "$0")" && pwd)/../learn/learn.py"
 # A hook is told where the plugin keeps its data and a session's own shell is not: a folder remembered by one is
@@ -373,7 +375,8 @@ recorded() {
 # stage's session is told of it once. A slice planned goes to the build, whose own script names the pages its sessions read.
 next_stage() {
   case "$1" in none*) ;; *) [ ! -f "$LEARN" ] || say "- where a script or a rule of this plugin gets in the way, or the work needs what it does not offer, say so in a line: python3 -I \"$LEARN\" note in-the-way|missing \"WHAT\" \"WHY\""
-    [ ! -f "$PLANNING_PAGE" ] || say "- every planning stage holds to this page, read before the stage's own text: $PLANNING_PAGE" ;; esac
+    if [ -f "$PLANNING_PAGE" ] && [ -f "$OWNERS_PAGE" ]; then say "- every planning stage holds to these pages, read before the stage's own text: $PLANNING_PAGE and $OWNERS_PAGE"
+    elif [ -f "$PLANNING_PAGE" ]; then say "- every planning stage holds to this page, read before the stage's own text: $PLANNING_PAGE"; fi ;; esac
   say "- next stage by the documents: $1"
 }
 

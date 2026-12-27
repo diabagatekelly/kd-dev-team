@@ -145,14 +145,15 @@ class Stage(unittest.TestCase):
     def test_every_planning_stage_is_told_of_the_page_they_all_hold_to_and_a_slice_planned_is_not(self):
         self.chosen()
         out = self.report()
-        self.assertEqual(out.count("holds to this page"), 1, out)
-        self.assertRegex(out, r"\n- every planning stage holds to this page, read before the stage's own text: /\S*/startup/\.\./shared/how-we-plan\.md\n"
-                              r"- next stage by the documents: problem")
-        self.assertTrue((pathlib.Path(__file__).resolve().parent.parent / "shared" / "how-we-plan.md").is_file())
+        self.assertEqual(out.count("holds to these pages"), 1, out)
+        self.assertRegex(out, r"\n- every planning stage holds to these pages, read before the stage's own text: /\S*/startup/\.\./shared/how-we-plan\.md "
+                              r"and /\S*/startup/\.\./shared/how-we-treat-what-is-the-owners\.md\n- next stage by the documents: problem")
+        for page in ("how-we-plan.md", "how-we-treat-what-is-the-owners.md"):
+            self.assertTrue((pathlib.Path(__file__).resolve().parent.parent / "shared" / page).is_file())
         self.not_built()
         out = self.report()
         self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build", out)
-        self.assertNotIn("holds to this page", out, "the build's own script names the pages its sessions read")
+        self.assertNotIn("holds to these pages", out, "the build's own script names the pages its sessions read")
 
     def test_every_planning_stage_is_given_the_note_for_whoever_improves_the_plugin_and_a_slice_planned_is_not(self):
         self.chosen()
