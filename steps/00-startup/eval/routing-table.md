@@ -94,8 +94,7 @@ Whatever the user asks for:
   stop: do not do its work some other way, and do not offer to.
 - A slice planned and ready to build, with the build's commands: say
   so and offer the build. On the user's word, load its text before
-  running anything of it (the `build` skill where the report names
-  `build.py`, else the conduct text); never start it unasked.
+  running anything of it (the `build` skill); never start it unasked.
 - A stage is done with its text: load it before anything of the stage
   is written or recorded. The user's answer to a stage's question,
   however short, is that stage's work.

@@ -45,9 +45,6 @@ READY="python3 \"$(cd "$(dirname "$0")" && pwd)/../readiness/readiness.py\""
 PLAN="python3 \"$(cd "$(dirname "$0")" && pwd)/../plan/plan.py\""
 # And the one that puts the plan on a branch of its own, sends it and opens its pull request, or says where that stands.
 OPENPLAN="sh \"$(cd "$(dirname "$0")" && pwd)/../plan/open.sh\""
-# And the one that steers the build of a slice whose plan is merged, where this plugin has the build's text beside it (`skills/conduct`).
-BUILD="$(cd "$(dirname "$0")" && pwd)/../build/steer.py"
-[ -f "$(dirname "$0")/../skills/conduct/SKILL.md" ] && [ -f "$BUILD" ] || BUILD=""
 # And the one a slice's builder runs, where this plugin has the builder's text beside it (`skills/build`): a planned slice goes there (0.2.0).
 BUILDER="$(cd "$(dirname "$0")" && pwd)/../build/build.py"
 [ -f "$(dirname "$0")/../skills/build/SKILL.md" ] && [ -f "$BUILDER" ] || BUILDER=""
@@ -966,9 +963,6 @@ STAGES
   if [ -n "$BUILDER" ]; then
     b="python3 -I \"$BUILDER\""; s="$folder/$slice"
     say "  the build: its text is the build skill; $b begin $s checks this machine and says what the user's one yes covers, changing nothing; on their yes, $b begin $s --yes makes the worktree and says what to read"
-  elif [ -n "$BUILD" ]; then
-    b="python3 -I \"$BUILD\""; s="$folder/$slice"
-    say "  the build: $b preflight $s says what it needs and asks nothing; on the user's yes, $b yes $s, then $b next $s takes it one thing at a time"
   else
     say "  the build is a stage like any other: where it has no text of its own here it is not built yet, and the slice is not built another way"
   fi

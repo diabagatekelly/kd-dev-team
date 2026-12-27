@@ -25,7 +25,7 @@ ROOT = pathlib.Path(os.environ.get("CLAUDE_PLUGIN_ROOT") or pathlib.Path(__file_
 NOTES = ("in-the-way", "missing")
 BUILD_NOTES = ("in-the-way", "missed", "disagreed", "not-built")
 LINES, PRINTED, TOLD, COMMAND = 8, 600, 300, 200      # lines and characters kept of what a failing script printed; of a message; of a command
-# What reads as a key, as the build's own look for a secret has it (`build/start.py` SECRETS), and a long run of letters and figures.
+# What reads as a key, as the build's own look for a secret had it, and a long run of letters and figures.
 KEY = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY|\b(AKIA|ASIA)[0-9A-Z]{16}\b|\bgh[pousr]_[A-Za-z0-9]{20,}|github_pat_|\b[sr]k_live_|\bxox[abprs]-"
                  r"|\bsk-(ant-)?[A-Za-z0-9_-]{20,}|\beyJ[A-Za-z0-9_-]{10,}\.|(?i:passw(or)?d|secret|token|api[_-]?key|private[_-]?key)\w*[\"']?\s*[:=]"
                  r"|(?=[A-Za-z0-9+/_=-]*[0-9])(?=[A-Za-z0-9+/_=-]*[g-zG-Z])[A-Za-z0-9+/_=-]{32,}")
@@ -316,7 +316,7 @@ def transcript_compactions(path, problems):
 
 
 def build_records(events, project, slice_):
-    """The build's records of the slice, where a worktree of it is: `building/SLICE` in each worktree (`build/start.py` BUILDING)."""
+    """The build's records of the slice, where a worktree of it is: `building/SLICE` in each worktree (`build/machinery.py` BUILDING)."""
     trees = {pathlib.Path(each["tree"]) for each in events if each.get("tree")}
     if slice_:
         trees |= set(project.parent.joinpath(f"{project.name}-builds").glob(f"{slice_}*"))

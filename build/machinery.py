@@ -122,7 +122,7 @@ class Machine:
 
         A list of arguments, and no shell, for what the scripts run; a shell's line (`shell`) only for the stack's own commands."""
         # Started in a session of its own, so that a time run out ends all it started, not only its shell: a shell's line that ran the tests, killed
-        # alone, left a test looping for ever at a full processor for up to an hour (a real build, 2026-12-15). As `apart.py` does.
+        # alone, left a test looping for ever at a full processor for up to an hour (a real build, 2026-12-15).
         try:
             process = subprocess.Popen(command, cwd=self.project if at is None else at, env=self.environ, stdin=subprocess.DEVNULL if given is None else subprocess.PIPE,
                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=shell, **({} if os.name == "nt" else {"start_new_session": True}))
@@ -582,8 +582,8 @@ def watch(read, machine, gh, minutes=MINUTES):
         said = [f"Green on {head[:7]}: " + ", ".join(f"{each.get('name')} {SETTLED[each['bucket']]}" for each in checks_) + ". Merging is the owner's"]
     else:
         line["result"] = "red"
-        # The rounds fixed so far travel with the build's records (`conduct.py red` keeps each as `red-R.jsonl` in the build's folder, which `out`
-        # copies): a round watched in a new folder is counted after them, not as the first again.
+        # The rounds fixed so far, where the records keep them as `red-R.jsonl` (an older build kept each so): a round watched in a new folder is
+        # counted after them, not as the first again.
         fixed = [int(found.group(1)) for path in dest.glob("red-*.jsonl") for found in [re.fullmatch(r"red-([1-9]\d*)\.jsonl", path.name)] if found]
         number = red_heads.index(head) + 1 if head in red_heads else max([len(red_heads), *fixed]) + 1
         path = dest / f"red-{number}.txt"

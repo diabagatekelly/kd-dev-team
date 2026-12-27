@@ -36,14 +36,10 @@ Only the documents this plugin names are held (`NNN_answers.md`, `NNN_screens/..
 direction's page where the folder they land in is, on disk, the planning folder): any other file of the
 project is the session's and the user's as before.
 
-The build's scripts (`build/`) are asked before each run, but two: `build/steer.py preflight` and `next`, which look
-and change nothing, go without a question. `next` with `--do` or `--again` does the build's next thing (its worktree made, a
-session started, a pull request opened): it goes without a question only once the user's one yes for that slice is
-kept (`steer.py yes SLICE`, itself always asked, writes it in the plugin's data folder: `yes_kept` reads it), and is
-asked before every run until then. The builder's own script (`build/build.py`, 0.2.0) is held the same way: `begin` looks and
-says what the user's yes covers, and goes without a question; `begin --yes`, which keeps that yes, is always asked; every other
-command of it goes without a question once the yes for that slice is kept. Every other script of the build is asked, as
-`steer.py` runs them itself.
+The build's scripts (`build/`) are asked before each run, but the builder's own (`build/build.py`, 0.2.0): `begin` looks and
+says what the user's yes covers, and goes without a question; `begin --yes`, which keeps that yes in the plugin's data folder
+(`yes_kept` reads it), is always asked; every other command of it goes without a question once the yes for that slice is
+kept. Every other script of the build is asked.
 
 A second thing is refused, of the file tool itself: writing again whole an answers, open-facts or design
 document, or a slice's `kept.md`, that is there with something in it. Each of those texts says to change
@@ -65,10 +61,9 @@ ASKED = {("research/page.py", "fetch"), ("openfacts/openfacts.py", "run"), ("ope
          ("startup/audit.sh", "to"), ("startup/audit.sh", "fetch")}
 # What a session's shell may be told before a script of this plugin: where the plugin keeps its data, and which browser opens a page.
 TOLD = re.compile(r"^(CLAUDE_PLUGIN_DATA|KD_BROWSER|KD_SHOW_PORT)=[^$`;&|<>()\n]*$")
-# The build: its scripts are asked, but the one that steers it looking and changing nothing, and doing its next thing once the user's yes is kept.
-BUILD, STEER, BUILDER = "build/", "build/steer.py", "build/build.py"
+# The build: its scripts are asked, but the builder's own, which looks unasked and does the rest once the user's yes is kept.
+BUILD, BUILDER = "build/", "build/build.py"
 BUILDS = ("note", "check", "gates", "holds", "mutation", "screens", "ready", "read", "deliver")      # the builder's commands that need the user's yes kept
-LOOKS, DOES = ("preflight", "next"), ("--do", "--again")
 YES = "yes.json"
 SEPARATORS = {";", "&&", "||", "|"}
 STAGES = "problem|scope-map|requirements|slices?|approach|research|questions|answers|core|open-facts|design|screens|stack|readiness|plan"
@@ -486,27 +481,12 @@ def build_folder(data, slice_folder):
 
 
 def yes_kept(data, slice_folder):
-    """The user's one yes for a slice's build, as `steer.py yes` kept it, or None where none is kept."""
+    """The user's one yes for a slice's build, as `build.py begin --yes` kept it, or None where none is kept."""
     try:
         kept = json.loads((build_folder(data, slice_folder) / YES).read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, ValueError):
         return None
     return kept if isinstance(kept, dict) and kept.get("slice") == pathlib.Path(slice_folder).resolve().as_posix() else None
-
-
-def steered(words, where, told, environ):
-    """Whether these words of the build's steering script go without a question: `preflight` and `next` look and change nothing, and
-    `next --do` (or `--again`) does the build's next thing once the user's one yes for that slice is kept."""
-    if not words or words[0] not in LOOKS or len(words) < 2:
-        return False
-    doing = [word for word in words[2:] if word in DOES]
-    if not doing:
-        return True
-    if words[0] != "next":
-        return False
-    folder = pathlib.Path(os.path.expanduser(words[1]))
-    folder = folder if folder.is_absolute() else pathlib.Path(where or os.getcwd()) / folder
-    return yes_kept(data_folder(environ, told), folder) is not None
 
 
 def built(words, where, told, environ):
@@ -570,7 +550,7 @@ def own_script(words, root, where="", environ=None):
     if not script.is_file() or script.suffix != (".sh" if words[0] == "sh" else ".py"):
         return False
     if inside.startswith(BUILD):
-        return (inside == STEER and steered(rest[1:], where, told, environ)) or (inside == BUILDER and built(rest[1:], where, told, environ))
+        return inside == BUILDER and built(rest[1:], where, told, environ)
     first = rest[1] if len(rest) > 1 else None
     return (inside, None) not in ASKED and (inside, first) not in ASKED
 

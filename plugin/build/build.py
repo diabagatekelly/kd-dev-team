@@ -99,7 +99,7 @@ def _load(name, path):
 
 planned = _load("planned", _HERE / "planned.py")         # the plan as the build reads it, and through it the machine (`machinery.py`)
 machinery = planned.machinery
-reader = _load("reader", _HERE / "reader.py")             # the one reader: its cold copy, its session and its findings
+reader = _load("read", _HERE / "read.py")                 # the one reader: its cold copy, its session and its findings
 allow = _load("allow", ROOT / "startup" / "allow.py")     # where the plugin's data is, and the owner's yes: one reading, the hook's and this script's
 YES, NO, UNSHOWN = planned.YES, planned.NO, planned.UNSHOWN
 # Said before the yes in one plain sentence, in place of a sandbox's promise: the owner's decision of 2026-12-22.

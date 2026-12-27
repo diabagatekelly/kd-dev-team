@@ -18,7 +18,7 @@ class Regress(unittest.TestCase):
         (plugin / "skills" / "problem" / "SKILL.md").write_text("an older text")
         regress.overlay(plugin)
         self.assertEqual(sorted(path.name for path in (plugin / "skills").iterdir()), sorted(make_plugin.SKILLS))
-        self.assertTrue((plugin / "build" / "steer.py").is_file(), "the build's scripts go with its text, so a stage's report names its commands")
+        self.assertTrue((plugin / "build" / "build.py").is_file(), "the build's scripts go with its text, so a stage's report names its commands")
         self.assertNotEqual((plugin / "skills" / "problem" / "SKILL.md").read_text(), "an older text")
         self.assertIn("REFUSED", (plugin / "hooks" / "routing-table.md").read_text())
 
@@ -30,7 +30,7 @@ class Regress(unittest.TestCase):
 
     def test_every_stage_with_an_adopted_text_is_rebuilt(self):
         self.assertEqual([stage for stage, _, _ in regress.STAGES],
-                         ["00-startup", "01-problem", "02-scope-map", "03-requirements", "04-slice", "05-approach", "06-research", "07-questions", "07b-security", "08-answers", "09-open-facts", "10-design", "11-screens", "12-stack", "13-readiness", "14-plan", "24-conduct"])
+                         ["00-startup", "01-problem", "02-scope-map", "03-requirements", "04-slice", "05-approach", "06-research", "07-questions", "07b-security", "08-answers", "09-open-facts", "10-design", "11-screens", "12-stack", "13-readiness", "14-plan"])
 
 
 class Plugin(unittest.TestCase):
@@ -40,10 +40,11 @@ class Plugin(unittest.TestCase):
         self.assertTrue((plugin / "hooks" / "routing-table.md").exists())
 
     def test_a_text_on_trial_is_in_the_plugin_built_for_the_runs_and_in_no_release(self):
-        # A text is tried before the owner says it holds: the runs' plugin carries it, the released plugin does not. The build's text (stage 24),
-        # adopted, is in both, and with it the build's scripts and the texts its sessions read.
+        # A text is tried before the owner says it holds: the runs' plugin carries it, the released plugin does not. The build's text (stage 25),
+        # adopted, is in both, and with it the build's scripts and the text its one reader reads.
         self.assertFalse(set(make_plugin.ON_TRIAL) & set(make_plugin.SKILLS))
-        self.assertIn("conduct", make_plugin.SKILLS)
+        self.assertIn("build", make_plugin.SKILLS)
+        self.assertNotIn("conduct", make_plugin.SKILLS, "the build in steps is gone (2026-12-26)")
         trial = {"trial-stage": "steps/01-problem/eval/problem-skill.md"}
         with tempfile.TemporaryDirectory() as tmp:
             done = subprocess.run([sys.executable, "-I", str(make_plugin.HERE / "make_plugin.py"), str(pathlib.Path(tmp) / "plugin"), "trial-stage=" + trial["trial-stage"]],
@@ -53,7 +54,8 @@ class Plugin(unittest.TestCase):
             released = make_plugin.main(pathlib.Path(tmp) / "released", manifest=make_plugin.RELEASE)
             self.assertFalse((released / "skills" / "trial-stage").exists())
             for each in (pathlib.Path(tmp) / "plugin", released):
-                self.assertTrue((each / "build" / "steer.py").exists() and (each / "skills" / "conduct" / "SKILL.md").exists(), "the build goes with its text")
+                self.assertTrue((each / "build" / "build.py").exists() and (each / "skills" / "build" / "SKILL.md").exists(), "the build goes with its text")
+                self.assertFalse((each / "build" / "steer.py").exists() or (each / "skills" / "conduct").exists())
 
     def test_a_session_cut_down_to_a_summary_is_given_the_report_again_and_its_record_left_alone(self):
         # Met on 2026-12-14: after the cut a planning session no longer knew where the scripts were, searched the disk and ran an old copy.
@@ -144,23 +146,19 @@ class Plugin(unittest.TestCase):
         for name in files(built):
             self.assertEqual((released / name).read_text(encoding="utf-8"), (built / name).read_text(encoding="utf-8"), name + ": run python3 -I e2e/make_plugin.py --release")
 
-    def test_the_plugin_holds_the_build_where_its_conductor_finds_its_texts_as_a_clone_holds_it(self):
+    def test_the_plugin_holds_the_build_where_its_script_finds_its_readers_text_as_a_clone_holds_it(self):
         import importlib.util
         built = make_plugin.main(pathlib.Path(tempfile.mkdtemp()) / "plugin", make_plugin.ON_TRIAL)      # the build is adopted: in every plugin
         self.addCleanup(shutil.rmtree, built.parent, True)
         names = sorted(path.relative_to(built).as_posix() for path in built.rglob("*") if path.is_file())
-        self.assertIn("build/steer.py", names)
-        self.assertIn("build/conduct.py", names)
-        self.assertIn("build/helper/drive.py", names)
-        self.assertIn("steps/17-build/eval/shape-text.md", names)
-        self.assertIn("steps/22-fix/eval/fix-text.md", names)
+        for name in ("build/build.py", "build/machinery.py", "build/planned.py", "build/read.py", "steps/20-readers/eval/cold-text.md"):
+            self.assertIn(name, names)
         self.assertFalse([name for name in names if pathlib.PurePosixPath(name).name.startswith("test_")], "no test is released")
-        self.assertFalse([name for name in names if name.startswith("steps/") and "/eval/" in name and not name.endswith("-text.md")])
-        spec = importlib.util.spec_from_file_location("conduct_of_the_plugin", built / "build" / "conduct.py")
-        conduct = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(conduct)
-        handed = sorted({path.resolve().relative_to(built.resolve()).as_posix() for path in conduct.TEXT_OF.values() if path.is_file()})
-        self.assertEqual(handed, sorted(each for each in names if each.startswith("steps/")), "the conductor of the plugin finds each text it hands")
+        self.assertEqual([name for name in names if name.startswith("steps/")], ["steps/20-readers/eval/cold-text.md"], "the one text the build hands")
+        spec = importlib.util.spec_from_file_location("read_of_the_plugin", built / "build" / "read.py")
+        read = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(read)
+        self.assertTrue(read.TEXT.is_file(), "the reader's script of the plugin finds its text")
         from_plugin, from_clone = make_plugin.carried(built), make_plugin.carried(make_plugin.ROOT)
         self.assertEqual(from_plugin, from_clone, "the plugin holds the build's files as a clone does")
         for name in from_clone:
