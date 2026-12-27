@@ -37,8 +37,9 @@ criterion of the slice can put it in or meet it in, each with that
 criterion. A state the outside system can answer a criterion's own
 call with (refused, not answering, signed out, ended) is met, and so
 is the state of whoever is turned away where a criterion lets only
-some in. Only those are drawn, against the slice's criteria and what the
-outside can answer; every other
+some in. Only those are drawn, each against the criterion named beside it
+and, where the slice has a core, against an outside system's failures
+only where a `call-external` question is kept for that system; every other
 state of `states.md` is put on record once, for the slice that
 reaches it.
 
