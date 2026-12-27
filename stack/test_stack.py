@@ -948,7 +948,7 @@ class WhatTheBuildDoes(Slice):
         self.assertEqual(list(stack.build_criteria(read_)), ["renew-and-pay / 9"], "the slice's other criteria say nothing of the build")
         said = [each for each in stack.problems(read_)[0] if "renew-and-pay / 9" in each]
         self.assertEqual(len(said), 1, said)
-        self.assertIn("names renew-and-pay / 9, so that step 0 lays it; where the stack runs it otherwise", said[0])
+        self.assertIn("names renew-and-pay / 9, so that the build lays it; where the stack runs it otherwise", said[0])
         for section, line in (("checks", "| advisories and licences | pip-audit 2.7.3, at every push too: renew-and-pay / 9 | uv run pip-audit | once a slice |"),
                               ("goes back", "- slice: renew-and-pay / 9: the stack reads advisories once a slice, at its end")):
             held = {**read_, "sections": {**read_["sections"], section: [*read_["sections"].get(section, []), line]}}

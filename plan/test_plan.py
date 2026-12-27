@@ -132,16 +132,13 @@ class Next(Slice):
         read_["stacked"] = read_["stacked"].split("\n## Set up outside", 1)[0]       # a stack drawn before 0.1.34
         self.assertNotIn("## Yours to set up before the build", plan.drawing(read_)[0])
 
-    def test_whether_the_stack_was_proven_in_the_vm_is_said_as_its_drawing_says_it(self):
-        # 0.1.34: step 0 of the build runs before the plan's pull request, and the pull request says so.
-        self.assertNotIn("## The stack proven", plan.drawing(plan.load(self.folder))[0], "a plan drawn before the proof was asked says nothing of it")
+    def test_a_proof_of_the_stack_drawn_under_an_older_plugin_is_not_said(self):
+        # 2026-12-26: the stack's proof before the plan's pull request was taken out; a slice planned with it keeps its drawing, which no plan names.
         (self.folder / "014_proven.md").write_text("# The stack proven: Slice 1\n\n<!-- drawn from: 1; proven: yes -->\n\nDrawn by the build's script.\n\n"
-                                                   "The stack was proven in the VM on 2026-12-21: install, checks, tests, journey.\n", encoding="utf-8")
-        self.assertIn("## The stack proven\n\nThe stack was proven in the VM on 2026-12-21: install, checks, tests, journey.\n", plan.drawing(plan.load(self.folder))[0])
-        (self.folder / "014_proven.md").write_text("<!-- drawn from: 1; proven: no -->\n\nThe stack is not proven: the owner said not now. The build's first step "
-                                                   "proves it, after the merge.\n", encoding="utf-8")
-        self.assertIn("## The stack proven\n\nThe stack is not proven: the owner said not now.", plan.drawing(plan.load(self.folder))[0])
-
+                                                   "The stack was proven in the build's worktree on 2026-12-21: install, checks, tests.\n", encoding="utf-8")
+        drawn = plan.drawing(plan.load(self.folder))[0]
+        self.assertNotIn("The stack proven", drawn)
+        self.assertNotIn("proven", drawn)
 
 class Refused(Slice):
     def test_a_story_says_who_what_and_why(self):

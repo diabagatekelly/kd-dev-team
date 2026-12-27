@@ -143,7 +143,7 @@ UNLOOKED = re.compile(r"not (?:read|checked)\b", re.I)
 ONCE = re.compile(r"\bonce a slice\b", re.I)
 ONCE_A_SLICE = ("security reading", "advisories and licences")
 # A criterion that says what the build, its checks or the code host's workflow do, or how often: met by a row of `## Checks` (or `CI:`) that names it,
-# so that step 0 lays it, or sent back to the slice (met in two real builds, 2026-12-22: a criterion asked a check at each build, the stack ran it once
+# so that the build lays it, or sent back to the slice (met in two real builds, 2026-12-22: a criterion asked a check at each build, the stack ran it once
 # a slice, and the build had no way through).
 BUILD_SAID = re.compile(r"\b(?:CI|GitHub Actions)\b|continuous integration|\b(?:CI|build|code host's) (?:workflow|pipeline)\b"
                         r"|\b(?:at|on|in|for|with) (?:each|every) (?:build|push|commit|pull request)\b", re.I)
@@ -393,7 +393,7 @@ def setup_problems(read_, given):
                          f"sign-in the owner already gave; it says '{by[:30]}'")
         tool, check = row["fields"].get("tool", ""), row["fields"].get("check", "")
         if check and (not tool or check.split()[0] != tool.split()[0]):
-            found.append(f"`## Set up outside`: {row['name']}'s `check:` is a command of its `tool:` ({tool or 'none named'}), which preflight runs on the "
+            found.append(f"`## Set up outside`: {row['name']}'s `check:` is a command of its `tool:` ({tool or 'none named'}), which the build's `begin` runs on the "
                          "owner's machine and says only whether it answered")
     return found
 
@@ -732,7 +732,7 @@ def build_problems(read_):
     """Each criterion of `build_criteria` that no row of `## Checks`, no line of `## Repository` and no line of `## Goes back` names."""
     named = " ".join(line for name in ("checks", "repository", "goes back") for line in read_["sections"].get(name, []))
     return [f"{name} says what the build, its checks or its workflow do (\"{words[:90]}\"): the row of `## Checks`, or `CI:`, that does it names {name}, so "
-            "that step 0 lays it; where the stack runs it otherwise, one of the two is changed here: the stack, or `## Goes back` says "
+            "that the build lays it; where the stack runs it otherwise, one of the two is changed here: the stack, or `## Goes back` says "
             f"`- slice: {name}: <what the stack runs>`" for name, words in build_criteria(read_).items() if not re.search(rf"(?<![\w-]){re.escape(name)}\b", named)]
 
 

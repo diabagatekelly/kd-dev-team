@@ -68,10 +68,10 @@ TOLD = re.compile(r"^(CLAUDE_PLUGIN_DATA|KD_BROWSER|KD_SHOW_PORT)=[^$`;&|<>()\n]
 # The build: its scripts are asked, but the one that steers it looking and changing nothing, and doing its next thing once the user's yes is kept.
 BUILD, STEER, BUILDER = "build/", "build/steer.py", "build/build.py"
 BUILDS = ("note", "check", "gates", "holds", "mutation", "screens", "ready", "read", "deliver")      # the builder's commands that need the user's yes kept
-LOOKS, DOES = ("preflight", "next", "prove"), ("--do", "--again")          # `prove`: the stack's proof, the build's own way (0.1.34)
+LOOKS, DOES = ("preflight", "next"), ("--do", "--again")
 YES = "yes.json"
 SEPARATORS = {";", "&&", "||", "|"}
-STAGES = "problem|scope-map|requirements|slices?|approach|research|questions|answers|core|open-facts|design|screens|stack|readiness|proven|plan"
+STAGES = "problem|scope-map|requirements|slices?|approach|research|questions|answers|core|open-facts|design|screens|stack|readiness|plan"
 DOCUMENT = re.compile(rf"(?:^|/)\d{{3}}_(?:{STAGES})(?:[\w-]*\.md$|/)")            # a stage's document, or a file in its folder
 FOLDER = re.compile(rf"(?:^|/)\d{{3}}_(?:{STAGES})(?![\w.-])")                      # a stage's folder, gone into or stood in
 BESIDE = re.compile(r"(?:^|/)(?:kept|security)\.md$")
@@ -495,14 +495,14 @@ def yes_kept(data, slice_folder):
 
 
 def steered(words, where, told, environ):
-    """Whether these words of the build's steering script go without a question: `preflight`, `next` and `prove` look and change nothing, and
-    `next --do` or `prove --do` (or `--again`) does the build's next thing once the user's one yes for that slice is kept."""
+    """Whether these words of the build's steering script go without a question: `preflight` and `next` look and change nothing, and
+    `next --do` (or `--again`) does the build's next thing once the user's one yes for that slice is kept."""
     if not words or words[0] not in LOOKS or len(words) < 2:
         return False
     doing = [word for word in words[2:] if word in DOES]
     if not doing:
         return True
-    if words[0] not in ("next", "prove"):
+    if words[0] != "next":
         return False
     folder = pathlib.Path(os.path.expanduser(words[1]))
     folder = folder if folder.is_absolute() else pathlib.Path(where or os.getcwd()) / folder

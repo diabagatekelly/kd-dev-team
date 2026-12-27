@@ -104,7 +104,6 @@ design|SLICE/design.md
 screens|SLICE/screens.md
 stack and repository|SLICE/stack.md
 readiness|SLICE/readiness.md
-the stack proven|SLICE/proven.md
 the owner's list|SLICE/owner-list.md
 STAGES
 }
@@ -150,12 +149,6 @@ merged() {
     fi
     [ -n "$base" ] || exit 1
     [ -z "$(git status --porcelain -- . 2>/dev/null)" ] && git diff --quiet "$base" -- . 2>/dev/null )
-}
-
-# The worktree made at the stack's proof is never left behind unsaid: where the proof's drawing says proven, it is named (0.1.34).
-kept_worktree() {
-  [ -n "$pdone" ] && [ "$pdone" != before ] && grep -q "; proven: yes -->" "$dir/$pdone" 2>/dev/null || return 0
-  say "- the build's worktree the stack was proven in, $root-builds/$slice, is kept for the build, which goes on in it once the plan is merged"
 }
 
 # What a drawing sends back to earlier stages: the lines under its "Goes back", as it wrote them.
@@ -439,7 +432,7 @@ report() {
     slice=${slice:-slice-001}
   fi
   found=""; missing=""; next=""; disorder=""; needs=""; approach=""; counted=""; skipped=""; research=""
-  rfolder=""; stale=""; qfolder=""; qstate=""; adone=""; odone=""; obrought=""; ddone=""; dbrought=""; sdone=""; sbrought=""; kdone=""; kbrought=""; sentby=""; sentin=""; rdone=""; pdone=""
+  rfolder=""; stale=""; qfolder=""; qstate=""; adone=""; odone=""; obrought=""; ddone=""; dbrought=""; sdone=""; sbrought=""; kdone=""; kbrought=""; sentby=""; sentin=""; rdone=""
   own=""; [ -z "$slice" ] || own=$(numbered "$dir/$slice" "slice.md")
   [ -z "$own" ] || needs=$(awk "$NEEDS" "$dir/$slice/$own")
   while IFS='|' read -r name document; do
@@ -766,29 +759,6 @@ report() {
           missing="${missing:+$missing, }$name"
           continue
         fi ;;
-      "the stack proven")
-        # Step 0 of the build run in its worktree as the last thing of planning, before the plan's pull request (0.1.34): proven.md is drawn by the
-        # build's script alone. Done while it carries the mark of the stack's drawing as it stands and says proven, or says not proven (the owner's word). A plan drawn before this stage was asked has none, and goes on as before.
-        if [ -n "$rdone" ] && [ -z "$next" ] && [ -z "$BUILD" ]; then
-          pdone=before; continue        # no build beside these scripts: nothing here proves a stack, and the plan's stage comes next
-        elif [ -n "$rdone" ] && [ -z "$next" ]; then
-          kmark=$(cksum < "$dir/${kdone%_stack.md}_stacked.md" 2>/dev/null | awk '{ print $1 }')
-          if [ "$there" = yes ] && { grep -q "; proven: no -->" "$dir/$under$is" 2>/dev/null || grep -q "drawn from: $kmark; proven: yes -->" "$dir/$under$is" 2>/dev/null; }; then
-            found="${found:+$found, }$name ($under$is)"; pdone="$under$is"
-            continue
-          fi
-          if [ "$there" = no ] && [ -n "$(numbered "$dir/$under" owner-list.md)" ]; then
-            pdone=before; continue
-          fi
-          missing="${missing:+$missing, }$name"
-          if [ "$there" = yes ]; then owes="to prove again: the stack's drawing changed after $under$is was drawn"
-          else owes="not yet: step 0 of the build, run in the build's worktree before the plan's pull request, so that a fault of the stack is mended at its stage before anything is merged"; fi
-          next="$name (its document: $folder/$under${is:-${number}_proven.md}, drawn by the build's script, never by hand; $owes)"
-          continue
-        elif [ "$there" = yes ]; then
-          missing="${missing:+$missing, }$name"
-          continue
-        fi ;;
       "the owner's list")
         # The plan, counted as readiness is: owner-list.md is the session's, and plan.md is drawn by script from it and from readiness's drawing. Done
         # while that drawing carries the mark of both as they stand, and the slice's folder is on the default branch as it stands here (the plan's
@@ -975,17 +945,7 @@ STAGES
       say "- what does not hold across the plan, each with the stage whose it is, and what each pick of the stack is still to be held against: $READY next $folder/$slice"
       say "  the plan is checked as a whole and drawn by script, never written by hand: $READY draw $folder/$slice"
       say "  readiness changes no document of an earlier stage: what does not hold there goes back to its stage, by the drawing" ;;
-    "the stack proven"*)
-      if [ -n "$BUILD" ]; then
-        b="python3 -I \"$BUILD\""; s="$folder/$slice"
-        say "- the stack's proof is the build's own step 0, steered by the build's text: $b preflight $s --proof says what it needs and makes, and asks nothing;"
-        say "  on the user's one yes (the build's too), $b yes $s, then $b prove $s takes it one thing at a time ($b prove $s --do does each)"
-        say "  where the user says no or not now: $b prove $s --not \"WHY\", and the build's first step proves it after the merge"
-      else
-        say "- the stack's proof is the build's: where this plugin has no build here, it is not proven, and the plan's stage comes next"
-      fi ;;
     "the owner's list"*)
-      kept_worktree
       say "- what the plan leaves open with no word yet on what happens if it is left, and what does not hold in the list as written: $PLAN next $folder/$slice"
       say "  the plan is drawn by script, never written by hand, and its drawing is the text of its pull request: $PLAN draw $folder/$slice"
       say "  the pull request is opened, brought up to date or found merged by one command, never by hand: $OPENPLAN $folder/$slice"
@@ -1000,7 +960,6 @@ STAGES
   fi
   if [ -n "$next" ]; then next_stage "$next"; return 0; fi
   # A slice fully planned goes to the build; it is built when merged work names its criteria.
-  kept_worktree
   say "- every planning document of slice ${chosen:-${slice#slice-}} exists"
   next_stage "none, slice ${chosen:-${slice#slice-}} is planned and ready to build"
   [ -z "$after" ] || say "  the open issues not placed yet do not stand before it: they are placed in the set after the build, at the coming-back"

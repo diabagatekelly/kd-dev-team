@@ -232,12 +232,12 @@ holds something else is picked in its place.
 
 A criterion that says what the build, its checks or the code host's
 workflow do, or how often, is met by the row here (or `CI:`) that
-does it, naming the criterion, so that step 0 lays it. Where the
+does it, naming the criterion, so that the build lays it. Where the
 stack runs it otherwise, change one of the two now: the stack, or
 the criterion through `## Goes back`.
 
-Each limit is run at the build's step 0 against a file written to
-break it, so a rule counts what its row says, over everything it
+Each limit is held by the build's check from its foundation on, so
+a rule counts what its row says, over everything it
 speaks of (a line limit over comments too), or its brackets say what
 it leaves out: where the tool counts
 a function's statements, the row says `a function 40 statements`.
@@ -296,7 +296,7 @@ as left out of the format and the lint.
   make with a sign-in they already gave. A
   secret a test or the product needs is typed by them at the open
   facts' `key` prompt, never written in a file. The plan shows these
-  rows to the owner, and preflight checks each before their yes.
+  rows to the owner, and the build's `begin` checks each before their yes.
 - `## Repository`: `Branch:` the default branch. `Remote:` the one
   found, or `none yet`. `Commits as:` the address the code host
   accepts for the user's commits, set in this copy before the first
