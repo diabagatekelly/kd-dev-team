@@ -137,23 +137,17 @@ def run_tests(read, machine, kept, tests, out, at=None):
 def before(read, machine, kept, held, tests, out):
     """Each test run on the code as it was when the step was opened: the step's base laid out alone, the tests as they are now copied in, the
     install's folder borrowed from the project; logged as any run, so that a test that fails there was seen failing."""
-    with tempfile.TemporaryDirectory(prefix="kd-before-") as folder:
-        copy = pathlib.Path(folder) / "copy"
-        code, said = machine.git("worktree", "add", "--detach", str(copy), held["base"])
+    with start.temporary_copy(machine, held["base"], "kd-before-", out) as (copy, code, said):
         if code != 0:
             raise Refused(f"the step's base could not be laid out ({last(said)})")
-        try:
-            for path in builder.files(machine):
-                if builder.among_tests(path):
-                    (copy / path).parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(read["project"] / path, copy / path)
-            installed = start.installed_folder(read)
-            if installed and (read["project"] / installed).is_dir() and not (copy / installed).exists():
-                (copy / installed).symlink_to(read["project"] / installed, target_is_directory=True)
-            return run_tests(read, machine, kept, tests, out, at=copy)
-        finally:
-            machine.git("worktree", "remove", "--force", str(copy))
-            machine.git("worktree", "prune")
+        for path in builder.files(machine):
+            if builder.among_tests(path):
+                (copy / path).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(read["project"] / path, copy / path)
+        installed = start.installed_folder(read)
+        if installed and (read["project"] / installed).is_dir() and not (copy / installed).exists():
+            (copy / installed).symlink_to(read["project"] / installed, target_is_directory=True)
+        return run_tests(read, machine, kept, tests, out, at=copy)
 
 
 def settings_wrong(kept):

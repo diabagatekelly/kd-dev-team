@@ -14,7 +14,9 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import struct
+import tempfile
 import unittest
 import zlib
 from unittest import mock
@@ -410,6 +412,19 @@ class TheCheck(Building):
         self.assertIn("uv sync --frozen (in the clean copy)", self.machine.asked)
         self.assertIn("sh check.sh (in the clean copy)", self.machine.asked)
         self.assertNotIn("Next:", said)
+
+    def test_a_clean_copy_an_earlier_check_cut_off_left_is_taken_away_and_said(self):
+        # After a real build, 2026-12-26: three checks cut off while they ran left their copies registered as worktrees of the project.
+        self.begun()
+        head = self.built({"src/price.py": PRICE})
+        folder = pathlib.Path(tempfile.mkdtemp(prefix="kd-end-")).resolve()
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        self.git("worktree", "add", "-q", "--detach", str(folder / "copy"), head)
+        (folder / build.start.MAKER).write_text("999999999\n", encoding="utf-8")      # a process no longer running
+        said = self.says("check")
+        self.assertIn(f"Taken away first, left by a run cut off before it could: 1 clean copy ({(folder / 'copy').as_posix()})", said)
+        self.assertFalse(folder.exists())
+        self.assertNotIn("kd-end-", self.git("worktree", "list"), "nor the copy the check made")
 
     def test_a_bare_environment_keeps_what_a_machine_needs_and_no_setting_given_by_hand(self):
         self.machine.environ = {"PATH": "/bin", "HOME": "/home/someone", "HTTPS_PROXY": "http://proxy:3128", "PAYMENT_KEY": "made-up", "TEXT_UNCHECKED": "1"}

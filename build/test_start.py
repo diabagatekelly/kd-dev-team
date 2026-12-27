@@ -16,6 +16,7 @@ import pathlib
 import re
 import shlex
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -2890,3 +2891,95 @@ class ASettingIsNoEntry(Inside):
         self.assertEqual(code, 1, said)
         self.assertIn("BLOB_TOKEN is a setting, not an entry: it is written in `made-up-settings`, with every setting the product reads, as "
                       "`start.py set SLICE made-up-settings \"PORT=8600 BLOB_TOKEN=made-up\"`", said)
+
+
+class ACleanCopyIsAlwaysTakenAway(unittest.TestCase):
+    """Met after a real build, 2026-12-26: the check cut off while it ran (its command ended by a signal, once by a time limit) left three clean
+    copies registered as worktrees of the project, in the machine's temporary folder. Real git, a repository of the test's own."""
+
+    def setUp(self):
+        self.top = pathlib.Path(tempfile.mkdtemp(prefix="copies-test-")).resolve()
+        self.addCleanup(shutil.rmtree, self.top, ignore_errors=True)
+        self.project = self.repository("project")
+        self.machine = start.Machine(self.project)
+        self.addCleanup(self.machine.git, "worktree", "prune")
+
+    def repository(self, name):
+        folder = self.top / name
+        folder.mkdir()
+        for words in (["init", "-q", "-b", "main"], ["config", "user.email", "someone@example.org"], ["config", "user.name", "Someone"],
+                      ["config", "gc.auto", "0"], ["commit", "-q", "--allow-empty", "-m", "One"]):
+            subprocess.run(["git", "-C", str(folder), *words], check=True, capture_output=True)
+        return folder
+
+    def copies(self, project=None):
+        """The worktrees git lists for the project besides itself."""
+        said = subprocess.run(["git", "-C", str(project or self.project), "worktree", "list", "--porcelain"], check=True, capture_output=True, text=True).stdout
+        return [pathlib.Path(line[9:]).resolve() for line in said.splitlines() if line.startswith("worktree ")][1:]
+
+    def left_by_hand(self, prefix="kd-end-", maker=None, project=None, days=0):
+        """A copy as a run cut off leaves it: a folder of the temporary folder holding a worktree at `copy`, and the process that made it named."""
+        folder = pathlib.Path(tempfile.mkdtemp(prefix=prefix)).resolve()
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        subprocess.run(["git", "-C", str(project or self.project), "worktree", "add", "-q", "--detach", str(folder / "copy"), "HEAD"], check=True, capture_output=True)
+        if maker is not None:
+            (folder / start.MAKER).write_text(f"{maker}\n", encoding="utf-8")
+        if days:
+            then = time.time() - days * 86400
+            os.utime(folder, (then, then))
+        return folder / "copy"
+
+    def test_a_copy_is_taken_away_when_what_runs_in_it_fails_or_is_stopped(self):
+        with self.assertRaises(RuntimeError), start.temporary_copy(self.machine, "HEAD", "kd-end-") as (copy, code, said):
+            self.assertEqual(code, 0, said)
+            self.assertEqual(self.copies(), [copy.resolve()])
+            raise RuntimeError("the check failed")
+        self.assertEqual(self.copies(), [])
+        self.assertFalse(copy.parent.exists())
+        if hasattr(signal, "SIGTERM") and os.name != "nt":
+            before = signal.getsignal(signal.SIGTERM)
+            with self.assertRaises(SystemExit), start.temporary_copy(self.machine, "HEAD", "kd-end-") as (copy, code, said):
+                os.kill(os.getpid(), signal.SIGTERM)
+                time.sleep(5)
+            self.assertEqual(self.copies(), [], "stopped by a signal, as a session's command is ended")
+            self.assertFalse(copy.parent.exists())
+            self.assertIs(signal.getsignal(signal.SIGTERM), before, "the handler there was before is put back")
+
+    def test_a_copy_left_by_a_process_killed_while_it_stood_is_taken_away_by_the_next_and_said(self):
+        child = ("import importlib.util, os, sys\n"
+                 f"spec = importlib.util.spec_from_file_location('start', {str(HERE / 'start.py')!r})\n"
+                 "start = importlib.util.module_from_spec(spec); spec.loader.exec_module(start)\n"
+                 f"with start.temporary_copy(start.Machine({str(self.project)!r}), 'HEAD', 'kd-end-') as (copy, code, said):\n"
+                 "    print(copy, flush=True)\n"
+                 "    os._exit(9)\n")          # killed: nothing after runs, as with a signal no process can catch
+        ran = subprocess.run([sys.executable, "-I", "-c", child], capture_output=True, text=True)
+        self.assertEqual(ran.returncode, 9, ran.stderr)
+        left = pathlib.Path(ran.stdout.strip()).resolve()
+        self.addCleanup(shutil.rmtree, left.parent, ignore_errors=True)
+        self.assertEqual(self.copies(), [left], "what the killed process left")
+        said = io.StringIO()
+        with start.temporary_copy(self.machine, "HEAD", "kd-clean-", out=said) as (copy, code, _said):
+            self.assertEqual(self.copies(), [copy.resolve()])
+        self.assertEqual(self.copies(), [])
+        self.assertFalse(left.parent.exists())
+        self.assertEqual(said.getvalue().count("\n"), 1, said.getvalue())
+        self.assertIn(f"Taken away first, left by a run cut off before it could: 1 clean copy ({left.as_posix()})", said.getvalue())
+
+    def test_a_copy_whose_maker_still_runs_another_naming_or_another_project_is_never_touched_and_a_registration_with_no_folder_is_pruned(self):
+        alive = subprocess.Popen([sys.executable, "-I", "-c", "import time; time.sleep(60)"])
+        self.addCleanup(alive.wait)
+        self.addCleanup(alive.kill)
+        running = self.left_by_hand(maker=alive.pid)
+        other_naming = self.left_by_hand(prefix="someone-else-", maker=999999999, days=3)
+        elsewhere = self.repository("elsewhere")
+        other_project = self.left_by_hand(maker=999999999, project=elsewhere, days=3)
+        self.addCleanup(subprocess.run, ["git", "-C", str(elsewhere), "worktree", "prune"])
+        recent, unrecorded = self.left_by_hand(), self.left_by_hand(days=2)
+        gone = self.left_by_hand(maker=999999999)
+        shutil.rmtree(gone.parent)
+        said = io.StringIO()
+        with start.temporary_copy(self.machine, "HEAD", "kd-end-", out=said) as (copy, code, _said):
+            self.assertEqual(sorted(self.copies()), sorted([running.resolve(), other_naming.resolve(), recent.resolve(), copy.resolve()]))
+        self.assertEqual(self.copies(elsewhere), [other_project.resolve()])
+        self.assertIn(f"1 clean copy ({unrecorded.as_posix()}), and 1 registration of a worktree whose folder was gone", said.getvalue())
+        self.assertEqual(said.getvalue().count("\n"), 1)

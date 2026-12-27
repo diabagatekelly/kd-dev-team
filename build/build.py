@@ -26,9 +26,10 @@ file read.
         in-the-way or not-built (WHAT is then the plan's own name of what is not built, and WHY is needed).
         Changes: the build's records. Takes: no time. Never says no to a note of a known kind.
     python3 -I build.py check SLICE
-        Does: the stack's install and check on a clean copy of the head commit (a worktree of its own, in a temporary folder, removed after)
-        with a bare environment, as the code host runs them. A failing check prints the end of what it said, where the whole is kept, and
-        what usually makes a check pass in the worktree and fail there. Names what may have changed a gate since the build's first commit
+        Does: the stack's install and check on a clean copy of the head commit (a worktree of its own, in a temporary folder, removed after
+        however the command ends, short of a kill no process can catch, and what an earlier check cut off left taken away first) with a bare
+        environment, as the code host runs them. A failing check prints the end of what it said, where the whole is kept, and what usually
+        makes a check pass in the worktree and fail there. Names what may have changed a gate since the build's first commit
         (a tool's settings, an ignore list grown, a command the check no longer runs) and every mark in the build's lines that silences a check.
         Changes: nothing of the worktree. Takes: an install and the check. Reports only; a failing check prints what to do.
     python3 -I build.py gates SLICE
@@ -765,7 +766,7 @@ def checked(read, build, out, records=None):
     if loose:
         print(f"{len(loose)} files of the worktree are in no commit (the first: {loose[0]}): the check is of the commit {head[:7]}, as the code host will have it.", file=out)
     clean = bare(build)
-    with end.clean_copy(build, head) as copy:
+    with end.clean_copy(build, head, out) as copy:
         code, said = clean.shell(install, timeout=1800, at=copy) if install else (0, "")
         failed = install
         if code != 0:
@@ -1133,7 +1134,7 @@ def gated(read, build, records, out):
     found = {fault["kind"]: {"caught": None, "by": "", "why": fault["skip"] or ""} for fault in faults}
     todo = [fault for fault in faults if not fault["skip"]]
     doubt = {}      # a kind: why a command that failed with it does not prove it
-    with end.clean_copy(build, head) as copy:
+    with end.clean_copy(build, head, out) as copy:
         if install and clean.shell(install, timeout=1800, at=copy)[0] != 0:
             raise Stopped(f"the install (`{install}`) failed on a clean copy: {own('check', read)}")
         scripts = (load_json(copy / "package.json") or {}).get("scripts") or {}
@@ -1414,7 +1415,7 @@ def mutated(read, build, records, out):
         return unmeasured(f"the report's path (`{report}`) is not one inside the project", f"write it from the project's folder, on the second line of {(records / MUTATION).as_posix()}")
     install = start.command_of(read, "install")
     clean = bare(build)
-    with end.clean_copy(build, head) as copy:
+    with end.clean_copy(build, head, out) as copy:
         if install and clean.shell(install, timeout=1800, at=copy)[0] != 0:
             return unmeasured(f"the install (`{install}`) failed on a clean copy", own("check", read))
         written = copy / report

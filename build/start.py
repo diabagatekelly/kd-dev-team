@@ -151,6 +151,7 @@ import subprocess
 import tarfile
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -633,6 +634,110 @@ def last(said, most=200):
     return told[:most]
 
 
+# --- a clean copy of a commit, always taken away ---------------------------------------------------------------
+# Every clean copy the scripts make is a git worktree, `copy` in a folder of its own in the machine's temporary folder, under one of these names,
+# with the process that made it named in the file MAKER beside it. Met after a real build, 2026-12-26: a check cut off while it ran (its command
+# ended by a signal, once by a time limit) left three copies registered as worktrees of the project.
+COPIES = ("kd-end-", "kd-audit-", "kd-before-", "kd-clean-")
+MAKER = "made-by"
+UNRECORDED = 86400        # seconds after which a copy made before its maker was recorded is taken as left behind: no check runs a day
+
+
+def alive(pid):
+    """Whether a process of this number is running on this machine."""
+    if pid == os.getpid():
+        return True
+    if os.name == "nt":       # os.kill would end it there
+        import ctypes
+        kernel = ctypes.windll.kernel32
+        handle = kernel.OpenProcess(0x1000, False, pid)          # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return kernel.GetLastError() == 5                    # refused: it is there, and another's
+        code = ctypes.c_ulong()
+        kernel.GetExitCodeProcess(handle, ctypes.byref(code))
+        kernel.CloseHandle(handle)
+        return code.value == 259                                 # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OverflowError:
+        return False
+    return True
+
+
+def made_and_running(folder):
+    """Whether the process that made a clean copy's folder still runs; where none is named (a copy made before they were), whether it is recent."""
+    try:
+        return alive(int((folder / MAKER).read_text(encoding="utf-8").strip()))
+    except (OSError, ValueError):
+        try:
+            return time.time() - folder.stat().st_mtime < UNRECORDED
+        except OSError:
+            return False
+
+
+def take_away_left(machine):
+    """What earlier runs cut off before they could take their clean copies away left of this project: the registrations whose folder is gone,
+    pruned, and each copy of these names in the temporary folder whose maker no longer runs, removed with its folder. Nothing else is touched:
+    a worktree of another name or place, or of another project, is not listed here. ([the copies taken away], how many registrations pruned)."""
+    code, said = machine.git("worktree", "prune", "--verbose")
+    pruned = len([line for line in said.splitlines() if line.strip()]) if code == 0 else 0
+    code, said = machine.git("worktree", "list", "--porcelain")
+    temporary, taken = pathlib.Path(tempfile.gettempdir()).resolve(), []
+    for line in said.splitlines() if code == 0 else []:
+        if not line.startswith("worktree "):
+            continue
+        copy = pathlib.Path(line[len("worktree "):].strip())
+        folder = copy.parent
+        if copy.name != "copy" or not folder.name.startswith(COPIES) or folder.parent.resolve() != temporary or made_and_running(folder):
+            continue
+        if machine.git("worktree", "remove", "--force", str(copy))[0] == 0:
+            shutil.rmtree(folder, ignore_errors=True)
+            taken.append(copy)
+    return taken, pruned
+
+
+def stopped(number, _frame):
+    """A signal that ends the command, turned into an exit that runs what takes a copy away."""
+    raise SystemExit(128 + number)
+
+
+@contextlib.contextmanager
+def temporary_copy(machine, commit, prefix, out=None):
+    """A detached worktree of the commit at `copy` in a new folder of the temporary folder named `prefix...`: (its path, how git ended, what it
+    said; the path is None where git did not make it). Taken away with its registration however the command ends that Python can catch (an
+    error, an interrupt, a signal to end it: a handler stands for the time the copy does, and the one before is put back). What earlier runs left
+    is taken away first, said in one line."""
+    taken, pruned = take_away_left(machine)
+    if taken or pruned:
+        print("Taken away first, left by a run cut off before it could: " + ", and ".join(
+            ([f"{len(taken)} clean cop{'y' if len(taken) == 1 else 'ies'} ({', '.join(each.as_posix() for each in taken)})"] if taken else [])
+            + ([f"{pruned} registration{'' if pruned == 1 else 's'} of a worktree whose folder was gone"] if pruned else [])), file=out or sys.stdout)
+    folder = pathlib.Path(tempfile.mkdtemp(prefix=prefix)).resolve()
+    handlers = {}
+    try:
+        if threading.current_thread() is threading.main_thread():
+            for name in ("SIGTERM", "SIGHUP"):
+                if hasattr(signal, name):
+                    handlers[getattr(signal, name)] = signal.signal(getattr(signal, name), stopped)
+        (folder / MAKER).write_text(f"{os.getpid()}\n", encoding="utf-8")
+        copy = folder / "copy"
+        code, said = machine.git("worktree", "add", "--detach", str(copy), commit)
+        try:
+            yield (copy if code == 0 else None), code, said
+        finally:
+            if code == 0:
+                machine.git("worktree", "remove", "--force", str(copy))
+                machine.git("worktree", "prune")
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+        for number, before in handlers.items():
+            signal.signal(number, before if before is not None else signal.SIG_DFL)
+
+
 # --- what the project holds, a commit checked alone, a secret looked for: step 0's commit and every step's -------
 
 def text_of(read, path):
@@ -768,27 +873,21 @@ def clean_check(read, machine, commit, tests=False, again=None):
     install, check, test = command_of(read, "install"), command_of(read, "check"), command_of(read, "test")
     if not install or not check or (tests and not test):
         return 1, f"the stack names no install, no check{' or no test' if tests else ''} command under `## Commands`: that goes back to the stack stage"
-    with tempfile.TemporaryDirectory(prefix="kd-clean-") as folder:
-        copy = pathlib.Path(folder).resolve() / "copy"
-        code, said = machine.git("worktree", "add", "--detach", str(copy), commit)
+    with temporary_copy(machine, commit, "kd-clean-") as (copy, code, said):
         if code != 0:
             return code, f"a clean copy of the commit could not be made ({last(said)})"
-        try:
-            for command in (install, check, *([test] if tests else [])):
-                code, said = machine.shell(command, at=copy)
-                if code != 0 and again is not None and command == test:
-                    unsteady = again(copy, said)         # each test that failed run again alone, once: [] where one fails alone too, or none is named
-                    if unsteady:
-                        passed = f"`{check}` and `{test}` (every test, the integration tests among them) pass"
-                        return 0, (f"{passed} on the commit itself, in a new folder that held what the commit holds and nothing else, after `{install}`; "
-                                   f"{len(unsteady)} test{'s' if len(unsteady) > 1 else ''} failed in the whole run and passed run again alone, unsteady: "
-                                   + ", ".join(unsteady))
-                if code != 0:
-                    first = first_failure(said)
-                    return code, f"`{command}` fails there: {last(said)}" + (f"; the first: {first}" if first else "")
-        finally:
-            machine.git("worktree", "remove", "--force", str(copy))
-            machine.git("worktree", "prune")
+        for command in (install, check, *([test] if tests else [])):
+            code, said = machine.shell(command, at=copy)
+            if code != 0 and again is not None and command == test:
+                unsteady = again(copy, said)         # each test that failed run again alone, once: [] where one fails alone too, or none is named
+                if unsteady:
+                    passed = f"`{check}` and `{test}` (every test, the integration tests among them) pass"
+                    return 0, (f"{passed} on the commit itself, in a new folder that held what the commit holds and nothing else, after `{install}`; "
+                               f"{len(unsteady)} test{'s' if len(unsteady) > 1 else ''} failed in the whole run and passed run again alone, unsteady: "
+                               + ", ".join(unsteady))
+            if code != 0:
+                first = first_failure(said)
+                return code, f"`{command}` fails there: {last(said)}" + (f"; the first: {first}" if first else "")
     passed = f"`{check}` and `{test}` (every test, the integration tests among them) pass" if tests else f"`{check}` passes"
     return 0, f"{passed} on the commit itself, in a new folder that held what the commit holds and nothing else, after `{install}`"
 

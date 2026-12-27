@@ -1904,19 +1904,14 @@ def laid(read, machine, commit, install=True):
     back, and the project and its build's folder left untouched. What a change keeps aside while it is made is kept in the new folder too. With
     `install` false the install is the caller's (`installed`), so that several copies install side by side."""
     install = start.command_of(read, "install")
-    with tempfile.TemporaryDirectory(prefix="kd-audit-") as folder:
-        copy, aside = pathlib.Path(folder).resolve() / "copy", pathlib.Path(folder).resolve() / "aside"
-        aside.mkdir()
-        code, said = machine.git("worktree", "add", "--detach", str(copy), commit)
+    with start.temporary_copy(machine, commit, "kd-audit-") as (copy, code, said):
         if code != 0:
             raise Refused(f"the step's commit could not be laid out in a folder of its own ({last(said)}): it is put right in the build's worktree, and the audit run again")
-        try:
-            if install:
-                installed(read, machine, copy)
-            yield {**read, "project": copy, "planning": copy / start.relative(read, read["planning"]), "made": aside}
-        finally:
-            machine.git("worktree", "remove", "--force", str(copy))
-            machine.git("worktree", "prune")
+        aside = copy.parent / "aside"
+        aside.mkdir()
+        if install:
+            installed(read, machine, copy)
+        yield {**read, "project": copy, "planning": copy / start.relative(read, read["planning"]), "made": aside}
 
 
 def installed(read, machine, copy):

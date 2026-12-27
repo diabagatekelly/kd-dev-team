@@ -193,18 +193,13 @@ def say(each, out):
 # --- what the project holds ---------------------------------------------------------------------------------------
 
 @contextlib.contextmanager
-def clean_copy(machine, commit="HEAD"):
-    """A new folder holding what the commit holds and nothing else, as the gate makes one; taken away after."""
-    with tempfile.TemporaryDirectory(prefix="kd-end-") as folder:
-        copy = pathlib.Path(folder).resolve() / "copy"
-        code, said = machine.git("worktree", "add", "--detach", str(copy), commit)
+def clean_copy(machine, commit="HEAD", out=None):
+    """A new folder holding what the commit holds and nothing else, as the gate makes one; taken away after, however the command ends that can
+    be caught, and what an earlier run cut off left taken away first (`start.temporary_copy`)."""
+    with start.temporary_copy(machine, commit, "kd-end-", out) as (copy, code, said):
         if code != 0:
             raise Refused(f"a clean copy of {commit} could not be made ({last(said)}): it is put right in the build's worktree, and the command run again")
-        try:
-            yield copy
-        finally:
-            machine.git("worktree", "remove", "--force", str(copy))
-            machine.git("worktree", "prune")
+        yield copy
 
 
 def since(machine, kept):

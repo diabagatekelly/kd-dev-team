@@ -7072,3 +7072,40 @@ asking is listed apart, so it can be overturned.
     - **Not proven without real use:** that the hooks fire as the
       documentation says in every event, and that a digest saves the
       reading it was made for.
+
+160. **Two mends from a real build: the plan read once, and no copy
+     left behind** (2026-12-26).
+    - **The builder is given each document of the plan once, with its
+      size and the total.** A builder read each document and the
+      drawing a script made of it, compared them with `diff`, and read
+      the research's saved pages, all through the shell, whose output
+      was cut; its context was cut to a summary a quarter of an hour
+      in. Of each pair the one read is the one that holds what the
+      build relies on: the answers' drawing (it names the criteria as
+      the tests name them), the design as written (its order of harm,
+      the states each part keeps, why each decision was taken), and
+      the drawings of the core, the open facts, the screens, the stack,
+      the readiness and the plan. The other is named beside it with
+      what it adds and when to open it, and of the answers, the ones
+      whose words the drawing does not carry, by name; one that adds
+      nothing is named as not read. The research, its saved pages, the
+      questions, the tests' scripts and the second reader's verdicts
+      are named apart, not to be read whole. Each document is read with
+      the file tool, a part at a time where it is long, never through
+      the shell. No planning document changed: on two real plans the
+      reading went from about 36,000 and 44,000 words to about 22,000
+      and 25,000, with some 340,000 to 390,000 words of sources apart.
+    - **A clean copy of a commit is taken away however its command
+      ends**, short of a kill no process can catch: an error, an
+      interrupt, or a signal to end it, whose handler stands while the
+      copy does. Each copy names the process that made it; the next
+      copy made prunes the registrations whose folder is gone and
+      removes each copy of the scripts' names in the temporary folder,
+      of this project, whose maker no longer runs (one made before
+      makers were named, once it is a day old), and says so in one
+      line. A worktree of another name, place or project is never
+      touched. The four places that made such a copy now make it one
+      way.
+    - **The skills and the shared pages unchanged.**
+    - **Not proven without a real build:** that a builder reads the
+      list as given and keeps the plan whole for longer.
