@@ -49,9 +49,12 @@ def data_folder(environ):
     """Where this plugin keeps its data, as its other scripts find it (`startup/allow.py` data_folder)."""
     home = pathlib.Path(environ.get("HOME") or environ.get("USERPROFILE") or os.path.expanduser("~"))
     given = environ.get("CLAUDE_PLUGIN_DATA") or ""
-    if not given:
+    own = re.sub(rb"[^A-Za-z0-9]", b"-", pathlib.Path(__file__).resolve().parent.parent.as_posix().encode("utf-8")).decode("ascii")
+    for kept in (home / ".kd-dev-team" / "data-folders" / own, home / ".kd-dev-team" / "data-folder"):
+        if given:
+            break
         try:
-            given = (home / ".kd-dev-team" / "data-folder").read_text(encoding="utf-8").strip()
+            given = kept.read_text(encoding="utf-8").strip()
         except (OSError, UnicodeDecodeError):
             given = ""
     return pathlib.Path(given) if given else home / ".kd-dev-team"

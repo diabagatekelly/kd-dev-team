@@ -12,7 +12,10 @@ set -u
 say() { printf '%s\n' "$*"; }
 HERE=$(cd "$(dirname "$0")" && pwd)
 # A session's own shell has no data folder named (only a hook has): the startup hook keeps its path.
-[ -n "${CLAUDE_PLUGIN_DATA:-}" ] || { [ -s "$HOME/.kd-dev-team/data-folder" ] && CLAUDE_PLUGIN_DATA=$(cat "$HOME/.kd-dev-team/data-folder") && export CLAUDE_PLUGIN_DATA; }
+# The path is kept for each copy of the plugin, named by the copy's own folder as `startup/allow.py` kept_for names it, and for the whole machine.
+for kept in "$HOME/.kd-dev-team/data-folders/$(cd "$(dirname "$0")/.." && pwd -P | LC_ALL=C sed 's/[^A-Za-z0-9]/-/g')" "$HOME/.kd-dev-team/data-folder"; do
+  [ -n "${CLAUDE_PLUGIN_DATA:-}" ] || { [ -s "$kept" ] && CLAUDE_PLUGIN_DATA=$(cat "$kept") && export CLAUDE_PLUGIN_DATA; } 2>/dev/null
+done
 PAUSE="sh \"$HERE/keep.sh\" pause"
 [ -z "${CLAUDE_PLUGIN_DATA:-}" ] || PAUSE="CLAUDE_PLUGIN_DATA=\"$CLAUDE_PLUGIN_DATA\" $PAUSE"
 HANDOFF=handoff.md

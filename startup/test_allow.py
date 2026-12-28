@@ -492,6 +492,21 @@ class TheBuild(unittest.TestCase):
         (self.project / ".kd-dev-team" / "data-folder").write_text(other.as_posix() + "\n", encoding="utf-8")
         self.assertEqual(self.decided(f"{build} check planning/slice-001", {"HOME": self.project.as_posix()}), "allow")
 
+    def test_the_path_kept_for_this_copy_of_the_plugin_is_read_before_the_one_of_the_whole_machine(self):
+        # Real use, 2026-12-28: two copies of the plugin at work at once, one file for the machine, and the session started last moved the other's
+        # scripts to its own data: a build's commands said the build had not begun.
+        home, mine, theirs = self.project / "home", self.project / "mine", self.project / "theirs"
+        own, machine = allow.kept_for(home, "/where/this copy/is")
+        self.assertEqual(own.as_posix(), (home / ".kd-dev-team" / "data-folders" / "-where-this-copy-is").as_posix())
+        own.parent.mkdir(parents=True)
+        machine.write_text(theirs.as_posix() + "\n", encoding="utf-8")
+        environ = {"HOME": home.as_posix()}
+        self.assertEqual(allow.data_folder(environ, plugin="/where/this copy/is"), theirs, "a copy with no file of its own reads the machine's")
+        own.write_text(mine.as_posix() + "\n", encoding="utf-8")
+        self.assertEqual(allow.data_folder(environ, plugin="/where/this copy/is"), mine)
+        self.assertEqual(allow.data_folder(environ, plugin="/where/another/is"), theirs, "another copy does not read this one's")
+        self.assertEqual(allow.data_folder({**environ, "CLAUDE_PLUGIN_DATA": "/told"}, plugin="/where/this copy/is").as_posix(), "/told")
+
     def test_the_builders_script_begins_by_looking_unasked_and_keeps_the_yes_only_when_asked(self):
         # 0.2.0: one builder builds the slice, and runs one script of its own.
         build = f"python3 -I {self.p('build/build.py')}"
