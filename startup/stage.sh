@@ -58,7 +58,10 @@ LEARN="$(cd "$(dirname "$0")" && pwd)/../learn/learn.py"
 # found by the other (met in the owner's own session, 2026-12-03: the plugin was installed in a running session, the
 # folder was remembered under the home folder, and every hook looked in the data folder and did nothing). The data
 # folder the startup hook kept the path of is used where the shell names none; both places are read.
-[ -n "${CLAUDE_PLUGIN_DATA:-}" ] || { [ -s "$HOME/.kd-dev-team/data-folder" ] && CLAUDE_PLUGIN_DATA=$(cat "$HOME/.kd-dev-team/data-folder") && export CLAUDE_PLUGIN_DATA; } 2>/dev/null
+# The path is kept for each copy of the plugin, named by the copy's own folder as `startup/allow.py` kept_for names it, and for the whole machine.
+for kept in "$HOME/.kd-dev-team/data-folders/$(cd "$(dirname "$0")/.." && pwd -P | LC_ALL=C sed 's/[^A-Za-z0-9]/-/g')" "$HOME/.kd-dev-team/data-folder"; do
+  [ -n "${CLAUDE_PLUGIN_DATA:-}" ] || { [ -s "$kept" ] && CLAUDE_PLUGIN_DATA=$(cat "$kept") && export CLAUDE_PLUGIN_DATA; } 2>/dev/null
+done
 store="${CLAUDE_PLUGIN_DATA:-$HOME/.kd-dev-team}/planning-folders"
 other="$HOME/.kd-dev-team/planning-folders"
 

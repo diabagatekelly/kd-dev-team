@@ -461,17 +461,35 @@ def parts(command):
     return [*found, current], joins
 
 
-def data_folder(environ=None, told=None):
+PLUGIN = pathlib.Path(__file__).resolve().parent.parent
+
+
+def kept_for(home, plugin=PLUGIN):
+    """The files the startup hook keeps the data folder's path in, the first that is there read: the one of this copy of the plugin, named by
+    the copy's own folder, then the one of the whole machine. Two copies of the plugin (one installed, one loaded from a folder) keep their data
+    apart, and with one file for the machine the session started last moved every other session's scripts to its own data: a build's commands
+    then said that the build had not begun (met in real use, 2026-12-28). The hook writes the same name (`hooks/report.sh`)."""
+    own = re.sub(rb"[^A-Za-z0-9]", b"-", pathlib.Path(plugin).as_posix().encode("utf-8")).decode("ascii")
+    return [pathlib.Path(home) / ".kd-dev-team" / "data-folders" / own, pathlib.Path(home) / ".kd-dev-team" / "data-folder"]
+
+
+def kept_path(home, plugin=PLUGIN):
+    for kept in kept_for(home, plugin):
+        try:
+            given = kept.read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeDecodeError):
+            continue
+        if given:
+            return given
+    return ""
+
+
+def data_folder(environ=None, told=None, plugin=PLUGIN):
     """Where this plugin keeps its data, as its other scripts find it: the folder a command or the hook is told (`CLAUDE_PLUGIN_DATA`), else the one
-    the startup hook kept the path of (`~/.kd-dev-team/data-folder`), else `~/.kd-dev-team`."""
+    the startup hook kept the path of for this copy of the plugin (`kept_for`), else `~/.kd-dev-team`."""
     environ = os.environ if environ is None else environ
     home = pathlib.Path(environ.get("HOME") or os.path.expanduser("~"))
-    given = told or environ.get("CLAUDE_PLUGIN_DATA") or ""
-    if not given:
-        try:
-            given = (home / ".kd-dev-team" / "data-folder").read_text(encoding="utf-8").strip()
-        except (OSError, UnicodeDecodeError):
-            given = ""
+    given = told or environ.get("CLAUDE_PLUGIN_DATA") or kept_path(home, plugin)
     return pathlib.Path(given) if given else home / ".kd-dev-team"
 
 

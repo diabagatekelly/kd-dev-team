@@ -501,10 +501,13 @@ def key_store(environ=None):
     """Where keys are kept. A terminal the user opens is not told the plugin's data folder: the startup hook keeps its
     path in the user's home, so a key typed there is found by a run a session starts."""
     environ = os.environ if environ is None else environ
-    home = pathlib.Path(environ.get("HOME") or pathlib.Path.home()) / ".kd-dev-team"
-    kept = home / "data-folder"
-    told = environ.get("CLAUDE_PLUGIN_DATA") or (kept.read_text(encoding="utf-8").strip() if kept.is_file() else "")
-    return pathlib.Path(told or home) / "test-keys"
+    home = pathlib.Path(environ.get("HOME") or pathlib.Path.home())
+    told = environ.get("CLAUDE_PLUGIN_DATA") or ""
+    # Kept for this copy of the plugin, then for the whole machine, as `startup/allow.py` kept_for names them.
+    own = re.sub(rb"[^A-Za-z0-9]", b"-", pathlib.Path(__file__).resolve().parent.parent.as_posix().encode("utf-8")).decode("ascii")
+    for kept in (home / ".kd-dev-team" / "data-folders" / own, home / ".kd-dev-team" / "data-folder"):
+        told = told or (kept.read_text(encoding="utf-8").strip() if kept.is_file() else "")
+    return pathlib.Path(told or home / ".kd-dev-team") / "test-keys"
 
 
 def keys(store=None):

@@ -1,3 +1,4 @@
+import importlib.util
 import os
 import pathlib
 import shutil
@@ -111,6 +112,22 @@ class Plugin(unittest.TestCase):
             self.assertNotIn('"/startup/', again.stdout)
             self.assertEqual((tmp / "home" / ".kd-dev-team" / "data-folder").read_text(encoding="utf-8").strip(), data)
             self.assertEqual(first.stdout.count(data), again.stdout.count(data))
+            # The path is kept for this copy of the plugin too, under the name the scripts look for; a session of another copy that moves the
+            # machine's file moves nothing of this one's (real use, 2026-12-28: a build's commands said the build had not begun).
+            spec = importlib.util.spec_from_file_location("allow_of_the_plugin", plugin / "startup" / "allow.py")
+            allow = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(allow)
+            own, machine = allow.kept_for(tmp / "home")
+            self.assertEqual(own.read_text(encoding="utf-8").strip(), data, "the hook and the scripts name the file the same way")
+            machine.write_text((tmp / "another copy's data").as_posix() + "\n", encoding="utf-8")
+            moved = report()
+            self.assertEqual(moved.stdout.count(data), first.stdout.count(data))
+            self.assertNotIn("another copy's data", moved.stdout)
+            remembered = subprocess.run([shutil.which("sh") or shutil.which("bash"), (plugin / "startup" / "stage.sh").as_posix(), "remember", "planning"],
+                                        cwd=tmp / "project", env=bare, capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(remembered.returncode, 0, remembered.stdout + remembered.stderr)
+            self.assertTrue((tmp / "data" / "planning-folders").is_file(), "a session's own shell finds this copy's data")
+            self.assertFalse((tmp / "another copy's data").exists())
 
     def test_at_startup_the_report_and_the_table_are_two_hooks_each_small_enough_to_reach_a_session_whole(self):
         """Met in the owner's own session (plugin 0.1.5): one hook printed 11.1 KB, and a hook's output over 10,000 characters

@@ -7260,3 +7260,24 @@ asking is listed apart, so it can be overturned.
       takes and looks at every picture and finds a covered mark in one;
       that two readers at once do not meet on one port; that a builder
       reports by the new page.
+164. **Two faults of real use, mended (2026-12-28, 0.2.1).** The first
+    two issues filed from the learning log.
+    - **The data folder's path is kept for each copy of the plugin.**
+      A session's own shell is not told where the plugin keeps its
+      data, so the startup hook keeps the path in the user's home. It
+      was one file for the machine. With two copies of the plugin at
+      work at once (one installed, one loaded from a folder), the
+      session started last moved every other session's scripts to its
+      own data, and a build's commands said the build had not begun.
+      The hook now keeps the path in a file named by the copy's own
+      folder as well, and every script reads that one first
+      (`startup/allow.py` kept_for). The machine's file is still
+      written and read after it, for a shell that names the folder
+      another way.
+    - **A scan of what changed reads the files git does not track
+      yet.** `source.sh scan … --since REF` read a diff, which names no
+      untracked file: the scan before a plan's pull request left out
+      the whole new slice folder and said that no value was written.
+      It now reads every line of each untracked file too, but what git
+      is told to ignore and the copied pages, and its last line says
+      so.

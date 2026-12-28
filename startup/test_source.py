@@ -222,6 +222,28 @@ class Source(unittest.TestCase):
         self.assertEqual(done.returncode, 1, done.stdout)
         self.assertIn("- planning/old.md line 2: a value of column", done.stdout)
 
+    def test_a_file_git_does_not_yet_track_is_scanned_whole_in_a_scan_of_what_changed(self):
+        # Real use, 2026-12-27: the scan before a plan's pull request left out the whole new slice folder, not yet committed, and passed.
+        path = self.machine.root / "ledger.csv"
+        path.write_text("Payee\nLindqvist\nOkafor\n", encoding="utf-8")
+        self.write("planning/old.md", "Nothing of the user's.\n")
+        self.write(".gitignore", "kept out/\n")
+        project = self.machine.project
+        git = lambda *words: subprocess.run(["git", "-C", str(project), *words], check=True, capture_output=True)   # noqa: E731
+        git("init", "-q"); git("add", "-A"); git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "before")
+        self.write("planning/slice 002/new.md", "A first line.\nOkafor, in a folder nothing has committed.\n")
+        self.write("planning/slice 002/pages/copied.md", "Okafor, in a page copied from outside.\n")
+        self.write("kept out/own.md", "Okafor, in a file git is told to ignore.\n")
+        done = self.run_script("scan", path, project, "--since", "HEAD")
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn('- planning/slice 002/new.md line 2: a value of column "Payee"', done.stdout)
+        self.assertNotIn("copied.md", done.stdout)
+        self.assertNotIn("own.md", done.stdout)
+        self.write("planning/slice 002/new.md", "A first line.\nNothing of the user's.\n")
+        done = self.run_script("scan", path, project / "planning", "--since", "HEAD")
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn("in what changed since HEAD and in the files git does not track yet", done.stdout)
+
     def test_what_git_keeps_for_itself_is_not_read(self):
         self.write(".git/COMMIT_EDITMSG", "Okafor\n")
         self.assertEqual(self.run_script("scan", self.sheet, self.machine.project).returncode, 0)

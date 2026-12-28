@@ -5,7 +5,7 @@
 #
 #   source.sh describe FILE [SHEET]  the file's columns, how many rows, what kind of cell each column holds
 #   source.sh scan FILE FOLDER [SHEET] [--since REF]  each place in FOLDER where a value of FILE is written: the file, the line
-#                                  and the column the value is from (with --since, in the lines added since the commit REF
+#                                  and the column the value is from (with --since, in the lines added since the commit REF and in the files git does not track yet
 #                                  alone, as a redraw during a build changes them). Exit 1 when any is found.
 #
 # Reads delimited text (.csv, .tsv, .txt) and a workbook as a spreadsheet program saves it (.xlsx),
@@ -48,14 +48,23 @@ scan() {
     command -v "$tool" >/dev/null 2>&1 || refuse "this machine has no $tool, so nothing could be scanned"
   done
   # The lines read, as `file<TAB>line<TAB>text`: every line of every text file of the folder but what git keeps for itself; or, with
-  # `--since REF` (a redraw during a build), only the lines added since REF. The values go in by the environment, so no value is ever an
-  # argument or a file on disk.
+  # `--since REF` (a redraw during a build), only the lines added since REF, and every line of each file git does not track yet: a diff
+  # names no such file, and a scan before a plan's pull request left out the whole new slice folder and passed (real use, 2026-12-27).
+  # What git is told to ignore is not read: it is never committed. The values go in by the environment, so no value is ever an argument
+  # or a file on disk.
   if [ -n "$since" ]; then
     records=$(cd "$2" && git diff -U0 --no-color "$since" -- . 2>/dev/null | awk '
       /^\+\+\+ / { file = substr($0, 5); sub(/^b\//, "", file); next }
       /^@@/ { split($3, at, ","); line = substr(at[1], 2) + 0; next }
       /^\+/ { printf "%s\t%d\t%s\n", file, line, substr($0, 2); line++ }') \
       || refuse "git could not say what changed in ${2} since $since"
+    new=$(cd "$2" && under=$(git rev-parse --show-prefix 2>/dev/null) && git -c core.quotepath=off ls-files --others --exclude-standard -- . 2>/dev/null \
+      | while IFS= read -r file; do
+          case "$file" in (pages/*|*/pages/*) continue ;; esac   # an opening bracket too: an older bash reads a lone `)` as the end of `$(`
+          grep -Iq . "$file" 2>/dev/null || continue
+          NAME="$under$file" awk '{ printf "%s\t%d\t%s\n", ENVIRON["NAME"], FNR, $0 }' "$file" 2>/dev/null
+        done) || refuse "git could not say which files of ${2} it does not track yet"
+    records=$(printf '%s\n%s\n' "$records" "$new")
   else
     records=$(cd "$2" && find . -type f ! -path './.git/*' ! -path '*/.git/*' ! -path '*/pages/*' ! -path './pages/*' -exec grep -Il . {} + 2>/dev/null \
       | sed 's|^\./||' | sort | xargs awk '{ printf "%s\t%d\t%s\n", FILENAME, FNR, $0 }' 2>/dev/null)
@@ -96,7 +105,7 @@ scan() {
     say "- $(say "$found" | wc -l | tr -d ' ') place(s) hold a value of $(basename "$1"): each is rewritten with an invented value, or allowed by the user in so many words"
     exit 1
   fi
-  say "- no value of $(basename "$1") is written in $2${since:+ in what changed since $since}"
+  say "- no value of $(basename "$1") is written in $2${since:+ in what changed since $since and in the files git does not track yet}"
 }
 
 case "${1:-}" in
