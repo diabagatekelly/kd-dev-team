@@ -7281,3 +7281,25 @@ asking is listed apart, so it can be overturned.
       It now reads every line of each untracked file too, but what git
       is told to ignore and the copied pages, and its last line says
       so.
+165. **What the gate check plants passes the project's own formatter
+    and linter (2026-12-30, 0.2.2).** In four real builds in a row
+    every kind of gate was recorded "not proved": the check failed as
+    much with every fault taken out, on the planted files themselves.
+    Three causes, each seen on the project's own tools, in a copy of it:
+    - **Written as the product is written.** The planted TypeScript had
+      no semicolons, single quotes and two spaces, whatever the product
+      used, and the format check failed on it. It is now written with
+      the product's own semicolons, quotes and indent, read from its
+      files (`build.py` style_of, styled).
+    - **The copy is a table, not a function.** The duplicated block was
+      a function of twelve branches, which a limit on complexity fails
+      with the copy taken out. It is now a table of 36 rows: no branch
+      and no function, and still some 40 lines for a duplication tool.
+    - **The planted test is called as the project's tests are**
+      (awaited, or marked void), where a linter asks that of a promise.
+    Tried on the real project's tools: with the controls planted its
+    format, lint, types, unused, duplication and test commands all
+    pass, and each fault makes only its own command fail. Not done: the
+    planted code is not run through the project's formatter itself, so
+    a rule beyond those three (a shorter line, another order of
+    imports) can still fail a control; the record then says so, as now.

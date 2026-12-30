@@ -935,7 +935,9 @@ def written_test(text, tongue, name, title, pairs, imports=()):
         return ""
     heads = "".join(f"import {{ {', '.join(names)} }} from '{module}'\n" if len(names) < 4 else "import {\n" + "".join(f"  {name},\n" for name in names) + f"}} from '{module}'\n"
                     for module, names in imports)
-    says = lambda form: f"test('kd-gate-{name}: {title}', () => {{\n" + "".join(f"  {form % (what, equals)}\n" for what, equals in pairs) + "})\n"      # noqa: E731
+    calls = collections.Counter(re.findall(r"^(await |void |)(?:test|it)\(", text, re.M))
+    called = calls.most_common(1)[0][0] if calls else ""      # as the project's own tests are called: a linter may ask that a test's promise be awaited
+    says = lambda form: f"{called}test('kd-gate-{name}: {title}', () => {{\n" + "".join(f"  {form % (what, equals)}\n" for what, equals in pairs) + "})\n"      # noqa: E731
     for tool, head in (("vitest", "import { expect, test } from 'vitest'\n"), ("@jest/globals", "import { expect, test } from '@jest/globals'\n"),
                        ("bun:test", "import { expect, test } from 'bun:test'\n")):
         if re.search(rf"""from\s+['"]{re.escape(tool)}['"]""", text):
@@ -1011,13 +1013,13 @@ def plants(read, build):
     limited = bool(re.search(r"threshold|fail[_-]under|check-coverage|min-coverage|--100\b|--test-coverage-(lines|branches|functions)", limits, re.I))
     # A limit on the whole of the code is not reached by a few lines: as many lines no test runs as the product has, in functions too small to trip another gate.
     many = max(1, sum(1 for path in files for line in (machinery.text_of({"project": build.project}, path) or "").splitlines() if line.strip()) // 3)
-    # What the planted test asks: a name is used (`count`), or a function run on each seats from 0 to 19, every branch of a planted copy (`each_of`).
+    # What the planted test asks: a name is used (`count`).
     count = (lambda name: f"len([{name}])") if tongue == "py" else (lambda name: f"[{name}].length")      # noqa: E731
-    each_of = (lambda name: f"len(list(map({name}, range(20))))") if tongue == "py" else (lambda name: f"Array.from({{ length: 20 }}, (_, seats) => {name}(seats)).length")      # noqa: E731
     if tongue == "py":
-        body = "".join(f"    if seats == {number}:\n        total = total + seats * {number + 3}\n" for number in range(1, 19))
-        other = "".join(f"    if seats == {number}:\n        total = total - {number}\n" for number in range(1, 19))     # as long, and like the first in nothing
-        twin = lambda name, lines=body: f"def {name}(seats):\n    total = 0\n{lines}    return total\n"      # noqa: E731
+        # A table, with no branch and no function: a copy that a limit on complexity or on a function's length fails on proves nothing of copies.
+        body = "".join(f'    "seat{number}": {number + 3},\n' for number in range(1, 37))
+        other = "".join(f'    "row{number}": {-number},\n' for number in range(1, 37))     # as long, and like the first in nothing
+        twin = lambda name, lines=body: f"{name} = {{\n{lines}}}\n"      # noqa: E731
         found = [{"kind": "types", "what": "a text given where a number is declared", "files": {at("kd_gate_types"): 'KD_GATE_TYPES: int = "kd-gate"\n'},
                   "control": {at("kd_gate_types"): "KD_GATE_TYPES: int = 1\n"}, "used": (["KD_GATE_TYPES"], [(count("KD_GATE_TYPES"), "1")]),
                   "says": r"incompatible type|\[assignment\]|reportAssignmentType|is not assignable|type.{0,20}mismatch"},
@@ -1026,7 +1028,7 @@ def plants(read, build):
                   "says": r"\bF401\b|unused-import|\bW0611\b|imported but unused"},
                  {"kind": "duplicate", "what": "one block of some 40 lines written twice", "files": {at("kd_gate_duplicate_a"): twin("kd_gate_duplicate_a"), at("kd_gate_duplicate_b"): twin("kd_gate_duplicate_b")},
                   "control": {at("kd_gate_duplicate_a"): twin("kd_gate_duplicate_a"), at("kd_gate_duplicate_b"): twin("kd_gate_duplicate_b", other)},
-                  "used": (["kd_gate_duplicate_a", "kd_gate_duplicate_b"], [(each_of("kd_gate_duplicate_a"), "20"), (each_of("kd_gate_duplicate_b"), "20")]),
+                  "used": (["kd_gate_duplicate_a", "kd_gate_duplicate_b"], [(count("kd_gate_duplicate_a"), "1"), (count("kd_gate_duplicate_b"), "1")]),
                   "says": r"duplicat|jscpd|clones? found|copy.?paste|similar lines|\bR0801\b"}]
         new_test = sample and (sample[0].rpartition("/")[0], "kd_gate_fails_test.py" if sample[0].endswith("_test.py") else "test_kd_gate_fails.py")
         no_test = "".join(f"\n\ndef kd_gate_no_test_{number}(seats):\n    if seats > {number}:\n        return seats * {number + 9}\n    return seats * {number + 10}\n" for number in range(many))
@@ -1034,9 +1036,9 @@ def plants(read, build):
         uses_name = loads and ("kd_gate_uses_test.py" if loads[0].endswith("_test.py") else "test_kd_gate_uses.py")
     else:
         typed = tongue == "ts"
-        body = "".join(f"  if (seats === {number}) {{\n    total = total + seats * {number + 3}\n  }}\n" for number in range(1, 13))
-        other = "".join(f"  if (seats === {number}) {{\n    total = total - {number}\n  }}\n" for number in range(1, 13))
-        twin = lambda name, lines=body: f"export function {name}(seats{': number' if typed else ''}){': number' if typed else ''} {{\n  let total = 0\n{lines}  return total\n}}\n"      # noqa: E731
+        body = "".join(f"  seat{number}: {number + 3},\n" for number in range(1, 37))
+        other = "".join(f"  row{number}: {-number},\n" for number in range(1, 37))
+        twin = lambda name, lines=body: f"export const {name} = {{\n{lines}}}\n"      # noqa: E731
         found = ([{"kind": "types", "what": "a text given where a number is declared", "files": {at("kd-gate-types"): "export const kdGateTypes: number = 'kd-gate'\n"},
                    "control": {at("kd-gate-types"): "export const kdGateTypes: number = 1\n"}, "used": (["kdGateTypes"], [(count("kdGateTypes"), "1")]),
                    "says": r"error TS\d+|\bTS2322\b|is not assignable"}] if typed else [])
@@ -1047,7 +1049,7 @@ def plants(read, build):
                    "says": r"unused|never (used|read)|\bknip\b|dead code|unimported|ts-prune"},
                   {"kind": "duplicate", "what": "one block of some 40 lines written twice", "files": {at("kd-gate-duplicate-a"): twin("kdGateDuplicateA"), at("kd-gate-duplicate-b"): twin("kdGateDuplicateB")},
                    "control": {at("kd-gate-duplicate-a"): twin("kdGateDuplicateA"), at("kd-gate-duplicate-b"): twin("kdGateDuplicateB", other)},
-                   "used": (["kdGateDuplicateA", "kdGateDuplicateB"], [(each_of("kdGateDuplicateA"), "20"), (each_of("kdGateDuplicateB"), "20")]),
+                   "used": (["kdGateDuplicateA", "kdGateDuplicateB"], [(count("kdGateDuplicateA"), "1"), (count("kdGateDuplicateB"), "1")]),
                    "says": r"duplicat|jscpd|clones? found|copy.?paste"}]
         new_test = sample and (sample[0].rpartition("/")[0], "kd-gate-fails." + sample[0].rsplit("/", 1)[-1].split(".", 1)[-1])
         no_test = "".join(f"\nexport function kdGateNoTest{number}(seats{': number' if typed else ''}){': number' if typed else ''} {{\n  if (seats > {number}) {{\n    return seats * {number + 9}\n  }}\n"
@@ -1094,25 +1096,56 @@ def laid(chosen):
                 imports.setdefault(module, []).extend(name for name in names if name not in imports.get(module, []))
             asked += uses["fault" if itself else "control"]
     if asked:
-        parts.append({"files": {uses["at"]: written_test(uses["sample"], uses["tongue"], "uses", "the planted code is loaded", asked, list(imports.items()))}, "onto": None})
+        parts.append({"files": {uses["at"]: written_test(uses["sample"], uses["tongue"], "uses", "the planted code is loaded", asked, sorted(imports.items()))}, "onto": None})
     return parts
 
 
-class planted:
-    """Faults put into a clean copy, and taken out again on the way out."""
+SCRIPT = re.compile(r"\.[cm]?[jt]sx?$")
 
-    def __init__(self, copy, faults):
-        self.copy, self.faults, self.was = pathlib.Path(copy), faults, {}
+
+def style_of(texts):
+    """How a product's TypeScript or JavaScript is written, from its files' texts: {"semicolons", "quote", "indent"}. What is planted is
+    written the same way, so that a check of format passes on it (four real builds, 2026-12-28 and 29: it failed on the planted files with
+    every fault taken out, and no gate was proved)."""
+    lines = [line for text in texts for line in text.splitlines()]
+    ends = [line.rstrip()[-1] for line in lines if re.match(r"\s*(import|export const|const|let|return)\b", line) and line.rstrip()[-1] not in "{,(["]
+    quotes = collections.Counter(found for line in lines for found in re.findall(r"""\bfrom\s+(['"])""", line)) or collections.Counter(found for line in lines for found in re.findall(r"""['"]""", line))
+    indents = collections.Counter(re.match(r"\s+", after).group() for before, after in zip(lines, lines[1:])
+                                  if before.rstrip().endswith("{") and not before[:1].isspace() and after[:1].isspace() and after.strip())
+    return {"semicolons": ends.count(";") * 2 > len(ends), "quote": '"' if quotes['"'] > quotes["'"] else "'", "indent": indents.most_common(1)[0][0] if indents else "  "}
+
+
+def styled(text, style):
+    """A planted text (written with no semicolons, single quotes and two spaces) written as the product's own code is."""
+    lines, table = [], False
+    for line in text.splitlines():
+        body = line.lstrip(" ").replace("'", style["quote"])
+        ends_table = table and body == "}"      # a value's closing brace ends a statement; a function's or a branch's does not
+        table = body.endswith("= {") or (table and not ends_table)
+        if style["semicolons"] and body and not body.endswith(("{", ",", ";")) and (body != "}" or ends_table):
+            body += ";"
+        lines.append(style["indent"] * ((len(line) - len(line.lstrip(" "))) // 2) + body)
+    return "\n".join(lines) + ("\n" if text.endswith("\n") else "")
+
+
+class planted:
+    """Faults put into a clean copy, and taken out again on the way out. TypeScript and JavaScript are written as the copy's own code is."""
+
+    def __init__(self, copy, faults, style=None):
+        self.copy, self.faults, self.was, self.style = pathlib.Path(copy), faults, {}, style
+
+    def written(self, path, text):
+        return styled(text, self.style) if self.style and SCRIPT.search(str(path)) else text
 
     def __enter__(self):
         for fault in self.faults:
             for path, text in fault["files"].items():
-                machinery.write(self.copy / path, text)
+                machinery.write(self.copy / path, self.written(path, text))
             if fault["onto"]:
                 path = self.copy / fault["onto"][0]
                 self.was[path] = path.read_bytes()
                 with open(path, "a", encoding="utf-8", newline="\n") as kept:
-                    kept.write(fault["onto"][1])
+                    kept.write(self.written(path, fault["onto"][1]))
         return self
 
     def __exit__(self, *_error):
@@ -1171,6 +1204,7 @@ def gated(read, build, records, out):
     if not check:
         raise Stopped("the stack names no check command under `## Commands`: that goes back to the stack stage")
     tongue, faults = plants(read, build)
+    style = style_of([machinery.text_of({"project": build.project}, path) or "" for path in product_files(read, build, {"ts", "tsx", "js", "mjs", "jsx", "cjs"})])
     record = {"commit": head, "language": tongue, "found": {}, "at": machinery.now()}
     if not tongue:
         print("Not proved for this language: the faults this script plants are written in TypeScript, JavaScript and Python. Each gate of the check is then "
@@ -1195,7 +1229,7 @@ def gated(read, build, records, out):
               + ", and first with each fault taken out. It takes about " + ("three checks" if leaves else f"{len(todo) + 1} checks") + ".", file=out, flush=True)
 
         def run(command, chosen):
-            with planted(copy, laid(chosen)):
+            with planted(copy, laid(chosen), style):
                 return clean.shell(command, timeout=1800 if leaves else 3600, at=copy)
 
         def weigh(fault, command, code, said, base):
@@ -1208,7 +1242,7 @@ def gated(read, build, records, out):
                 doubt.setdefault(fault["kind"], f"the check failed with it, in words that name no fault of this kind (it ended: {machinery.last(said, 160)}): seen by hand, once")
 
         controls = [(fault, False) for fault in todo]
-        with planted(copy, laid(controls)):
+        with planted(copy, laid(controls), style):
             bases = {command: clean.shell(command, timeout=1800 if leaves else 3600, at=copy) for command in commands}
         never = set(leaves)
         if leaves:
@@ -1217,7 +1251,7 @@ def gated(read, build, records, out):
                 if not round_:
                     continue
                 twice = []      # a script that names two faults may fail on one and only print the other (a tool told to end with 0): each is run alone
-                with planted(copy, laid([(fault, fault in round_) for fault in todo])):
+                with planted(copy, laid([(fault, fault in round_) for fault in todo]), style):
                     for name, command in zip(leaves, commands):
                         if late():
                             break

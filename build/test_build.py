@@ -110,7 +110,7 @@ class Owner(ts.Fake):
         """{the kind of a fault `gates` planted in this clean copy: its file}; a function no test runs is put at the end of a file there already. A
         control (the same file with its fault taken out) and the planted test that loads the planted code are no fault."""
         faults = {"types": lambda text: "kd-gate'" in text or 'kd-gate"' in text, "lint": lambda text: "debugger" in text or "import os" in text,
-                  "unused": lambda text: True, "duplicate": lambda text: "total + seats" in text, "fails": lambda text: re.search(r"toBe\(2\)|1 == 2|\(1, 2\)", text)}
+                  "unused": lambda text: True, "duplicate": lambda text: "seat1" in text, "fails": lambda text: re.search(r"toBe\(2\)|1 == 2|\(1, 2\)", text)}
         found = {}
         for path in sorted(pathlib.Path(at).rglob("*")):
             if not re.search(r"kd[-_]gate[-_]", path.name) or "building" in path.parts or re.search(r"kd[-_]gate[-_]duplicate[-_]a|kd[-_]gate[-_]uses", path.name):
@@ -698,7 +698,7 @@ class Gates(Building):
             return 2, "src/kd-gate-types.ts(1,14): error TS2322: Type 'string' is not assignable to type 'number'."
         unused = sorted(path for path in planted if not re.search(r"kd-gate-(uses|fails)", path) and pathlib.PurePosixPath(path).stem not in uses)
         copies = ("Clone found (typescript): src/kd-gate-duplicate-a.ts [2:1 - 38:2] and src/kd-gate-duplicate-b.ts [2:1 - 38:2]\nFound 1 clones."
-                  if "total + seats" in planted.get("src/kd-gate-duplicate-b.ts", "") else "Found 0 clones.")
+                  if "seat1" in planted.get("src/kd-gate-duplicate-b.ts", "") else "Found 0 clones.")
         if unused:
             return 1, f"Unused files ({len(unused)})\n" + "\n".join(unused) + "\n" + copies
         if any("toBe(2)" in text for text in planted.values()):
@@ -738,7 +738,7 @@ class Gates(Building):
         def says(command, at):
             code, said = check_says(command, at)
             copy = pathlib.Path(at) / "src/kd-gate-duplicate-b.ts"
-            twice = command.endswith("check:static") and copy.exists() and "total + seats" in copy.read_text(encoding="utf-8")
+            twice = command.endswith("check:static") and copy.exists() and "seat1" in copy.read_text(encoding="utf-8")
             return code, said + ("\nClone found (typescript): src/kd-gate-duplicate-a.ts and src/kd-gate-duplicate-b.ts" if twice else "")
         command_of = build.planned.command_of
         with mock.patch.object(build.planned, "command_of", lambda read, name: {"check": "pnpm run check", "install": ""}.get(name, command_of(read, name))), \
@@ -766,6 +766,40 @@ class Gates(Building):
         self.assertNotIn("kd_gate_no_test_0(", uses, "code no test runs is named and not run")
         self.assertIn("kd_gate_no_test_0(0) + kd_gate_no_test_0(1000000)", build.laid([(fault, False) for fault in faults])[-1]["files"]["tests/test_kd_gate_uses.py"])
         compile(uses, "uses", "exec")
+
+    def test_what_is_planted_is_written_as_the_products_own_code_is_so_that_a_format_check_passes_on_the_controls(self):
+        # Four real builds, 2026-12-28 and 29: the project's formatter asked for semicolons, the planted files had none, the check failed as much
+        # with every fault taken out, and every kind of gate was left "not proved".
+        def formatted_then_types(planted, _uses):
+            for path, text in sorted(planted.items()):
+                for line in text.splitlines():
+                    if line.strip() and not line.rstrip().endswith((";", "{", ",")) and line.strip() != "}" or "'" in line or re.match(r"^(  )*\S", line) and line.startswith(" "):
+                        return 1, f"check:format: {path} format\nFormatter would have printed the following content:\n{line}"
+            if any('"kd-gate"' in text for text in planted.values()):
+                return 2, "src/kd-gate-types.ts(1,14): error TS2322: Type 'string' is not assignable to type 'number'."
+            return 0, ""
+        said = self.found_by(formatted_then_types, {"src/price.ts": 'import { rate } from "./rate";\n\nexport function price(seats: number): number {\n\tif (seats > 9) {\n\t\treturn seats * rate;\n\t}\n'
+                                                                    '\treturn seats * 10;\n}\n', "src/rate.ts": "export const rate = 9;\n",
+                                                    "tests/price.test.ts": 'import { expect, test } from "vitest";\nimport { price } from "../src/price";\n\n'
+                                                                           'test("a seat costs 10", () => {\n\texpect(price(1)).toBe(10);\n});\n'})
+        self.assertIn("- types (a text given where a number is declared): caught by `sh check.sh`\n", said)
+        self.assertNotIn("fails as much with the fault taken out", said)
+        self.assertEqual(build.styled("export function a(): number {\n  let total = 0\n  if (total === 1) {\n    debugger\n  }\n  return [total].length\n}\n"
+                                      "test('it', () => {\n  expect(a()).toBe(0)\n})\n", {"semicolons": False, "quote": "'", "indent": "  "}),
+                         "export function a(): number {\n  let total = 0\n  if (total === 1) {\n    debugger\n  }\n  return [total].length\n}\ntest('it', () => {\n  expect(a()).toBe(0)\n})\n",
+                         "a product written as the planted code is leaves it as it was")
+        semicolons = {"semicolons": True, "quote": '"', "indent": "\t"}
+        self.assertEqual(build.styled("export const a = {\n  seat1: 4,\n}\nexport function b() {\n  if (a) {\n    return 'b'\n  }\n}\n", semicolons),
+                         'export const a = {\n\tseat1: 4,\n};\nexport function b() {\n\tif (a) {\n\t\treturn "b";\n\t}\n}\n', "a value's closing brace ends a statement")
+        # The same builds: the planted copy was a function of twelve branches, which the linter's limit on complexity failed with the copy taken
+        # out; and the planted test was not awaited where every test of the project is, which the linter's rule on promises failed.
+        tongue, faults = build.plants(self.read(), self.machine.within(self.copy))
+        copy = next(fault for fault in faults if fault["kind"] == "duplicate")
+        self.assertNotRegex("".join([*copy["files"].values(), *copy["control"]["files"].values()]), r"\bif\b|function", "a copy holds no branch and no function")
+        self.assertEqual(len(next(iter(copy["files"].values())).splitlines()), 38)
+        awaited = "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\n\nawait test('a', () => {\n  assert.equal(1, 1);\n});\n"
+        self.assertIn("\nawait test('kd-gate-fails: ", build.test_template(awaited, "ts"))
+        self.assertIn("\ntest('kd-gate-fails: ", build.test_template(awaited.replace("await test", "test"), "ts"))
 
     def test_a_check_that_fails_for_another_reason_does_not_prove_a_gate(self):
         records = self.begun()
