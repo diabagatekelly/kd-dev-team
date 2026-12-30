@@ -1047,6 +1047,35 @@ class Stage(unittest.TestCase):
         self.assertNotIn("steer.py", out)
         self.assertNotIn("not built yet", out)
 
+    def test_a_built_slice_whose_builds_worktree_still_stands_is_closed_by_its_command_and_one_not_built_is_left(self):
+        # Six real builds, to 2026-12-29: each worktree and branch still on the machine after its pull request had merged (0.2.3).
+        self.planned(the_set(row(1, "built", "record-a-loan"), row(2, "chosen", "record-a-return, see-who-has-it", on="1")),
+                     slices={1: the_slice("record-a-loan / 1"), 2: the_slice("record-a-return / 1", number=2)},
+                     list_text=LIST.replace("[ ] **record-a-loan**", "[x] **record-a-loan**"))
+        self.committed()
+        for branch in ("build/slice-001", "build/slice-001-again", "build/slice-002", "fix/slice-001"):
+            self.machine.git("worktree", "add", "-q", "-b", branch, (self.machine.root / "builds" / branch.replace("/", "-")).as_posix())
+        plugin = self.machine.root / "plugin"
+        shutil.copytree(pathlib.Path(__file__).resolve().parent, plugin / "startup", ignore=shutil.ignore_patterns("test_*", "standin*", "__pycache__"))
+        report = lambda: self.machine.run((plugin / "startup" / "stage.sh").as_posix(), "report").stdout   # noqa: E731
+        self.assertNotIn("not closed", report(), "a copy of the startup scripts with no build beside it has no command to close with")
+        (plugin / "build").mkdir()
+        (plugin / "build" / "build.py").write_text("", encoding="utf-8")
+        (plugin / "skills" / "build").mkdir(parents=True)
+        (plugin / "skills" / "build" / "SKILL.md").write_text("---\nname: build\n---\n", encoding="utf-8")
+        out = report()
+        (plugin / "here.sh").write_text('cd "$1" && pwd\n', encoding="utf-8", newline="\n")
+        spelled = self.machine.run((plugin / "here.sh").as_posix(), (plugin / "startup").as_posix()).stdout.strip()
+        build = f'python3 -I "{spelled}/../build/build.py"'
+        self.assertIn("- the build of slice 1 is merged and not closed, its worktree still on this machine: closed now, unasked, with: "
+                      f"{build} close planning/slice-001\n"
+                      "- the build of slice 1 (again) is merged and not closed, its worktree still on this machine: closed now, unasked, with: "
+                      f"{build} close planning/slice-001 --as again\n"
+                      "  closing keeps the build's records, then removes the worktree, its local branch and what was left running in it, and says what it left\n", out)
+        self.assertNotIn("slice-002", out.split("not closed")[1].split("closing keeps")[0] + out.split("closing keeps")[1].split("\n")[0])
+        self.assertEqual(out.count("is merged and not closed"), 2)
+        self.assertNotIn("coming-back", out, "closing a build is no coming-back to the slices")
+
     def test_a_slice_that_went_live_at_its_merge_is_said_until_its_smoke_test_has_passed_at_the_live_address(self):
         # Decision 162: a real product went live only when its pull request was merged, and nobody tried it at its real address.
         self.plan_drawn()

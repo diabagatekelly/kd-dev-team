@@ -87,6 +87,15 @@ file read.
         in pull-request.md and the notes after it (cut to what the code host takes), and watches its checks for N minutes (30).
         Changes: the remote branch, the issues and the pull request. Says no when: `ready` has not said yes of the head commit, or the
         pull request has no text. Where the ground says the product goes live at the merge, it says the smoke test is run after the merge.
+        Where no criterion is noted as not built, it first marks the slice built in the set of slices and checks the box of each requirement
+        the slice finishes, in a commit of its own on the build's branch: merging the pull request is then what marks them.
+    python3 -I build.py close SLICE
+        Does: once the owner has merged the pull request, keeps the build's records in the plugin's data folder (`records` in the slice's
+        build folder there, with closed.json: when it was merged, when closed, what was removed and left), then removes the worktree, the
+        local branch, and the processes left running inside the worktree that have no terminal.
+        Changes: this machine only, and nothing in the owner's accounts. Says no, and removes nothing, when: no pull request was opened,
+        the code host does not say it is merged, the product goes live at the merge and no smoke test has passed since, or the records
+        could not all be kept. A worktree that holds a file in no commit, or a head that is not the commit merged, is left and named.
 
 Three commands refuse: `begin`, `ground` as said above, and `deliver` without a ready that said yes. Every other reports what it found and what to do next, and ends with 0
 unless it could not run.
@@ -100,6 +109,9 @@ import os
 import pathlib
 import re
 import shlex
+import shutil
+import signal
+import subprocess
 import struct
 import sys
 import time
@@ -335,7 +347,9 @@ def covers(read):
             + (f" (`{install}`)" if install else ""),
             (f"two readers' sessions, started at once by `read`, each in a clean copy of its own: {AS_YOU}" if planned.has_screens(read) else
              f"one reader's session, started by `read` in a clean copy: {AS_YOU}"),
-            "the branch sent, the pull request opened, the saved questions filed as issues, and its checks watched, with your own `gh` and `git`"]
+            "the branch sent, the pull request opened, the saved questions filed as issues, and its checks watched, with your own `gh` and `git`",
+            "once you have merged the pull request: the build's records kept in this plugin's data folder, then that worktree, its local branch and "
+            "what the build left running in it removed (`close`)"]
 
 
 # What `begin` says of each later command: what it does, how long it may take, and what makes it say no.
@@ -362,7 +376,11 @@ COMMANDS = (
                   "Runs the mutation only where this build has no measure of it yet (after a mend to a rule, measure again yourself), and the gates only where a file that may hold one changed."),
     ("read", (), "one reader in a clean copy without the plan; prints what they showed by running it. About a quarter of an hour."),
     ("deliver", (), "refused unless `ready` said yes of the head commit and pull-request.md has text: the branch sent, `saved` notes filed as issues, the pull request "
-                    "opened with its notes, its checks watched."))
+                    "opened with its notes, its checks watched. Where every criterion is built, the slice is marked built and its requirement's box checked in a "
+                    "commit of its own, so that the merge is what marks them."),
+    ("close", (), "once the owner has merged the pull request, run from the project's folder: the build's records kept in the plugin's data folder, then this "
+                  "worktree, its local branch and what was left running in it removed. Seconds. Removes nothing while the pull request is not merged, and "
+                  "leaves and names what it cannot tell to be the build's."))
 # What `begin` says of `read` where the slice has screens, in place of the line above.
 TWO_READ = ("two readers at once, each in a clean copy without the plan: one runs it as a stranger would, the other only looks at its screens; prints "
             "what each showed and how each ended. About a quarter of an hour.")
@@ -2293,6 +2311,237 @@ def file_issues(machine, records, issues, out):
     return made
 
 
+# --- the marks, and the closing -------------------------------------------------------------------------------------------------------
+
+CLOSED = "closed.json"              # beside the records kept: the pull request, when it was merged, when the build was closed, what was removed and left
+KEPT = "records"                    # in the slice's build folder on this machine: the build's records, kept when the build is closed
+
+
+def number_of(read):
+    return int(re.sub(r"\D", "", read["folder"].name) or 0)
+
+
+def marked_texts(set_text, list_text, number):
+    """(the set of slices with slice `number` said built, the list of requirements with the box checked of each of its items whose every slice is
+    built, those items): the two marks the startup report otherwise leaves due after a merge, made as it reads them."""
+    lines, columns, covers, mine = set_text.split("\n"), None, {}, []
+    for at, line in enumerate(lines):
+        if not line.lstrip().startswith("|"):
+            continue
+        cells = line.split("|")
+        plain = [re.sub(r"[`*]", "", cell).strip() for cell in cells]
+        if columns is None:
+            low = [cell.lower() for cell in plain]
+            items = next((place for place, cell in enumerate(low) if re.fullmatch(r"items?", cell)), None)
+            if "#" in low and "state" in low and items is not None:
+                columns = (low.index("#"), items, low.index("state"))
+            continue
+        if len(cells) <= max(columns) or not plain[columns[0]].isdigit():
+            continue
+        names = [hit.group(0) for hit in (re.match(r"[a-z0-9]+(-[a-z0-9]+)*", each.strip()) for each in plain[columns[1]].split(",")) if hit]
+        if int(plain[columns[0]]) == number:
+            mine = names
+            if not plain[columns[2]].lower().startswith("built"):
+                cells[columns[2]] = " built "
+                lines[at] = "|".join(cells)
+        for name in names:
+            covers.setdefault(name, []).append(int(plain[columns[0]]) == number or plain[columns[2]].lower().startswith("built"))
+    whole = [name for name in mine if all(covers[name])]
+    for name in whole:
+        list_text = re.sub(rf"(?m)^([ \t]*[-*] \[) (\][ \t]+[`*]*{re.escape(name)}(?![a-z0-9-]))", r"\1x\2", list_text)
+    return "\n".join(lines), list_text, whole
+
+
+def mark_files(read, tree):
+    """(the latest set of slices, the latest list of requirements) in a tree, as the startup report picks them; None for one that is not there."""
+    planning = pathlib.Path(tree) / machinery.relative(read, read["planning"])
+    sets, lists = sorted(planning.glob("[0-9][0-9][0-9]_slices*.md")), sorted(planning.glob("[0-9][0-9][0-9]_requirements.md"))
+    return (sets[-1] if sets else None), (lists[-1] if lists else None)
+
+
+def only_marks(read, build, since, head):
+    """Whether `head` stands on `since` with nothing changed between them but the set of slices and the list of requirements."""
+    if not since or build.git("merge-base", "--is-ancestor", since, head)[0] != 0:
+        return False
+    names = {path.relative_to(build.project).as_posix() for path in mark_files(read, build.project) if path}
+    code, said = build.git("diff", "--name-only", since, head)
+    return code == 0 and all(line.strip() in names for line in said.splitlines() if line.strip())
+
+
+def marked(read, build, notes, out):
+    """The slice said built in the set, and the box checked of each requirement it finishes, in a commit of their own on the build's branch, so
+    that merging the pull request is what marks them. Nothing where a criterion is noted as not built, or where the set is not read."""
+    number, (set_, list_) = number_of(read), mark_files(read, build.project)
+    if set_ is None:
+        return
+    left = [row["name"] for row in criteria(read) if any(said_in_notes(notes, name, ("not-built",)) for name in row["names"])]
+    if left:
+        print(f"Slice {number} is not marked built: {len(left)} of its criteria are noted as not built ({', '.join(left[:SHOWN])}).", file=out, flush=True)
+        return
+    was, list_was = set_.read_text(encoding="utf-8"), list_.read_text(encoding="utf-8") if list_ else ""
+    now, list_now, whole = marked_texts(was, list_was, number)
+    changed = [path for path, old, new in ((set_, was, now), (list_, list_was, list_now)) if path and old != new]
+    if not changed:
+        return
+    for path, new in ((set_, now), (list_, list_now)):
+        if path in changed:
+            machinery.write(path, new)
+    names = [path.relative_to(build.project).as_posix() for path in changed]
+    code, said = build.git("add", "--", *names)
+    code, said = build.git("commit", "-q", "-m", f"Mark slice {number} built", "--", *names) if code == 0 else (code, said)
+    if code != 0:
+        build.git("checkout", "--", *names)
+        print(f"Slice {number} could not be marked built ({machinery.last(said)}): the startup report says what is due after the merge.", file=out, flush=True)
+        return
+    print(f"Slice {number} is marked built in {names[0]}" + (f", and the box checked of {', '.join(whole)}" if list_ in changed else "")
+          + ", in a commit of its own: merging the pull request is what marks it.", file=out, flush=True)
+
+
+def running_in(tree):
+    """[(the number of a process whose working folder is inside `tree`, whether it has a terminal, its command)], or None where this system
+    cannot say. This process and those it came from are left out."""
+    tree = pathlib.Path(tree).resolve()
+    if os.name == "nt":
+        return None
+    def run(*command):
+        try:
+            return subprocess.run(command, capture_output=True, text=True, timeout=60, check=False).stdout
+        except (OSError, subprocess.SubprocessError):
+            return None
+    said = run("ps", "-axo", "pid=,ppid=,tty=,command=")
+    if said is None:
+        return None
+    known = {}
+    for line in said.splitlines():
+        parts = line.split(None, 3)
+        if len(parts) == 4 and parts[0].isdigit():
+            known[int(parts[0])] = (int(parts[1]) if parts[1].isdigit() else 0, parts[2] not in ("?", "??", "-"), parts[3])
+    folders = {}
+    if pathlib.Path("/proc/self/cwd").exists():
+        for pid in known:
+            try:
+                folders[pid] = os.readlink(f"/proc/{pid}/cwd")
+            except OSError:
+                pass
+    else:
+        listed, pid = run("lsof", "-a", "-d", "cwd", "-Fpn"), None
+        if listed is None:
+            return None
+        for line in listed.splitlines():
+            if line.startswith("p") and line[1:].isdigit():
+                pid = int(line[1:])
+            elif line.startswith("n") and pid is not None:
+                folders[pid] = line[1:]
+    mine, pid = set(), os.getpid()
+    while pid and pid not in mine:
+        mine.add(pid)
+        pid = known.get(pid, (0,))[0]
+    found = []
+    for pid, folder in sorted(folders.items()):
+        try:
+            inside_ = pathlib.Path(folder).resolve() == tree or tree in pathlib.Path(folder).resolve().parents
+        except OSError:
+            inside_ = False
+        if inside_ and pid in known and pid not in mine:
+            found.append((pid, known[pid][1], known[pid][2]))
+    return found
+
+
+def copied_whole(source, into):
+    """The files of `source` copied under `into`, and whether each is there with its size."""
+    shutil.copytree(source, into, dirs_exist_ok=True, symlinks=True)
+    return all((into / path.relative_to(source)).is_file() and (into / path.relative_to(source)).stat().st_size == path.stat().st_size
+               for path in pathlib.Path(source).rglob("*") if path.is_file() and not path.is_symlink())
+
+
+def close(read, machine, out):
+    """After the owner has merged the build's pull request: the build's records kept in the plugin's data folder, then the worktree, the local
+    branch and what was left running in the worktree removed. Nothing is removed before the code host says merged and the records are kept;
+    what cannot be told to be the build's is left, and named."""
+    name = read["folder"].name + (f" ({read['as']})" if read.get("as") else "")
+    kept_at = data_of(read) / (KEPT + (f"-{read['as']}" if read.get("as") else ""))
+    tree = machinery.worktree_of(read, machine)
+    if tree is None:
+        was = load_json(kept_at / CLOSED)
+        print((f"The build of {name} was closed on {was.get('closed at', '')}: its records are in {kept_at.as_posix()}." if isinstance(was, dict) else
+               f"The build of {name} has no worktree on this machine: there is nothing to close."), file=out)
+        return 0
+    records, build = records_in(read, tree), machine.within(tree)
+    url = (load_json(records / DELIVERED) or {}).get("url", "")
+    if not url:
+        print(f"No pull request was opened from the build of {name}: nothing is closed, and nothing was removed.", file=out)
+        return 1
+    code, said = machinery.host(machine, machinery.GH, "pr", "view", url, "--json", "state,mergedAt,headRefOid")
+    host = load_json_text(said) if code == 0 else None
+    if not isinstance(host, dict):
+        print(f"The code host did not say whether {url} is merged ({machinery.last(said)}): nothing was removed. Next: {own('close', read)}", file=out)
+        return 1
+    if host.get("state") != "MERGED":
+        print(f"{url} is not merged ({str(host.get('state', '')).lower() or 'no state said'}): merging is the owner's, and nothing was removed.", file=out)
+        return 1
+    if (plan_ground(read) or {}).get("up") == "at the merge" and not any(run.get("passed") and run.get("merged") for run in ground_file.smoked(allow.data_folder(), read["folder"])):
+        print(f"{url} is merged, and the smoke test has not passed at the live address since: it is run first, from the worktree, and nothing was removed. "
+              f"Next: {own('smoke', read)}", file=out)
+        return 1
+    kept_at.mkdir(parents=True, exist_ok=True)
+    whole = copied_whole(records, kept_at)
+    apart = read["made"]
+    if whole and apart.is_dir() and apart.resolve() != records.resolve():
+        whole = copied_whole(apart, kept_at / "in-the-project")
+    if not whole:
+        print(f"The build's records could not all be kept in {kept_at.as_posix()}: nothing was removed. Next: {own('close', read)}", file=out)
+        return 1
+    removed, left = [], []
+    loose, tip = not_committed(build), head_of(build)
+    if loose:
+        left.append(f"the worktree {pathlib.Path(tree).as_posix()}: {len(loose)} files in it are in no commit (the first: {loose[0]})")
+    elif tip != host.get("headRefOid"):
+        left.append(f"the worktree {pathlib.Path(tree).as_posix()}: its head {tip[:7]} is not the commit that was merged ({str(host.get('headRefOid', ''))[:7]})")
+    else:
+        running = running_in(tree)
+        for pid, terminal, command in running or []:
+            if terminal:
+                left.append(f"process {pid}, in a terminal of yours inside the worktree ({machinery.short(command, 80)})")
+                continue
+            try:
+                os.kill(pid, signal.SIGTERM)
+                removed.append(f"process {pid}, left running in the worktree ({machinery.short(command, 80)})")
+            except OSError:
+                pass
+        if running is None:
+            left.append("whatever the build left running: this system does not say which processes work inside a folder")
+        code, said = machine.git("worktree", "remove", pathlib.Path(tree).as_posix())
+        if code != 0:
+            left.append(f"the worktree {pathlib.Path(tree).as_posix()}: git would not remove it ({machinery.last(said)})")
+        else:
+            removed.append(f"the worktree {pathlib.Path(tree).as_posix()}")
+            try:
+                pathlib.Path(tree).parent.rmdir()        # the folder of the builds, where this was the last
+            except OSError:
+                pass
+            code, said = machine.git("branch", "-D", read["branch"])
+            (removed if code == 0 else left).append(f"the local branch {read['branch']}" + ("" if code == 0 else f": git would not remove it ({machinery.last(said)})"))
+            if apart.is_dir() and (kept_at / "in-the-project").is_dir():
+                shutil.rmtree(apart, ignore_errors=True)
+                removed.append(f"{machinery.relative(read, apart)} in the project's folder, kept with the records")
+    record = {"pull request": url, "merged at": host.get("mergedAt", ""), "closed at": machinery.now(), "removed": removed, "left": left}
+    machinery.write(kept_at / CLOSED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
+    print(f"The build of {name} is closed: {url} was merged on {host.get('mergedAt', '')}.", file=out)
+    print(f"Kept: the build's records, in {kept_at.as_posix()}.", file=out)
+    print("Removed: " + ("; ".join(removed) if removed else "nothing") + ".", file=out)
+    print("Left: " + ("; ".join(left) + f". Next: what is left is looked at, then {own('close', read)}" if left else
+                      "nothing of the build's on this machine. Nothing in your accounts was touched: what the ground made has its own removal command."),
+          file=out)
+    return 0
+
+
+def load_json_text(said):
+    try:
+        return json.loads(said)
+    except ValueError:
+        return None
+
+
 def load_list(said):
     try:
         held_ = json.loads(said)
@@ -2304,7 +2553,8 @@ def load_list(said):
 def deliver(read, build, records, out, minutes=MINUTES):
     head = head_of(build)
     said_ready = load_json(records / READY) or {}
-    if not said_ready.get("yes") or said_ready.get("commit") != head or not_committed(build):
+    stands = said_ready.get("commit") == head or only_marks(read, build, said_ready.get("commit"), head)
+    if not said_ready.get("yes") or not stands or not_committed(build):
         print(f"REFUSED: `ready` has not said yes of {head[:7]}, the worktree's head" + (" (files are in no commit)" if not_committed(build) else "")
               + f". Next: {own('ready', read)}", file=out)
         return 1
@@ -2316,6 +2566,8 @@ def deliver(read, build, records, out, minutes=MINUTES):
     first, _line, rest = text.partition("\n")
     title, body = (first.lstrip("# ").strip(), rest.strip()) if first.startswith("#") or len(first) <= 100 else (planned.plan_.title(read), text)
     default = planned.default_branch(read, build)
+    marked(read, build, notes_of(records), out)
+    head = head_of(build)
     code, said = build.git("push", "-q", "origin", f"refs/heads/{read['branch']}:refs/heads/{read['branch']}")
     if code != 0:
         print(f"The branch could not be sent ({machinery.last(said)}). Next: see that the remote is reached from here, then {own('deliver', read)}", file=out)
@@ -2373,7 +2625,7 @@ def learned(read):
 
 # --- the command ---------------------------------------------------------------------------------------------------------------------
 
-VERBS = ("begin", "note", "check", "gates", "holds", "mutation", "screens", "ground", "smoke", "ready", "read", "deliver")
+VERBS = ("begin", "note", "check", "gates", "holds", "mutation", "screens", "ground", "smoke", "ready", "read", "deliver", "close")
 
 
 def main(arguments, out=sys.stdout, machine=None):
@@ -2411,6 +2663,8 @@ def main(arguments, out=sys.stdout, machine=None):
                 print(__doc__, file=out)
                 return 2
             return begin(read, machine, out, yes="--yes" in rest, name=said)
+        if verb == "close":
+            return close(read, machine, out)
         read, _tree, build, records = inside(read, machine)
         if verb == "note":
             if not 2 <= len(rest) <= 3:

@@ -281,6 +281,8 @@ kind == "slice" {
 }
 kind == "work" {
   n = split($0, field, "\t")
+  # A worktree of a build still on this machine (0.2.3): closed once its slice is built.
+  if (field[1] == "tree") { trees[field[2] + 0] = add(trees[field[2] + 0], field[3] == "" ? "-" : field[3], " "); next }
   if (field[1] == "issue") { issues[++issues_n] = field[2] + 0; title[field[2] + 0] = field[3]; next }
   # What the answers of a slice placed for a later slice (0.1.31): due until the set holds its name (`slice-001 A2`).
   if (field[1] == "placed") { if (index(settext, field[2]) == 0) later = add(later, field[2] " (" field[3] ": " field[4] ")", ", "); next }
@@ -322,6 +324,15 @@ END {
     else if (got) print "- merged work (" sorted(by[s]) ") names " got " of the " n " criteria of slice " s ": not built yet, so nothing is marked or checked for it; still to come: " missing
   }
   if (lost != "") print "- merged work names what no slice\047s document holds: " lost
+  # A build that is merged and whose worktree still stands is closed now, by its own command: nothing of it is the user\047s to ask for.
+  for (r = 1; r <= rows_n; r++) {
+    s = rows[r]; if (now[s] != "built" || !(s in trees) || builder == "") continue
+    n = split(trees[s], each, " ")
+    for (i = 1; i <= n; i++)
+      printf "- the build of slice %d%s is merged and not closed, its worktree still on this machine: closed now, unasked, with: python3 -I \"%s\" close %s/slice-%03d%s\n", s, (each[i] == "-" ? "" : " (" each[i] ")"), builder, folder, s, (each[i] == "-" ? "" : " --as " each[i])
+    closing = 1
+  }
+  if (closing) print "  closing keeps the build\047s records, then removes the worktree, its local branch and what was left running in it, and says what it left"
   all_built = rows_n > 0; all_marked = rows_n > 0
   for (r = 1; r <= rows_n; r++) { if (now[rows[r]] != "built") all_built = 0; if (state[rows[r]] != "built") all_marked = 0; else any_built = 1 }
   all_checked = 1; were_checked = 1
@@ -414,6 +425,9 @@ report() {
         inside && /^- / && match($0, /: A[0-9]+: /) { name = substr($0, RSTART + 2, RLENGTH - 4); rest = substr($0, RSTART + RLENGTH); sub(/ \(usable without it:.*$/, "", rest)
                                                       printf "placed\t%s %s\t%s\t%s\n", s, name, substr($0, 3, RSTART - 3), rest }' "$dir/$each/$drawn")")
     done
+    # The builds' worktrees still on this machine, by their branch (`build/slice-NNN`, or `build/slice-NNN-NAME` for a named one).
+    work=$(printf '%s\n%s' "$work" "$(git worktree list --porcelain 2>/dev/null | awk '$1 == "branch" && match($2, /^refs\/heads\/build\/slice-[0-9]+(-[a-z0-9][a-z0-9-]*)?$/) {
+      rest = substr($2, 24); number = rest; sub(/-.*$/, "", number); name = (index(rest, "-") ? substr(rest, index(rest, "-") + 1) : ""); printf "tree\t%d\t%s\n", number, name }')")
     set -- kind=requirements
     [ -z "$list" ] || set -- "$@" "$dir/$list"
     set -- "$@" kind=earlier
@@ -426,7 +440,7 @@ report() {
       [ -z "$own" ] || set -- "$@" "number=${each#slice-}" "$dir/$each/$own"
     done
     # The chosen slice is known only once the set is read: its document is named afterwards.
-    ledger=$(printf '%s\n' "$work" | awk -v set="$set" -v list="$list" -v folder="$folder" -v document="@DOCUMENT@" "$LEDGER" "$@" kind=work -) \
+    ledger=$(printf '%s\n' "$work" | awk -v set="$set" -v list="$list" -v folder="$folder" -v builder="$BUILDER" -v document="@DOCUMENT@" "$LEDGER" "$@" kind=work -) \
       && [ -n "$ledger" ] || refuse "the set of slices ($folder/$set) could not be read by this script"
     chosen=$(told chosen)
     [ -z "$chosen" ] || slice=$(printf 'slice-%03d' "$chosen")

@@ -7303,3 +7303,40 @@ asking is listed apart, so it can be overturned.
     planted code is not run through the project's formatter itself, so
     a rule beyond those three (a shorter line, another order of
     imports) can still fail a control; the record then says so, as now.
+166. **A merged build is marked by its own pull request, and closed by
+    one command (2026-12-30, 0.2.3).** After each of seven real builds
+    the slice still read "chosen" and its requirement's box was open,
+    for the next plan's session to mend; six worktrees, their branches
+    and what they had started were still on the machine after their
+    pull requests had merged, and one build's records went with its
+    worktree when that was removed by hand.
+    - **The marks ride in the build's pull request.** `deliver`, where
+      no criterion is noted as not built, says the slice built in the
+      set of slices and checks the box of each requirement whose every
+      slice is then built, in a commit of its own on the build's
+      branch. Merging is what marks them, so nothing is left to do
+      after. `ready`'s yes of the commit beneath that one still stands.
+      Chosen over a second pull request after the merge, which would be
+      one more thing for the owner to merge after every slice. The
+      cost: the default branch says "built" from the merge on, though a
+      smoke test run after the merge may yet fail. The startup report's
+      own reading of merged work stays as it was, for a build delivered
+      before this or a set changed meanwhile.
+    - **`build.py close SLICE`.** Once the code host says the pull
+      request is merged, it copies the build's records into the
+      plugin's data folder (with `closed.json`: when merged, when
+      closed, what was removed and left), and only then removes the
+      worktree, the local branch, and the processes left working
+      inside the worktree that have no terminal. A worktree with a
+      file in no commit, or whose head is not the commit merged, is
+      left and named. Where the product goes live at the merge, it
+      waits for the smoke test. It touches nothing in the owner's
+      accounts.
+    - **The startup report says when.** A slice that is built and whose
+      build's worktree still stands gets a line with the command, to
+      be run unasked. The owner's yes at `begin` now names this too.
+    The records are kept in the data folder and not committed to the
+    project: they hold pictures and tool reports of many megabytes.
+    Not done: the remote branch is left to the code host;
+    on Windows the processes left running are not looked for, and it
+    says so.

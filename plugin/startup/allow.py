@@ -64,7 +64,7 @@ ASKED = {("research/page.py", "fetch"), ("openfacts/openfacts.py", "run"), ("ope
 TOLD = re.compile(r"^(CLAUDE_PLUGIN_DATA|KD_BROWSER|KD_SHOW_PORT)=[^$`;&|<>()\n]*$")
 # The build: its scripts are asked, but the builder's own, which looks unasked and does the rest once the user's yes is kept.
 BUILD, BUILDER = "build/", "build/build.py"
-BUILDS = ("note", "check", "gates", "holds", "mutation", "screens", "ground", "smoke", "ready", "read", "deliver")   # the builder's commands that need the user's yes kept
+BUILDS = ("note", "check", "gates", "holds", "mutation", "screens", "ground", "smoke", "ready", "read", "deliver", "close")   # the builder's commands that need the user's yes kept
 # What `ground` records or runs for the builder: the owner's grant, and a command the builder hands it to run, are asked each time (decision 162).
 GROUND_ASKED = ("yes", "free", "made")
 YES = "yes.json"
