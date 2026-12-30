@@ -16,6 +16,8 @@ import pathlib
 import re
 import shutil
 import struct
+import subprocess
+import sys
 import tempfile
 import unittest
 import zlib
@@ -1475,9 +1477,62 @@ class Deliver(Building):
         self.assertIn("### Chosen where the plan was silent\n\n- the region: the plan names none", body)
         self.assertNotIn("left out of this text", body)
         self.assertIn("The pull request is opened: https://example.org/pull/7  (1 saved questions filed as issues)", said)
-        self.assertIn(f"Green on {head[:7]}: check passed. Merging is the owner's", said)
+        self.assertIn(f"Green on {self.git('rev-parse', 'HEAD', where=self.copy)[:7]}: check passed. Merging is the owner's", said)
         self.says("deliver")
         self.assertEqual(len([words for words in self.machine.hosted if words[:2] == ["issue", "create"]]), 1, "no issue is opened twice")
+
+    def delivered(self):
+        records = self.begun()
+        self.said_ready(records, self.built({"src/price.py": PRICE}))
+        (records / "pull-request.md").write_text("# Renew a season ticket\n\nA subscriber renews and pays.\n", encoding="utf-8")
+        return records, self.says("deliver")
+
+    def test_the_slice_is_marked_built_and_its_boxes_checked_in_a_commit_of_its_own_so_that_the_merge_marks_them(self):
+        # Seven real builds, to 2026-12-29: each merged with its slice still `chosen` and its box unchecked, for the next plan's session to mend.
+        records = self.begun()
+        first = self.built({"src/price.py": PRICE})
+        self.said_ready(records, first)
+        (records / "pull-request.md").write_text("# Renew a season ticket\n\nA subscriber renews and pays.\n", encoding="utf-8")
+        said = self.says("deliver")
+        self.assertIn("Slice 1 is marked built in planning/003_slices.md, and the box checked of renew-and-pay, refund-a-renewal, in a commit of its own: "
+                      "merging the pull request is what marks it.", said)
+        head = self.git("rev-parse", "HEAD", where=self.copy)
+        self.assertEqual(self.git("rev-parse", "HEAD~1", where=self.copy), first)
+        self.assertEqual(self.git("diff", "--name-only", first, head, where=self.copy).split(), ["planning/002_requirements.md", "planning/003_slices.md"])
+        set_ = (self.copy / "planning" / "003_slices.md").read_text(encoding="utf-8")
+        self.assertIn("| 1 | Renew a season ticket and pay for it | renew-and-pay, refund-a-renewal | nothing | built |", set_)
+        self.assertIn("| 1 | open |", set_, "no other slice is touched")
+        list_ = (self.copy / "planning" / "002_requirements.md").read_text(encoding="utf-8")
+        self.assertIn("- [x] **renew-and-pay**", list_)
+        self.assertIn("- [x] **refund-a-renewal**", list_)
+        self.assertIn("- [ ] **see-what-is-not-renewed**", list_)
+        self.assertIn("| nothing | chosen |", (self.owner / "planning" / "003_slices.md").read_text(encoding="utf-8"))
+        self.assertEqual(json.loads((records / "delivered.json").read_text(encoding="utf-8"))["head"], head)
+        again = self.says("deliver")
+        self.assertNotIn("REFUSED", again, "ready's yes of the commit beneath the marks still stands")
+        self.assertNotIn("marked built", again)
+        self.assertEqual(self.git("rev-parse", "HEAD", where=self.copy), head, "nothing is marked twice")
+        self.built({"src/price.py": PRICE + "\n"})
+        self.assertIn("REFUSED", self.says("deliver", code=1), "a change to the code past the marks asks ready again")
+
+    def test_a_box_stays_open_while_another_slice_of_its_requirement_is_not_built(self):
+        set_, list_, whole = build.marked_texts("| # | Slice | Items | Builds on | State |\n|---|---|---|---|---|\n| 1 | One | `pay`, see | nothing | built |\n"
+                                                "| 2 | Two | pay, refund-all | 1 | chosen |\n| 3 | Three | pay | 2 | open |\n| 4 | Four | refund | 2 | open |\n",
+                                                "- [ ] **pay**: a\n- [ ] **refund-all**: b\n- [ ] **refund**: c\n* [ ] `see`: d\n", 2)
+        self.assertIn("| 2 | Two | pay, refund-all | 1 | built |", set_)
+        self.assertEqual(whole, ["refund-all"], "slice 3 of `pay` is not built")
+        self.assertEqual(list_, "- [ ] **pay**: a\n- [x] **refund-all**: b\n- [ ] **refund**: c\n* [ ] `see`: d\n")
+
+    def test_a_slice_with_a_criterion_noted_as_not_built_is_not_marked(self):
+        records = self.begun()
+        first = self.built({"src/price.py": PRICE})
+        self.said_ready(records, first)
+        (records / "pull-request.md").write_text("# Renew a season ticket\n\nA subscriber renews and pays.\n", encoding="utf-8")
+        name = build.criteria(build.planned.load(str(self.folder)))[0]["name"]
+        self.says("note", "not-built", name, "the provider's page was not reached")
+        said = self.says("deliver")
+        self.assertIn(f"Slice 1 is not marked built: 1 of its criteria are noted as not built ({name}).", said)
+        self.assertEqual(self.git("rev-parse", "HEAD", where=self.copy), first)
 
     def test_a_slice_delivered_leaves_the_digest_of_its_build_in_the_plugins_data_folder_and_says_nothing_of_it(self):
         spec = importlib.util.spec_from_file_location("learn", HERE.parent / "learn" / "learn.py")
@@ -1545,3 +1600,83 @@ class Deliver(Building):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Close(Deliver):
+    """Six real builds, to 2026-12-29: their worktrees, branches and what they started were still on the machine after their pull requests had
+    merged, and one build's records went with its worktree when that was removed by hand."""
+
+    def merged(self, state="MERGED", head=None):
+        head = head or self.git("rev-parse", "HEAD", where=self.copy)
+        self.machine.gh[("pr", "view")] = (0, json.dumps({"state": state, "mergedAt": "2026-12-29T10:00:00Z", "headRefOid": head}))
+
+    def kept(self):
+        return build.allow.build_folder(self.top / "data", self.folder) / "records"
+
+    def test_nothing_is_removed_while_the_pull_request_is_not_merged_or_the_code_host_does_not_say(self):
+        self.delivered()
+        self.merged("OPEN")
+        self.assertIn("https://example.org/pull/7 is not merged (open): merging is the owner's, and nothing was removed.", self.says("close", code=1))
+        self.machine.gh[("pr", "view")] = (1, "HTTP 502")
+        self.assertIn("The code host did not say whether https://example.org/pull/7 is merged (HTTP 502): nothing was removed.", self.says("close", code=1))
+        self.assertTrue((self.copy / "building" / self.name / "delivered.json").is_file())
+        self.assertFalse(self.kept().exists())
+
+    def test_a_build_never_delivered_is_not_closed(self):
+        self.begun()
+        self.assertIn("No pull request was opened from the build of slice-001: nothing is closed, and nothing was removed.", self.says("close", code=1))
+        self.assertTrue(self.copy.is_dir())
+
+    def test_a_merged_build_has_its_records_kept_then_its_worktree_and_branch_removed_and_says_so(self):
+        records, _said = self.delivered()
+        self.says("note", "chose", "the region", "the plan names none")
+        (records / "screens").mkdir(exist_ok=True)
+        (records / "screens" / "start.png").write_bytes(png(4, 4, (255, 255, 255)))
+        self.lay({"building/slice-001/looks/one.txt": "seen\n"}, self.owner)
+        self.merged()
+        said = self.says("close")
+        kept = self.kept()
+        self.assertIn("The build of slice-001 is closed: https://example.org/pull/7 was merged on 2026-12-29T10:00:00Z.", said)
+        self.assertIn(f"Kept: the build's records, in {kept.as_posix()}.", said)
+        self.assertIn(f"Removed: the worktree {self.copy.as_posix()}; the local branch build/slice-001; building/slice-001 in the project's folder, kept with the records.", said)
+        self.assertIn("Left: nothing of the build's on this machine. Nothing in your accounts was touched", said)
+        self.assertFalse(self.copy.exists())
+        self.assertFalse(self.copy.parent.exists(), "the folder of the builds goes with its last worktree")
+        self.assertFalse((self.owner / "building" / "slice-001").exists())
+        self.assertEqual(self.git("branch", "--list", "build/slice-001"), "")
+        self.assertIn("the region", (kept / "notes.jsonl").read_text(encoding="utf-8"))
+        self.assertTrue((kept / "screens" / "start.png").is_file())
+        self.assertEqual((kept / "in-the-project" / "looks" / "one.txt").read_text(encoding="utf-8"), "seen\n")
+        closed = json.loads((kept / "closed.json").read_text(encoding="utf-8"))
+        self.assertEqual((closed["pull request"], closed["merged at"], closed["left"]), ("https://example.org/pull/7", "2026-12-29T10:00:00Z", []))
+        self.assertRegex(closed["closed at"], r"^\d{4}-\d\d-\d\d")
+        self.assertRegex(self.says("close"), r"^The build of slice-001 was closed on \d{4}-.*its records are in ")
+
+    def test_a_worktree_with_work_in_no_commit_or_past_what_was_merged_is_left_and_named_with_its_records_kept(self):
+        self.delivered()
+        merged = self.git("rev-parse", "HEAD", where=self.copy)
+        self.lay({"src/later.py": "x = 1\n"}, self.copy)
+        self.merged()
+        said = self.says("close")
+        self.assertIn(f"Left: the worktree {self.copy.as_posix()}: 1 files in it are in no commit (the first: src/later.py). Next: what is left is looked at, then ", said)
+        self.assertIn("Removed: nothing.", said)
+        self.assertTrue((self.copy / "src" / "later.py").is_file())
+        self.assertTrue((self.kept() / "delivered.json").is_file())
+        self.built({"src/later.py": "x = 1\n"})
+        self.merged(head=merged)
+        said = self.says("close")
+        self.assertRegex(said, r"Left: the worktree .*: its head \w{7} is not the commit that was merged \(" + merged[:7] + r"\)")
+        self.assertTrue(self.copy.is_dir())
+        self.assertNotEqual(self.git("branch", "--list", "build/slice-001"), "")
+
+    @unittest.skipIf(os.name == "nt", "which processes work inside a folder is not asked on Windows")
+    def test_what_the_build_left_running_in_the_worktree_is_stopped_and_this_session_is_not(self):
+        self.delivered()
+        left = subprocess.Popen([sys.executable, "-I", "-c", "import time; time.sleep(120)"], cwd=self.copy, start_new_session=True,
+                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(left.kill)
+        self.merged()
+        said = self.says("close")
+        self.assertIn(f"process {left.pid}, left running in the worktree", said)
+        self.assertIsNotNone(left.wait(timeout=20))
+        self.assertFalse(self.copy.exists())
