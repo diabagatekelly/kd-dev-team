@@ -1464,6 +1464,39 @@ class Deliver(Building):
         patched = mock.patch.object(build.machinery, "sleep", lambda seconds: None)
         patched.start()
         self.addCleanup(patched.stop)
+        self.serving, self.address = [], "192.168.1.20"
+        for name, answer in (("served", lambda tree: self.serving), ("own_address", lambda: self.address)):
+            patched = mock.patch.object(build, name, answer)
+            patched.start()
+            self.addCleanup(patched.stop)
+
+    def test_the_addresses_the_owner_opens_are_printed_as_links_at_the_end_and_on_their_own(self):
+        # Eleven real builds, to 2026-12-30: the owner asked five times for an address to open, and again for one a phone opens.
+        self.serving = [(3000, False), (5173, True)]
+        _records, said = self.delivered()
+        end = said[said.index("\nThe addresses, for the owner"):]
+        self.assertIn("given in the last message as they stand, unasked", end)
+        self.assertIn("- the pull request: https://example.org/pull/7\n", end)
+        self.assertIn("- the product on this machine: http://localhost:5173\n- from a phone or another machine on the same network: http://192.168.1.20:5173\n", end)
+        self.assertIn("- the product on this machine: http://localhost:3000\n- from a phone: not yet, the server on 3000 answers this machine only. Start it again "
+                      "with its own switch that serves the network, then ", end)
+        self.assertIn("links planning/slice-001: the address will be http://192.168.1.20:3000\n", end)
+        self.assertIn("where this session has a browser tool, offer in one line to do it", end)
+        self.assertNotIn("- the product as put up", end, "the plan names no place for it")
+        self.serving, self.address = [(5173, True)], ""
+        alone = self.says("links")
+        self.assertTrue(alone.startswith("\nThe addresses, for the owner"), alone)
+        self.assertIn("- from a phone: this machine has no address on a network now.\n", alone)
+        self.serving = []
+        self.assertIn("- the product on this machine: nothing started from the worktree is serving now.", self.says("links"))
+        self.serving = None
+        self.assertIn("- the product on this machine: this system does not say what is running; give the address it is started at.\n", self.says("links"))
+
+    def test_before_a_pull_request_the_links_say_there_is_none_and_a_refused_delivery_prints_none(self):
+        self.begun()
+        self.built({"src/price.py": PRICE})
+        self.assertNotIn("The addresses", self.says("deliver", code=1))
+        self.assertIn("- the pull request: none opened yet (", self.says("links"))
 
     def said_ready(self, records, head, yes=True):
         (records / "ready.json").write_text(json.dumps({"commit": head, "yes": yes}), encoding="utf-8")
@@ -1630,6 +1663,20 @@ class Deliver(Building):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Listening(unittest.TestCase):
+    def test_the_ports_a_process_listens_on_are_read_with_the_host_each_answers(self):
+        said = "p410\nf23\nn*:5173\nf24\nn*:5173\np512\nf9\nn127.0.0.1:3000\nf10\nn[::1]:3000\np600\nf4\nn[::]:8080\n"
+        self.assertEqual(build.heard(said), {410: [("*", 5173)], 512: [("127.0.0.1", 3000), ("[::1]", 3000)], 600: [("[::]", 8080)]})
+        self.assertEqual(build.heard(""), {})
+
+    def test_a_port_is_open_to_other_devices_where_any_process_of_the_worktree_answers_every_address(self):
+        with mock.patch.object(build, "running_in", lambda tree: [(410, False, "node"), (512, True, "python3"), (513, True, "sh")]), \
+                mock.patch.object(build, "listening", lambda: {410: [("*", 5173)], 512: [("127.0.0.1", 3000), ("[::1]", 3000)], 9: [("*", 22)]}):
+            self.assertEqual(build.served("."), [(3000, False), (5173, True)])
+        with mock.patch.object(build, "running_in", lambda tree: None), mock.patch.object(build, "listening", lambda: {}):
+            self.assertIsNone(build.served("."))
 
 
 class Close(Deliver):
