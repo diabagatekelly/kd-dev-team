@@ -50,7 +50,9 @@ file read.
         path are written in the records' `mutation` file) on a clean copy of the head commit, and reads the tool's report: the breaks made,
         those a test noticed, those none did by file, the tests that notice nothing another does not, and the files the build added that
         the run did not break with their lines, the share caught outright apart from the share that only ran out of time, and which test
-        files noticed the breaks. With no command it says "not measured", and nothing stands in for the tool.
+        files noticed the breaks. With no command it says "not measured", and nothing stands in for the tool. A tool that can take an
+        earlier run's results (StrykerJS) is handed this project's newest ones and runs again only the breaks whose code or tests changed
+        since: the report is of the whole project, and the time follows what the build changed.
         Changes: the build's records. Takes: as long as the tool, from minutes to an hour or more. Reports only.
     python3 -I build.py screens SLICE
         Does: makes one picture for each state, the approved page on the left and the state the builder saved in the records' `screens`
@@ -69,10 +71,13 @@ file read.
         Changes: the project's ground file (`ground.md` in the planning folder of the worktree, committed with the build). Takes: seconds.
         Says no when: the plan names no ground; a value reads as a secret; the owner's words name nothing of it; a name does not carry the one
         name; a command holds a word that makes; `made` has no yes on record that covers the ground, or its check does not show the thing.
-    python3 -I build.py smoke SLICE
+    python3 -I build.py smoke SLICE [ADDRESS [NAME=ADDRESS ...]]
         Does: the stack's `- smoke:` command on a clean copy of the head commit, with a bare environment and the live address the ground file
         records given as `SMOKE_ADDRESS`, and keeps the result with the commit, and whether the build was merged then, in the slice's build
-        folder on this machine. Changes: that record. Takes: the install and the test. Reports only; it cannot run without an address recorded.
+        folder on this machine. An ADDRESS given with the command is used in its place and kept on this machine for the project (in no file
+        of it), for a host that names what it makes itself or an address the owner wants out of the repository; each NAME=ADDRESS more is
+        given to the test under its own name. Changes: that record. Takes: the install and the test. Reports only; it cannot run without an
+        address.
     python3 -I build.py ready SLICE
         Does: the five above once more for the head commit, and says yes or no, kept with the commit. The mutation is run again only where
         the head moved since it was measured, and the gates proved again only where a file that may hold one changed.
@@ -165,6 +170,9 @@ BUDGET = 20 * 60                    # seconds `gates` gives its planted faults b
 RAN_AND_FAILED = r"1 !==? 2|expected 1 to be 2|Received:\s*1|AssertionError|ERR_ASSERTION|\bnot ok\b|\b1 failed\b|failures=1\b|[ℹ#] fail 1\b|^\s*FAIL\b"
 PLANT_NAMES = re.compile(r"kd[-_]?gate[-_]?\w*", re.I)       # the names its planted faults go by, taken out of what a tool said before its kind is looked for
 REPORT, REPORT_KEPT = "reports/mutation/mutation.json", "mutation-report.json"      # where the tool writes its report unless told, and its copy in the records
+INCREMENTAL = "mutation-incremental.json"    # in the records: each break's result as the tool keeps it, from which the next run takes what did not change
+REMEMBERED = "reports/kd-mutation-incremental.json"     # where that record lies in the clean copy while the tool runs
+STRYKER = re.compile(r"(?<![\w./-])stryker(\.cmd)?\s+run\b")      # StrykerJS's own command, however it is started (pnpm exec, npx, yarn)
 WIDTH, HEIGHT = 360, 800           # the window a screen is drawn in: as wide as planning measures a page, the whole page long
 CLOSE = "-close"                    # one window of a page at twice the pixel density or more, where its small things are: STATE-close.png, STATE-close-NAME.png
 TWICE = "-twice"                    # a page at twice its size is the page drawn half as wide, as a browser shows it at 200%: STATE-twice.png
@@ -1474,6 +1482,22 @@ def mutation_command(read, records):
     return (lines[0] if lines else planned.command_of(read, "mutation")), (lines[1] if len(lines) > 1 else REPORT)
 
 
+def remembers(command):
+    """Whether this is a mutation tool that can take the results of an earlier run and run again only the breaks whose code or tests changed
+    since (StrykerJS, by its `--incremental`), and the command does not already say how."""
+    return bool(STRYKER.search(command)) and not re.search(r"\bdotnet\b|--(incremental|force|mutate)\b", command)
+
+
+def measured_earlier(read, records):
+    """The newest record of each break's result that this project's builds hold: this build's own, else one kept when an earlier slice's build
+    was closed. The tool's own record first (`INCREMENTAL`), else its whole report, which has the same form. None where there is none."""
+    slices = pathlib.Path(read["folder"]).resolve().parent
+    kept = [pathlib.Path(records), *(allow.build_folder(allow.data_folder(), each) / KEPT for each in (sorted(slices.iterdir()) if slices.is_dir() else []) if each.is_dir())]
+    found = [path for folder in kept for path in (folder / INCREMENTAL, folder / REPORT_KEPT) if path.is_file()]
+    own_ = [path for path in found if path.parent == pathlib.Path(records)]
+    return (own_ or sorted(found, key=lambda path: (path.stat().st_mtime, path.name == INCREMENTAL), reverse=True) or [None])[0]
+
+
 def sizes(build, read):
     """(the lines of the tests, the lines of the product's code): lines that are not blank, of the files of code the worktree holds."""
     counted = [0, 0]
@@ -1574,19 +1598,35 @@ def mutated(read, build, records, out):
         written = copy / report
         if written.is_file():
             written.unlink()        # a report the commit holds is no report of this run
-        print(f"`{command}` on a clean copy of {head[:7]}, with a bare environment. It takes as long as the tool does.", file=out, flush=True)
+        earlier, asked = (measured_earlier(read, records) if remembers(command) else None), command
+        if remembers(command):
+            # The time of a run follows what the build changed, not the size of the project: the tool is handed its results of the last
+            # run and runs again only the breaks whose code or tests changed since; its report is still of the whole project.
+            asked = f"{command} --incremental --incrementalFile {REMEMBERED}"
+            (copy / REMEMBERED).parent.mkdir(parents=True, exist_ok=True)
+            if earlier:
+                shutil.copyfile(earlier, copy / REMEMBERED)
+        print(f"`{asked}` on a clean copy of {head[:7]}, with a bare environment. "
+              + ("Only the breaks whose code or tests changed since the last measure are run again, the rest are taken from it: the report is of the whole project all the same."
+                 if earlier else "No earlier measure of this project is kept on this machine, so every break is run this once: later runs take from this one what did not change."
+                 if asked != command else "It takes as long as the tool does."), file=out, flush=True)
         began = time.monotonic()
-        code, said = clean.shell(command, timeout=HOURS, at=copy)
+        code, said = clean.shell(asked, timeout=HOURS, at=copy)
         minutes = (time.monotonic() - began) / 60
         held_ = load_json(written)
+        if (copy / REMEMBERED).is_file() and held_:
+            shutil.copyfile(copy / REMEMBERED, records / INCREMENTAL)
+        taken = [line.strip() for line in said.splitlines() if re.search(r"\breused\b", line)]
         found = report_read(held_, [copy.as_posix(), str(copy)])
         if found is None or not found["mutants"]:
-            return unmeasured(f"`{command}` ended with {code} after {minutes:.1f} minutes and " + ("its report holds no break that ran" if found else f"left no report this script reads at `{report}`")
+            return unmeasured(f"`{asked}` ended with {code} after {minutes:.1f} minutes and " + ("its report holds no break that ran" if found else f"left no report this script reads at `{report}`")
                               + f" ({machinery.last(said, 300)})", f"run it in the worktree to see why; its report is JSON in the form the mutation testing tools share. Then {own('mutation', read)}")
         machinery.write(records / REPORT_KEPT, json.dumps(held_, ensure_ascii=False) + "\n")
     print(f"Breaks made: {found['mutants']}. Noticed by a test: {found['killed'] + found['timed out']}" + (f" ({found['timed out']} of them by a test that ran out of time)" if found["timed out"] else "")
           + f". Run by a test and not noticed: {found['survived']}. On a line no test runs: {found['no coverage']}. Score: {found['score']:.1%}. It took {minutes:.1f} minutes."
           + (f" ({found['left out']} more could not be built or run, or are left out by the tool's own settings.)" if found["left out"] else ""), file=out)
+    if taken:
+        print(f"The tool on what it took from the earlier measure: {taken[-1][:300]}", file=out)
     if found["mutants"]:
         print(f"Caught outright, by a test that failed: {found['killed']} ({found['killed'] / found['mutants']:.1%})."
               + (f" Only by running out of time: {found['timed out']} ({found['timed out'] / found['mutants']:.1%}). A break that only runs out of time was "
@@ -2205,33 +2245,61 @@ def merged_build(read, build):
     return False
 
 
-def smoked(read, build, records, out):
-    """The stack's smoke test at the live address the ground file records, on a clean copy of the head commit with a bare environment and the
-    address alone given (`SMOKE_ADDRESS`): kept in the slice's build folder on this machine with its commit."""
+GIVEN = "smoke-addresses.json"      # in the project's own folder of the plugin's data: the addresses last given to `smoke`, written in no file of the project
+ADDRESS = re.compile(r"(?:([A-Z][A-Z0-9_]*)=)?(https?://\S+)$")
+
+
+def pull_request_merged(machine, records):
+    """Whether the code host says the build's own pull request is merged."""
+    url = (load_json(records / DELIVERED) or {}).get("url", "")
+    code, said = machinery.host(machine, machinery.GH, "pr", "view", url, "--json", "state") if url else (1, "")
+    return code == 0 and (load_json_text(said) or {}).get("state") == "MERGED"
+
+
+def smoked(read, build, records, out, given=(), machine=None):
+    """The stack's smoke test at the live address, on a clean copy of the head commit with a bare environment and the address alone given
+    (`SMOKE_ADDRESS`, and each `NAME=ADDRESS` more as its own name): kept in the slice's build folder on this machine with its commit. The
+    address is the one given with the command (kept on this machine for the project, and written in no file of it: a host that names what
+    it makes itself gives an address the ground file cannot record), else the one last given, else the one the ground file records."""
     command = planned.command_of(read, "smoke")
     if not command or re.match(r"not picked\b", command, re.I):
         raise Stopped("the stack names no `- smoke:` command under `## Commands`: that goes back to the stack stage")
     tree = build.project
-    addresses = [each["name"] for each in ground_file.records(ground_path(read, tree)) if each["kind"] == "made" and re.match(r"https?://", each["name"])]
+    kept_at = allow.build_folder(allow.data_folder(), read["project"]) / GIVEN
+    if given:
+        if no_secret(*given):
+            raise Stopped(no_secret(*given)[len("REFUSED: "):])
+        machinery.write(kept_at, json.dumps(list(given), indent=2) + "\n")
+        whence = "given with the command, and kept on this machine for the project's next smoke test (in no file of the project)"
+    else:
+        given, whence = load_json(kept_at) or [], "as last given with the command, kept on this machine"
+    pairs = [ADDRESS.match(each).groups() for each in given]
+    more = {name: address for name, address in pairs if name}
+    addresses = [address for name, address in pairs if not name]
+    if not addresses:
+        addresses, whence = [each["name"] for each in ground_file.records(ground_path(read, tree)) if each["kind"] == "made" and re.match(r"https?://", each["name"])][-1:], "as the ground file records it"
     if not addresses:
         raise Stopped(f"no address of the product is recorded in {machinery.relative(read, read['planning'])}/{ground_file.FILE}: record it as it is made, "
-                      f"{own('ground', read, 'made', chr(34) + 'the address' + chr(34), chr(34) + 'https://...' + chr(34), chr(34) + 'CHECK' + chr(34))}")
-    address, head, install = addresses[-1], head_of(build), planned.command_of(read, "install")
+                      f"{own('ground', read, 'made', chr(34) + 'the address' + chr(34), chr(34) + 'https://...' + chr(34), chr(34) + 'CHECK' + chr(34))}. Where the "
+                      "host gives the address itself, or the owner wants it in no file of the project, or the test needs more than one, give them with "
+                      f"the command: {own('smoke', read, 'https://...', '[NAME=https://...]')}")
+    address, head, install = addresses[0], head_of(build), planned.command_of(read, "install")
     clean = bare(build)
-    clean.environ = {**clean.environ, "SMOKE_ADDRESS": address}
+    clean.environ = {**clean.environ, "SMOKE_ADDRESS": address, **more}
     with machinery.clean_copy(build, head, out) as copy:
         code, said = clean.shell(install, timeout=1800, at=copy) if install else (0, "")
         if code == 0:
             code, said = clean.shell(command, timeout=1800, at=copy)
     passed = code == 0
     run = {"commit": head, "branch": read["branch"], "address": address, "passed": passed, "code": code, "at": machinery.now(),
-           "merged": merged_build(read, build), "line": "" if ground_file.secret_in(machinery.last(said)) else machinery.last(said)}
+           "merged": merged_build(read, build) or (machine is not None and pull_request_merged(machine, records)), "also given": sorted(more), "line": "" if ground_file.secret_in(machinery.last(said)) else machinery.last(said)}
     folder = data_of(read)
     folder.mkdir(parents=True, exist_ok=True)
     machinery.write(folder / ground_file.SMOKED, json.dumps([*ground_file.smoked(allow.data_folder(), read["folder"]), run], indent=2, ensure_ascii=False) + "\n")
     with open(records / SMOKE_RUNS, "a", encoding="utf-8", newline="\n") as kept:      # beside the notes, where the digest of the run reads it
         kept.write(json.dumps(run, ensure_ascii=False) + "\n")
-    print(f"The smoke test (`{command}`) at {address}, on a clean copy of {head[:7]} with nothing set but that address: "
+    print(f"The smoke test (`{command}`) at {address} ({whence}), on a clean copy of {head[:7]} with nothing set but that address"
+          + (f" and {', '.join(sorted(more))}" if more else "") + ": "
           + ("passed." if passed else f"FAILED, ended with {code}."), file=out)
     if not passed:
         print(tail(said), file=out)
@@ -2609,7 +2677,8 @@ def close(read, machine, out):
     if host.get("state") != "MERGED":
         print(f"{url} is not merged ({str(host.get('state', '')).lower() or 'no state said'}): merging is the owner's, and nothing was removed.", file=out)
         return 1
-    if (plan_ground(read) or {}).get("up") == "at the merge" and not any(run.get("passed") and run.get("merged") for run in ground_file.smoked(allow.data_folder(), read["folder"])):
+    if (plan_ground(read) or {}).get("up") == "at the merge" and not any(run.get("passed") and (run.get("merged") or run.get("at", "") >= (host.get("mergedAt") or "~"))
+                                                                         for run in ground_file.smoked(allow.data_folder(), read["folder"])):
         print(f"{url} is merged, and the smoke test has not passed at the live address since: it is run first, from the worktree, and nothing was removed. "
               f"Next: {own('smoke', read)}", file=out)
         return 1
@@ -2915,7 +2984,10 @@ def main(arguments, out=sys.stdout, machine=None):
         elif verb == "screens":
             screened(read, build, records, out)
         elif verb == "smoke":
-            smoked(read, build, records, out)
+            if not all(ADDRESS.match(each) for each in rest):
+                print(__doc__, file=out)
+                return 2
+            smoked(read, build, records, out, rest, machine)
         elif verb == "ready":
             return ready(read, build, records, out)
         elif verb == "read":

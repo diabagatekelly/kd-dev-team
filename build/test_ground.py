@@ -211,6 +211,27 @@ class Made(Grounded):
         self.assertIn("The ground says the guard on money is made first at Cloudhost, and none is recorded", said)
 
 
+class ByHand(Grounded):
+    def test_what_was_written_by_hand_is_kept_when_the_file_is_drawn_again_and_a_look_writes_nothing(self):
+        # Three real builds, 29 and 30 December 2026: `ground`, run only to read what to ask, drew the file again and dropped the owner's note.
+        self.begun()
+        self.says("ground")
+        drawn = self.ground_md.read_text(encoding="utf-8")
+        note = "Update, by the owner: the first host was given up on the 28th; the site runs elsewhere since."
+        self.ground_md.write_text(drawn.replace("\n## Granted by the owner", "\n" + note + "\n\n## Granted by the owner", 1), encoding="utf-8")
+        before = self.ground_md.stat().st_mtime_ns
+        self.says("ground")
+        self.assertEqual(self.ground_md.stat().st_mtime_ns, before, "a look with nothing to record writes nothing")
+        self.says("ground", "yes", YES)
+        text = self.ground_md.read_text(encoding="utf-8")
+        self.assertIn("## Written by hand\n\n" + note + "\n", text)
+        self.assertLess(text.index(note), text.index("## Granted by the owner"))
+        self.says("ground", "free", "kd-play-db", f"{self.cloud} list")
+        text = self.ground_md.read_text(encoding="utf-8")
+        self.assertEqual((text.count(note), text.count("## Written by hand")), (1, 1), "kept once, however often the file is drawn")
+        self.assertEqual(len([each for each in ground.records(self.ground_md) if each["kind"] == "yes"]), 1)
+
+
 class Smoke(Grounded):
     def address(self):
         self.says("ground", "yes", YES)
@@ -233,7 +254,7 @@ class Smoke(Grounded):
         self.git("commit", "-q", "-m", "What was made", where=self.copy)
         said = self.says("smoke")
         self.assertIn("The smoke test (`", said)
-        self.assertIn("at https://kd-play-web.cloudhost.example, on a clean copy of", said)
+        self.assertIn("at https://kd-play-web.cloudhost.example (as the ground file records it), on a clean copy of", said)
         self.assertIn("passed", said)
         self.assertTrue(any("smoke.py" in each and "(in the clean copy)" in each for each in self.machine.asked))
         runs = ground.smoked(self.top / "data", self.owner / "planning" / "slice-001")
@@ -247,6 +268,25 @@ class Smoke(Grounded):
         self.built({"src/seats.py": "SEATS = 4\n"}, "More of the product")
         self.assertIn("no smoke test passed of this commit", self.says("ready").strip().splitlines()[-1])
         del head
+
+    def test_an_address_given_with_the_command_is_used_kept_on_this_machine_and_written_in_no_file_of_the_project(self):
+        # Six real builds, 28 to 31 December 2026: the product was up and its smoke test passed by hand, and the script's own run could not be
+        # made. A host that names what it makes gives an address without the ground's one name; the test of a product of two sites needs two.
+        self.begun()
+        said = self.says("smoke", "https://kd-play-web.elsewhere.example/", "SMOKE_PAGES=https://pages.elsewhere.example")
+        self.assertIn("at https://kd-play-web.elsewhere.example/ (given with the command, and kept on this machine for the project's next smoke test (in no "
+                      "file of the project)), on a clean copy of", said)
+        self.assertIn("with nothing set but that address and SMOKE_PAGES: passed.", said)
+        self.assertEqual(self.git("status", "--porcelain", where=self.copy), "", "nothing of it is written in the worktree")
+        run = ground.smoked(self.top / "data", self.owner / "planning" / "slice-001")[-1]
+        self.assertEqual((run["address"], run["also given"], run["passed"]), ("https://kd-play-web.elsewhere.example/", ["SMOKE_PAGES"], True))
+        self.assertIn("(as last given with the command, kept on this machine), on a clean copy of", self.says("smoke"))
+        self.assertIn("build.py smoke SLICE [ADDRESS [NAME=ADDRESS ...]]", self.says("smoke", "not an address", code=2))
+        self.assertIn("a value reads as a secret", self.says("smoke", "https://kd-play-web.example/?key=sk_live_" + "4eC39HqLyjWDarjtT1zdp7dc", code=1))
+
+    def test_with_no_address_at_all_it_says_how_one_is_given_with_the_command(self):
+        self.begun()
+        self.assertIn('give them with the command: python3 -I "', self.says("smoke", code=1))
 
     def test_a_failing_smoke_test_is_said_and_kept_and_a_not_built_note_of_the_putting_up_lets_ready_say_yes(self):
         records = self.begun()
@@ -300,6 +340,22 @@ class AtTheMerge(Grounded):
         self.assertIn("passed", self.says("smoke"))
         self.assertTrue(ground.smoked(self.top / "data", self.owner / "planning" / "slice-001")[-1]["merged"])
         self.assertEqual(ground.live(self.owner / "planning", "planning", self.top / "data"), [])
+
+
+class NoRecordInTheGroundFile(Grounded):
+    lines = [line.replace("before the merge", "at the merge") for line in GROUND]
+
+    def test_a_smoke_test_after_the_pull_request_merged_is_one_after_the_merge_though_the_ground_file_records_nothing_of_the_slice(self):
+        # A real build, 31 December 2026: nothing of the slice could be recorded in the ground file, so it never counted as merged and its
+        # close waited for a smoke test "since the merge" for ever.
+        records = self.begun()
+        (records / "delivered.json").write_text(json.dumps({"url": "https://example.org/pull/7"}), encoding="utf-8")
+        self.machine.gh[("pr", "view")] = (0, json.dumps({"state": "OPEN"}))
+        self.says("smoke", "https://kd-play-web.elsewhere.example")
+        self.assertFalse(ground.smoked(self.top / "data", self.owner / "planning" / "slice-001")[-1]["merged"])
+        self.machine.gh[("pr", "view")] = (0, json.dumps({"state": "MERGED", "mergedAt": "2026-12-29T10:00:00Z"}))
+        self.says("smoke")
+        self.assertTrue(ground.smoked(self.top / "data", self.owner / "planning" / "slice-001")[-1]["merged"])
 
 
 class Begin(Grounded):

@@ -19,6 +19,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import zlib
 from unittest import mock
@@ -37,6 +38,7 @@ ts = _load("test_planned")         # the playhouse's plan as a project, and a ma
 build = _load("build")
 RIGHTS = {"nameWithOwner": "someone/something", "viewerPermission": "WRITE", "hasIssuesEnabled": True}
 MUTATE = "kd-mutate"               # the made-up command that runs the project's mutation tool
+STRYKER = "pnpm exec stryker run"   # StrykerJS's command, as the owner's stacks name it
 PRICE = "def price(seats):\n    if seats > 4:\n        return seats * 9\n    return seats * 10\n"
 A_TEST = "# renew-and-pay / 1\nimport unittest\n\n\nclass Price(unittest.TestCase):\n    def test_it(self):\n        self.assertEqual(1, 1)\n"
 
@@ -63,6 +65,7 @@ class Owner(ts.Fake):
     def __init__(self, owner, copy):
         super().__init__(owner, copy)
         self.hosted, self.pushed, self.label_taken, self.report, self.ran_in, self.drew = [], [], True, None, [], []
+        self.mutated, self.handed = [], []
         self.bites, self.scripts = {"types", "lint", "unused", "duplicate", "fails", "no-test"}, None      # the planted faults this project's check fails on
         self.checks = [{"name": "check", "bucket": "pass", "link": "https://example.org/runs/1/job/2"}]
         self.gh = {}            # the code host's answer to the first words of a command, where a test says otherwise
@@ -149,13 +152,21 @@ class Owner(ts.Fake):
         if at and command in ("sh check.sh", *(f"pnpm run {name}" for name in (self.scripts or ()))) and not self.in_clean.get(command) and self.planted(at):
             self.asked.append(command + " (in the clean copy, with a planted fault)")
             return self.check_says(command, pathlib.Path(at))
-        if command.startswith(MUTATE):
+        if command.startswith((MUTATE, STRYKER)):
             self.ran_in.append((pathlib.Path(at), dict(self.environ)))
+            if command.startswith(STRYKER):
+                # StrykerJS as it behaves: handed a record of an earlier run it says what it took from it, and writes the record anew.
+                self.mutated.append(command)
+                remembered = pathlib.Path(at) / command.split("--incrementalFile ")[1].split()[0] if "--incrementalFile " in command else None
+                self.handed.append(json.loads(remembered.read_text(encoding="utf-8")) if remembered and remembered.is_file() else None)
+                if remembered and self.report is not None:
+                    remembered.write_text(json.dumps({**self.report, "run": len(self.mutated)}), encoding="utf-8")
+                command = MUTATE
             if self.report is not None:
                 written = pathlib.Path(at) / (command.split(" ", 1)[1] if " " in command else build.REPORT)
                 written.parent.mkdir(parents=True, exist_ok=True)
                 written.write_text(json.dumps(self.report), encoding="utf-8")
-            return 1, "the score is under the tool's own limit"
+            return 1, ("Incremental report:\n\tMutants:\t1 files changed (+2 -1)\n\tResult:\t5 of 6 mutant result(s) are reused.\n" if self.handed[-1:] not in ([], [None]) else "") + "the score is under the tool's own limit"
         return super().shell(command, timeout, at)
 
 
@@ -1056,6 +1067,56 @@ class Mutation(Building):
         self.assertNotEqual(copy, self.copy, "a clean copy, not the worktree")
         self.assertNotIn("PAYMENT_KEY", environ)
         self.assertFalse((self.copy / "reports").exists(), "nothing of the worktree is changed")
+
+    def test_a_tool_that_remembers_runs_again_only_what_changed_since_the_last_measure(self):
+        # The owner, 2026-12-31: the checks had become slow. The mutation ran over the whole project at every slice: 11 minutes at the first
+        # slice of a project, about two hours at its seventh.
+        records = self.laid()
+        (records / "mutation").write_text(STRYKER + " --plugins @stryker-mutator/vitest-runner\n", encoding="utf-8")
+        self.machine.report = tool_report([mutant(2, "Killed", killed=["1"]), mutant(3, "Survived", covered=["1"])])
+        first = self.says("mutation")
+        asked = STRYKER + " --plugins @stryker-mutator/vitest-runner --incremental --incrementalFile reports/kd-mutation-incremental.json"
+        self.assertEqual(self.machine.mutated, [asked])
+        self.assertIn(f"`{asked}` on a clean copy of", first)
+        self.assertIn("No earlier measure of this project is kept on this machine, so every break is run this once: later runs take from this one what did not change.", first)
+        self.assertEqual(self.machine.handed, [None])
+        self.assertNotIn("The tool on what it took", first)
+        self.assertEqual(json.loads((records / "mutation-incremental.json").read_text(encoding="utf-8"))["run"], 1, "the tool's own record is kept with the build's")
+        # The same build once more: the tool is handed what the first run kept, and its own line on what it took is said.
+        second = self.says("mutation")
+        self.assertEqual(self.machine.handed[1]["run"], 1)
+        self.assertIn("Only the breaks whose code or tests changed since the last measure are run again, the rest are taken from it: the report is of the whole project all the same.", second)
+        self.assertIn("The tool on what it took from the earlier measure: Result:\t5 of 6 mutant result(s) are reused.", second)
+        self.assertIn("Breaks made: 2.", second, "the report is still of the whole project")
+        self.assertEqual(json.loads((records / "mutation.json").read_text(encoding="utf-8"))["command"], STRYKER + " --plugins @stryker-mutator/vitest-runner", "the project's own command is what is kept")
+        self.assertFalse((self.copy / "reports").exists(), "nothing of the worktree is changed")
+
+    def test_a_new_slice_takes_from_the_newest_measure_an_earlier_slices_build_kept(self):
+        records = self.laid()
+        (records / "mutation").write_text(STRYKER + "\n", encoding="utf-8")
+        self.machine.report = tool_report([mutant(2, "Killed", killed=["1"])])
+        data = self.top / "data"
+        for name, held, age in (("slice-000", {"files": {}, "of": "the older slice's whole report"}, 200), ("slice-007", {"files": {}, "of": "the newer slice's own record"}, 100)):
+            (self.owner / "planning" / name).mkdir(exist_ok=True)
+            kept = build.allow.build_folder(data, self.owner / "planning" / name) / "records"
+            kept.mkdir(parents=True)
+            path = kept / ("mutation-report.json" if name == "slice-000" else "mutation-incremental.json")
+            path.write_text(json.dumps(held), encoding="utf-8")
+            os.utime(path, (time.time() - age, time.time() - age))
+        self.says("mutation")
+        self.assertEqual(self.machine.handed[0]["of"], "the newer slice's own record")
+
+    def test_a_command_that_says_its_own_way_and_a_tool_that_does_not_remember_are_run_as_written(self):
+        records = self.laid()
+        self.machine.report = tool_report([mutant(2, "Killed", killed=["1"])])
+        for command in (STRYKER + " --mutate src/price.py", STRYKER + " --incremental", STRYKER + " --force"):
+            (records / "mutation").write_text(command + "\n", encoding="utf-8")
+            self.assertIn(f"`{command}` on a clean copy of", self.says("mutation"))
+            self.assertEqual(self.machine.mutated[-1], command)
+        (records / "mutation").write_text(MUTATE + "\n", encoding="utf-8")
+        self.assertIn("`kd-mutate` on a clean copy of", self.says("mutation"))
+        self.assertFalse((records / "mutation-incremental.json").exists())
+        self.assertFalse(build.remembers("dotnet stryker run"), "Stryker.NET has its own way, and is left as written")
 
     def test_a_run_that_stopped_at_the_first_test_does_not_say_which_tests_repeat(self):
         records = self.laid()

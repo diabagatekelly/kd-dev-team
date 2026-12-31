@@ -34,6 +34,7 @@ FILE = "ground.md"
 SMOKED = "smoked.json"              # in the slice's build folder on the owner's machine: each smoke test run, with its commit
 MARK = re.compile(r"<!-- kd-ground (\{.*\}) -->\s*$")
 HEADINGS = (("yes", "Granted by the owner"), ("planned", "Planned, by slice"), ("free", "Names looked at"), ("made", "Made"))
+HAND = "Written by hand"          # the heading under which lines this script did not write are kept when the file is drawn again
 HEAD = ["# Ground", "",
         "What the owner granted in their accounts for this project, and what the builds made there. Written by the build's script alone "
         "(`build.py ground`), never by hand. Each thing made is listed with the read-only command that showed it: how that command ended, and the "
@@ -106,10 +107,28 @@ def text_of(kept):
     return "\n".join(lines) + "\n"
 
 
+def by_hand(text):
+    """The lines of a ground file's text that this script did not write: what someone wrote in it by hand, in order."""
+    drawn = set(text_of(records_in(text)).splitlines())
+    return [line for line in text.splitlines() if line.strip() and line not in drawn]
+
+
 def keep(path, kept):
+    """The ground file drawn again from its records. What someone wrote in it by hand is kept, under a heading of its own after the first lines;
+    a file that would not change is not written."""
     path = pathlib.Path(path)
+    try:
+        before = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        before = ""
+    text, hand = text_of(kept), [line for line in by_hand(before) if line != f"## {HAND}"]
+    if hand:
+        lines = text.splitlines()
+        text = "\n".join([*lines[:len(HEAD)], "", f"## {HAND}", "", *hand, *lines[len(HEAD):]]) + "\n"
+    if text == before:
+        return
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text_of(kept), encoding="utf-8", newline="\n")
+    path.write_text(text, encoding="utf-8", newline="\n")
 
 
 def planned(slice_, services):
