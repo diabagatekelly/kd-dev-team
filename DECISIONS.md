@@ -7398,3 +7398,27 @@ asking is listed apart, so it can be overturned.
       the script prints: the build skill's text is not changed.
     Not done: links to the approved screens during planning; Windows,
     where what listens is not looked for and the lines say so.
+170. **The screens are looked at in each engine the stack names, and a
+    fault in how something is drawn is held by a test that measures
+    the drawing.** (2026-12-30, release 0.2.6; issue 92.) An audit of a
+    product of six slices found a line still drawn through marked text
+    in one engine and not the other, after two mends: every picture had
+    been of the other engine, and the tests read the markup and the
+    typeface's figures.
+    - **The engines** are those the stack's `- browser:` command
+      installs, in its order; real stacks already name two. `screens`
+      asks each state once more in each further engine
+      (`STATE-ENGINE.png`), draws the approved page in that engine
+      beside it, and says the engine of each picture. `ready` says no
+      where a state has no picture in one of them.
+    - **The looking reader** is told the engines in the place the
+      script fills, and to say which engine showed a finding. Its text
+      is not changed.
+    - **A printed line**, where the looking reader showed anything:
+      such a finding is mended with a test on the boxes or the pixels
+      of the two things that must not meet, in each engine, over every
+      page of the kind. The owner chose a printed line over a change
+      to an approved text.
+    Not done: the twice-size picture in the further engines; whether
+    the stack stage should name a second engine by itself where the
+    product is used on a phone.

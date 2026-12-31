@@ -56,6 +56,8 @@ file read.
         Does: makes one picture for each state, the approved page on the left and the state the builder saved in the records' `screens`
         folder on the right, at the plan's width, and a second with both at twice the size, drawn by the project's own Playwright where it
         has one (else this machine's browser, and no second picture). It counts nothing: the builder looks at each picture.
+        Where the stack's `- browser:` command installs more than one engine, the same state is asked and drawn in each, and each picture
+        says its engine.
         Changes: the build's records. Takes: a few seconds a state. Reports only; nothing seen in a picture stops anything.
     python3 -I build.py ground SLICE [yes "THE OWNER'S WORDS" | free "NAME" "COMMAND" | made "WHAT" "NAME" "CHECK"]
         Does: with no more words, says for the owner, in one message, what the plan's ground makes in their accounts (each thing, its one name,
@@ -389,7 +391,7 @@ COMMANDS = (
                      "Also the share caught outright and by running out of time, and which test files noticed the breaks. As long as the tool, minutes to an hour; "
                      "not measured where the project has no command."),
     ("screens", (), "one picture a state, its approved page on the left and yours on the right, and a second at twice the size: yours to look at, nothing is "
-                    "counted. A few seconds a state."),
+                    "counted. In each engine the stack's browser line names. A few seconds a state."),
     ("ground", (), "what the plan's ground asks of the owner's accounts, said for them in one message, and what is recorded; then `yes \"THEIR WORDS\"` keeps "
                    "their grant, and `free \"NAME\" \"COMMAND\"` and `made \"WHAT\" \"NAME\" \"CHECK\"` run your read-only command and keep what it showed in "
                    "the project's ground file. Seconds."),
@@ -1650,19 +1652,36 @@ def playwright_of(build):
     return None
 
 
-def shot_by(tool, page, into, across=WIDTH):
+ENGINES = ("chromium", "firefox", "webkit")      # the browser engines Playwright brings, as its install command and its `--browser` name them
+
+
+def engines_of(read):
+    """The engines the plan names, in its order: those the stack's `- browser:` command installs; chromium alone where it names none."""
+    found = []
+    for word in re.findall(r"[a-z]+", (planned.command_of(read, "browser") or "").lower()):
+        if word in ENGINES and word not in found:
+            found.append(word)
+    return found or [ENGINES[0]]
+
+
+def shot_by(tool, page, into, across=WIDTH, engine=None):
     """The words that have Playwright draw a page `across` wide, the whole page long (`playwright screenshot`, 1.66: it has a size for the
-    window and none for the text, so twice the size is half the width, which is what a browser at 200% gives a page)."""
-    return [str(tool), "screenshot", "--viewport-size", f"{across},{HEIGHT * across // WIDTH}", "--full-page", page, str(into)]
+    window and none for the text, so twice the size is half the width, which is what a browser at 200% gives a page), in `engine` where that
+    is not the one it draws in unasked."""
+    return [str(tool), "screenshot", *(["--browser", engine] if engine and engine != ENGINES[0] else []), "--viewport-size",
+            f"{across},{HEIGHT * across // WIDTH}", "--full-page", page, str(into)]
 
 
-def drawn_page(build, page, into, across=WIDTH):
+def drawn_page(build, page, into, across=WIDTH, engine=None):
     """One saved page drawn `across` wide and its picture written to `into`: (whether it was, the last words, what drew it). The project's own
-    Playwright where it has one; else this machine's browser, which draws WIDTH across or as near as its window goes, and no other width."""
+    Playwright where it has one, in `engine`; else this machine's browser, which draws WIDTH across or as near as its window goes, no other
+    width, and in its own engine alone."""
     tool = playwright_of(build)
     if tool is None:
+        if engine and engine != ENGINES[0]:
+            return False, "this needs the project's own Playwright", "this machine's browser"
         return (*(machinery.capture(page, into) if across == WIDTH else (False, "this needs the project's own Playwright")), "this machine's browser")
-    code, said = build.here(shot_by(tool, pathlib.Path(page).resolve().as_uri(), into, across), timeout=180)
+    code, said = build.here(shot_by(tool, pathlib.Path(page).resolve().as_uri(), into, across, engine), timeout=180)
     return code == 0 and pathlib.Path(into).is_file(), machinery.last(said), "the project's Playwright"
 
 
@@ -1752,6 +1771,18 @@ def length_of(path):
     return struct.unpack(">I", head[20:24])[0] if head[:8] == b"\x89PNG\r\n\x1a\n" else 0
 
 
+NOT_IN = "not saved"        # after `in ENGINE: `, of a state with no picture taken in that engine
+
+
+def engines_lacking(states):
+    """{an engine: the states with no picture taken in it}, read from what `screened` keeps of each state."""
+    found = {}
+    for state, stands in states.items():
+        for engine in re.findall(rf"; in ([a-z]+): {NOT_IN}", stands):
+            found.setdefault(engine, []).append(state)
+    return found
+
+
 def screened(read, build, records, out):
     """Each state's saved screen set beside its approved page in one picture, and a second with both at twice the size, said on `out` and kept:
     {"commit", "measured", "states": {state: what stands}}. Nothing is counted: a page of an example's words and the product's page of real
@@ -1763,15 +1794,16 @@ def screened(read, build, records, out):
     saved, drawn, half = records / SAVED_SCREENS, records / SAVED_SCREENS / "compared", WIDTH // 2
     drawn.mkdir(parents=True, exist_ok=True)
     states, by, tool = {}, "", playwright_of(build)
+    first, *others = engines_of(read)
 
-    def pair(state, page, ours, across, mark):
+    def pair(state, page, ours, across, mark, engine=None):
         """The approved page and ours drawn `across` wide where they are not pictures yet, and the two set side by side: what stands."""
         nonlocal by
         theirs = drawn / f"{state}-approved{mark}.png"
-        ok, said, by_ = drawn_page(build, page, theirs, across)
+        ok, said, by_ = drawn_page(build, page, theirs, across, engine)
         by = by or by_
         if ok and ours.suffix == ".html":
-            ok, said, _by = drawn_page(build, ours, drawn / f"{state}-built{mark}.png", across)
+            ok, said, _by = drawn_page(build, ours, drawn / f"{state}-built{mark}.png", across, engine)
             ours = drawn / f"{state}-built{mark}.png"
         if not ok:
             return f"not measured: {said}"
@@ -1806,8 +1838,16 @@ def screened(read, build, records, out):
         near = sorted(path for path in saved.glob(f"{state}{CLOSE}*.png") if path.stem == state + CLOSE or path.stem.startswith(state + CLOSE + "-"))
         far = [f"{path.name} is {width_of(path)} across, no closer than the page: a close picture is {WIDTH * 2} across or more" for path in near if width_of(path) < WIDTH * 2]
         states[state] += "; close: " + ("; ".join(far) if far else ", ".join(path.as_posix() for path in near) if near else "none saved")
+        for engine in others:       # one fault was drawn in one engine alone, six slices long (an audit, 2026-12-29): each engine the stack names is looked at
+            theirs = ours if ours.suffix == ".html" else saved / f"{state}-{engine}.png"
+            states[state] += f"; in {engine}: " + (f"{NOT_IN} ({theirs.name}, the whole page {WIDTH} across, taken in {engine})" if not theirs.is_file()
+                                                   else pair(state, page, theirs, WIDTH, f"-{engine}", engine))
     print(f"The states of a screen with an approved page: {len(pages)}. In each picture the approved page is on the left and yours on the right, {WIDTH} across"
-          + (f", drawn by {by}" if by else "") + ". Nothing is counted: an example's words and the real ones never match.", file=out)
+          + (f", drawn by {by}" if by else "") + (f", in {first}" if tool else "") + ". Nothing is counted: an example's words and the real ones never match.", file=out)
+    if others:
+        print(f"The stack's browser line names {', '.join([first, *others])}: after `in ENGINE:` is the same state in that engine, the approved page drawn in "
+              f"it too. A state's picture with no engine in its name is taken in {first}; a close picture taken in another carries the engine in its "
+              f"name (STATE{CLOSE}-{others[0]}.png).", file=out)
     for state, stands in states.items():
         print(f"- {state} ({pages[state].name}): {stands}", file=out)
     if any(stands not in ("noted", "not saved") and not stands.startswith("not measured") for stands in states.values()):
@@ -1822,6 +1862,12 @@ def screened(read, build, records, out):
     if tool is None:
         print(f"With Playwright among the project's own tools the pages are drawn at {WIDTH} whatever the machine's browser allows, and at twice the size; "
               "until then each screen is also looked at in a browser at 200%, and that is said in the pull request's text.", file=out)
+    for engine in others:
+        lacking = [state for state, stands in states.items() if f"; in {engine}: {NOT_IN}" in stands]
+        if lacking:
+            how = (f" (`{' '.join(shot_by(tool.relative_to(build.project).as_posix(), 'ADDRESS', f'STATE-{engine}.png', WIDTH, engine))}`)" if tool else "")
+            print(f"Next: save each of {', '.join(lacking)} as the product shows it in {engine}, {(saved / f'STATE-{engine}.png').as_posix()}{how}, then "
+                  f"{own('screens', read)}", file=out)
     unsaved = [state for state, stands in states.items() if stands == "not saved"]
     if unsaved:
         how = (f"`{' '.join(shot_by(tool.relative_to(build.project).as_posix(), 'ADDRESS', 'STATE.png'))}`, and at twice the size "
@@ -1911,6 +1957,8 @@ def ready(read, build, records, out):
     unsaved = [state for state, stands in screens["states"].items() if stands == "not saved"]
     if unsaved:
         why.append(f"{len(unsaved)} states of a screen were not saved ({', '.join(unsaved)})")
+    for engine, lacking in engines_lacking(screens["states"]).items():
+        why.append(f"{len(lacking)} states of a screen have no picture taken in {engine}, which the stack's browser line names ({', '.join(lacking)})")
     if why_up:
         why.append(why_up)
     machinery.write(records / READY, json.dumps({"commit": head, "yes": not why, "why": why, "at": machinery.now()}, indent=2, ensure_ascii=False) + "\n")
@@ -2225,13 +2273,15 @@ def read_slice(read, build, records, out):
     head, folder, who = head_of(build), records / "read", readers_of(read)
     number = 1 + max([int(path.name) for path in folder.glob("[0-9]*") if path.name.isdigit()], default=0)
     rooms = {name: folder / str(number) / name for name in who}
-    browser = build.browser()
+    browser, engines = build.browser(), engines_of(read)
     places = {"cold": {"helper": "none is laid: the project's own tools, or a small script of your own",
                        "outside": "What the README says of it, and nothing else is known here: where the README does not say how the outside system is "
                                   "stood in for, that is a finding."},
               "looking": {"browser": (f"`{browser}`, of Chrome's kind, which a script of yours drives headless" if browser else "none was found on this "
                                       "machine of Chrome's kind") + "; and where the project has Playwright among its tools, its install brings it, "
-                                      "with each engine this machine holds for it."}}
+                                      "with each engine this machine holds for it." + (
+                                          f" Take every picture in each of {' and '.join(engines)}, the engine in the picture's name: what one "
+                                          "engine draws well another may not, and a finding says which engine showed it." if len(engines) > 1 else "")}}
     texts = {}
     for name, room in rooms.items():
         (room / "out" / "work").mkdir(parents=True, exist_ok=True)
@@ -2289,6 +2339,11 @@ def read_slice(read, build, records, out):
     if shown:
         print(f"Next: what is inside the slice is mended in one batch, each fix a test that fails on it first and nothing the finding does not name; what "
               f"belongs to a later slice is filed: {own('note', read, 'saved', 'WHAT', 'WHY')}. Then {own('ready', read)}", file=out)
+    if any(each["reader"] == "looking" for each in shown):
+        print("A finding about how something is drawn (a mark covered, cut, touched or run through, text out of its box) is mended with a test that "
+              "measures the drawing: the boxes or the pixels, as the browser lays them, of the two things that must not meet. A test that reads the "
+              f"markup or measures the typeface's own figures does not hold it. That test is run in each engine the stack's browser line names "
+              f"({', '.join(engines)}), over every page of the kind and not the page reported alone.", file=out)
     if not done:
         print(f"Not read yet: the slice is read once {the_readers(read)} ended, each with its findings read (not: "
               + ", ".join(f"the {name} reader" for name in who if not ends[name]["read"]) + f"). Next: {own('read', read)} again", file=out)

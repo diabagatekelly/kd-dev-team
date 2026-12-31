@@ -101,7 +101,7 @@ class Owner(ts.Fake):
             return 0, "a1b2c3\tHEAD"
         if not shell and pathlib.Path(command[0]).name.startswith("playwright"):
             self.drew.append(command[1:])
-            pathlib.Path(command[-1]).write_bytes(png(int(command[3].split(",")[0]), 4, (255, 255, 255)))
+            pathlib.Path(command[-1]).write_bytes(png(int(command[command.index("--viewport-size") + 1].split(",")[0]), 4, (255, 255, 255)))
             return 0, ""
         if not shell and command[:2] == ["git", "push"]:
             self.pushed.append(command[2:])
@@ -1184,6 +1184,41 @@ class Screens(Building):
         self.assertIn("With Playwright among the project's own tools the pages are drawn at 360 whatever the machine's browser allows, and at twice the size", said)
         self.assertRegex(said, r"Next: save each of S6, .* as the product shows it, .*/screens/STATE\.png \(the whole page 360 across, at scale 1\)")
 
+    def test_each_engine_the_stacks_browser_line_names_is_looked_at_and_each_picture_says_its_engine(self):
+        # An audit, 2026-12-29: a line under marked words ran through the text in one engine alone, six slices long; every picture was of the other.
+        for line, engines in (("pnpm exec playwright install --with-deps chromium webkit", ["chromium", "webkit"]), ("`npx playwright install webkit firefox webkit`", ["webkit", "firefox"]),
+                              ("not picked: no screen", ["chromium"]), (None, ["chromium"])):
+            with mock.patch.object(build.planned, "command_of", lambda read, name, line=line: line if name == "browser" else None):
+                self.assertEqual(build.engines_of({}), engines)
+        records = self.begun()
+        self.lay({"node_modules/.bin/playwright": "#!/bin/sh\n", "node_modules/.bin/playwright.cmd": "@echo off\n", ".gitignore": "node_modules/\n"}, self.copy)
+        saved, compared = records / "screens", records / "screens" / "compared"
+        saved.mkdir()
+        for name in ("S1.png", "S1-webkit.png", "S2.png"):
+            (saved / name).write_bytes(png(360, 4, WHITE))
+        (saved / "S4.html").write_text("<h1>Refused</h1>", encoding="utf-8")
+        with mock.patch.object(build, "engines_of", lambda read: ["chromium", "webkit"]):
+            said = self.says("screens")
+            states = json.loads((records / "screens.json").read_text(encoding="utf-8"))["states"]
+            self.assertTrue(states["S1"].endswith(f"; close: none saved; in webkit: {(compared / 'S1-webkit.png').as_posix()}"), states["S1"])
+            self.assertTrue(states["S2"].endswith("; in webkit: not saved (S2-webkit.png, the whole page 360 across, taken in webkit)"), states["S2"])
+            self.assertTrue(states["S4"].endswith(f"; in webkit: {(compared / 'S4-webkit.png').as_posix()}"), "a page saved as HTML is drawn in each engine")
+            self.assertEqual(build.engines_lacking(states), {"webkit": ["S2"]})
+            in_webkit = [words for words in self.machine.drew if words[1:3] == ["--browser", "webkit"]]
+            self.assertEqual(sorted(pathlib.Path(words[-1]).name for words in in_webkit), ["S1-approved-webkit.png", "S4-approved-webkit.png", "S4-built-webkit.png"],
+                             "the approved page is drawn in that engine too")
+            self.assertEqual(in_webkit[0][:6], ["screenshot", "--browser", "webkit", "--viewport-size", "360,800", "--full-page"])
+            self.assertFalse([words for words in self.machine.drew if "chromium" in words], "the first engine is the one Playwright draws in unasked")
+            self.assertIn(", drawn by the project's Playwright, in chromium. Nothing is counted", said)
+            self.assertIn("The stack's browser line names chromium, webkit: after `in ENGINE:` is the same state in that engine, the approved page drawn in it too. "
+                          "A state's picture with no engine in its name is taken in chromium; a close picture taken in another carries the engine in its name "
+                          "(STATE-close-webkit.png).", said)
+            self.assertRegex(said, r"Next: save each of S2 as the product shows it in webkit, .*/screens/STATE-webkit\.png "
+                                   r"\(`node_modules/\.bin/playwright screenshot --browser webkit --viewport-size 360,800 --full-page ADDRESS STATE-webkit\.png`\), then ")
+        alone = self.says("screens")
+        self.assertNotIn("in webkit", alone)
+        self.assertNotIn("The stack's browser line names", alone)
+
     def test_a_close_picture_of_a_state_is_listed_to_look_at_and_one_no_closer_than_the_page_is_said(self):
         # A real build, 2026-12-26: a shade covered part of a small mark beside it; in the page's own picture the mark was a few pixels, and
         # the picture "at twice the size" is the page drawn half as wide, where a letter is no larger.
@@ -1218,7 +1253,7 @@ class Screens(Building):
         self.assertEqual(build.pixels(compared / "S1-twice.png")[:2], (180 + build.GAP + 180, 6))
         self.assertEqual(states["S2"], f"{(compared / 'S2.png').as_posix()}; at twice the size: not saved (S2-twice.png, the whole page 180 across); close: none saved")
         self.assertEqual(states["S4"], f"{(compared / 'S4.png').as_posix()}; at twice the size: {(compared / 'S4-twice.png').as_posix()}; close: none saved", "a page saved as HTML is drawn at both sizes")
-        self.assertIn(", drawn by the project's Playwright.", said)
+        self.assertIn(", drawn by the project's Playwright, in chromium.", said)
         words = self.machine.drew[0]
         self.assertEqual(words[:4], ["screenshot", "--viewport-size", "360,800", "--full-page"])
         self.assertTrue(words[4].startswith("file:") and words[4].endswith("/renew.html"), words[4])
@@ -1262,6 +1297,16 @@ class Screens(Building):
 
 
 class Ready(Screens):
+    def test_a_state_with_no_picture_in_an_engine_the_stack_names_is_a_no(self):
+        records = self.begun()
+        self.lay({"node_modules/.bin/playwright": "#!/bin/sh\n", "node_modules/.bin/playwright.cmd": "@echo off\n", ".gitignore": "node_modules/\n"}, self.copy)
+        self.built({"src/price.py": PRICE, "tests/test_price.py": A_TEST, ".gitignore": "node_modules/\n"})
+        (records / "screens").mkdir()
+        (records / "screens" / "S1.png").write_bytes(png(360, 4, WHITE))
+        with mock.patch.object(build, "engines_of", lambda read: ["chromium", "webkit"]):
+            last = self.says("ready").strip().splitlines()[-1]
+        self.assertIn("1 states of a screen have no picture taken in webkit, which the stack's browser line names (S1)", last)
+
     def test_it_says_no_with_each_reason_and_keeps_it_with_the_commit(self):
         records = self.begun()
         head = self.built({"src/price.py": PRICE, "tests/test_price.py": A_TEST})
@@ -1417,6 +1462,21 @@ class TheReader(Building):
         record = json.loads((records / "read" / "read.json").read_text(encoding="utf-8"))
         self.assertEqual((record["commit"], record["read"], sorted(record["readers"])), (head, True, ["cold", "looking"]))
         self.assertIn("what is inside the slice is mended in one batch", said)
+        self.assertIn("A finding about how something is drawn (a mark covered, cut, touched or run through, text out of its box) is mended with a test that measures "
+                      "the drawing: the boxes or the pixels, as the browser lays them, of the two things that must not meet. A test that reads the markup or "
+                      "measures the typeface's own figures does not hold it. That test is run in each engine the stack's browser line names (chromium), over "
+                      "every page of the kind and not the page reported alone.", said)
+        self.assertNotIn("Take every picture in each of", looking["given"])
+
+    def test_the_looking_reader_is_told_each_engine_the_stack_names_and_a_cold_finding_alone_brings_no_line_on_drawing(self):
+        self.begun()
+        self.built({"src/price.py": PRICE, "README.md": "# The playhouse\n"})
+        with mock.patch.object(build, "engines_of", lambda read: ["chromium", "webkit"]):
+            said = self.reading({"cold": self.COLD, "looking": []})
+        looking = next(each for each in self.sessions if each["who"] == "looking")
+        self.assertIn("Take every picture in each of chromium and webkit, the engine in the picture's name: what one engine draws well another may not, and a "
+                      "finding says which engine showed it.", looking["given"])
+        self.assertNotIn("A finding about how something is drawn", said)
 
     def test_where_the_slice_has_no_screen_one_reader_runs_and_it_is_said(self):
         self.no_screen()
