@@ -118,7 +118,7 @@ class Owner(ts.Fake):
                   "unused": lambda text: True, "duplicate": lambda text: "seat1" in text, "fails": lambda text: re.search(r"toBe\(2\)|1 == 2|\(1, 2\)", text)}
         found = {}
         for path in sorted(pathlib.Path(at).rglob("*")):
-            if not re.search(r"kd[-_]gate[-_]", path.name) or "building" in path.parts or re.search(r"kd[-_]gate[-_]duplicate[-_]a|kd[-_]gate[-_]uses", path.name):
+            if not re.search(r"kd[-_]gate[-_]", path.name) or "building" in path.parts or re.search(r"kd[-_]gate[-_]duplicate[-_]a|kd[-_]gate[-_]uses|kd[-_]gate[-_]no[-_]test", path.name):
                 continue
             kind = re.sub(r"[-_][ab]$", "", re.split(r"kd[-_]gate[-_]", path.name.split(".")[0])[1].replace("_test", "")).replace("_", "-")
             if faults[kind](path.read_text(encoding="utf-8")):
@@ -712,7 +712,7 @@ class Gates(Building):
         self.assertIn("- lint (an import nothing uses): caught by `sh check.sh`\n", said)
         self.assertIn("- duplicate (one block of some 40 lines written twice): NOT CAUGHT: the check passes with it in the code. A gate that cannot fail holds nothing: the "
                       "duplication tool is run by the check over the product's code and fails on a copy", said)
-        self.assertIn("- no-test (code no test runs, as much again as the product has, in a file the tests load): not proved: the project sets no limit on coverage that this script can see", said)
+        self.assertIn("- no-test (code no test runs, as much again as the product has, in files the tests load): not proved: the project sets no limit on coverage that this script can see", said)
         self.assertIn("- test (a test that fails): caught by `sh check.sh`\n", said)
         self.assertRegex(said.strip().splitlines()[-1], r'^Next: mend the check\'s settings so that each fails \(duplicate\), commit, and .*build\.py" gates planning/slice-001; or, '
                          r'where the project means to have no such gate, say so with its reason: .*build\.py" note planning/slice-001 chose "gate duplicate: WHAT" "WHY"$')
@@ -802,13 +802,44 @@ class Gates(Building):
         for kind, fault in kinds.items():
             others = [(each, False) for each in faults if each is not fault]
             self.assertTrue(lines(build.laid([(fault, True), *others])) ^ lines(build.laid([(fault, False), *others])), f"{kind} differs from its control")
-        uses = build.laid([(fault, True) for fault in faults if fault["kind"] != "test"])[-1]["files"]["tests/test_kd_gate_uses.py"]
+        written = lambda itself: {path: text for part in build.laid([(fault, itself) for fault in faults if fault["kind"] != "test"]) for path, text in part["files"].items()}      # noqa: E731
+        uses = written(True)["tests/test_kd_gate_uses.py"]
         self.assertIn("from playhouse.kd_gate_duplicate_a import kd_gate_duplicate_a\n", uses)
-        self.assertIn("from playhouse.price import kd_gate_no_test_0\n", uses, "from the file the tests load, where the code no test runs is put")
         self.assertNotIn("unused", uses, "a file nothing loads stays so")
-        self.assertNotIn("kd_gate_no_test_0(", uses, "code no test runs is named and not run")
-        self.assertIn("kd_gate_no_test_0(0) + kd_gate_no_test_0(1000000)", build.laid([(fault, False) for fault in faults])[-1]["files"]["tests/test_kd_gate_uses.py"])
-        compile(uses, "uses", "exec")
+        # The code no test runs is in a file of its own beside the file the tests load, loaded by a planted test of its own.
+        self.assertIn("def kd_gate_no_test_0(seats):", written(True)["src/playhouse/kd_gate_no_test_1.py"])
+        apart = written(True)["tests/test_kd_gate_uses_2.py"]
+        self.assertIn("from playhouse.kd_gate_no_test_1 import kd_gate_no_test_0\n", apart)
+        self.assertNotIn("kd_gate_no_test_0(", apart, "code no test runs is named and not run")
+        self.assertIn("kd_gate_no_test_0(0) + kd_gate_no_test_0(1000000)", written(False)["tests/test_kd_gate_uses_2.py"])
+        for text in (uses, apart, written(True)["src/playhouse/kd_gate_no_test_1.py"]):
+            compile(text, "planted", "exec")
+
+    def test_what_is_planted_stays_under_a_linters_limits_on_length_and_is_loaded_by_a_test_the_tool_runs_from_the_products_own_folder(self):
+        # Three real projects, 28 to 31 December 2026, nine builds: no gate was proved. The code no test runs was put whole at the end of one
+        # file (thousands of lines) and asked of in one test (thousands of asserts): the linter's limits on the length of a file and of a
+        # function failed with the fault taken out too. In one project the planted test took the name of a helper beside the tests, and was
+        # never run; in another the faults were planted among the scripts, the first folder a test loads from, and not in the product's code.
+        self.begun()
+        rule = "".join(f"export function price{number}(seats: number): number {{\n  return seats * {number}\n}}\n" for number in range(1, 60))
+        loads = "import { expect, test } from 'vitest'\nimport { %s } from '%s'\n\ntest('it', () => {\n  expect(1).toBe(1)\n})\n"
+        self.built({"src/price.ts": rule, "src/seats.ts": rule.replace("price", "seat"), "src/rows.ts": rule.replace("price", "row"), "scripts/addresses.ts": "export const address = 'x'\n",
+                    "tests/unit/a-helper.ts": loads % ("price1", "../../src/price.ts"), "tests/unit/addresses.test.ts": loads % ("address", "../../scripts/addresses.ts"),
+                    "tests/unit/seats.test.ts": loads % ("seat1", "../../src/seats.ts"), "package.json": json.dumps({"scripts": {"test": "vitest run --coverage.thresholds.lines=90"}})})
+        _tongue, faults = build.plants(self.read(), self.machine.within(self.copy))
+        kinds = {fault["kind"]: fault for fault in faults}
+        self.assertEqual(list(kinds["lint"]["files"]), ["src/kd-gate-lint.ts"], "in the folder most of the product is in, not among the scripts")
+        for itself in (True, False):
+            written = {path: text for part in build.laid([(fault, itself) for fault in faults]) for path, text in part["files"].items()}
+            self.assertFalse([part for part in build.laid([(fault, itself) for fault in faults]) if part["onto"]], "nothing is put at the end of a file of the product")
+            tests = [path for path in written if "kd-gate-uses" in path]
+            self.assertTrue(tests and all(re.fullmatch(r"tests/unit/kd-gate-uses(-\d+)?\.test\.ts", path) for path in tests), tests)
+            self.assertGreater(len([path for path in written if "kd-gate-no-test" in path]), 5)
+            for path, text in written.items():
+                self.assertLessEqual(len(text.splitlines()), 200, f"{path} is a short file")
+                for function in re.split(r"(?m)^(?=export function|test\()", text) if re.search(r"uses|no-test", path) else ():
+                    self.assertLessEqual(len(function.splitlines()) if function.startswith(("export function", "test(")) else 0, 15, f"{path} holds short functions")
+        self.assertIn("test('kd-gate-uses: the planted code is loaded (2)', () => {", written["tests/unit/kd-gate-uses-2.test.ts"], "ten asserts a test, each test named apart")
 
     def test_what_is_planted_is_written_as_the_products_own_code_is_so_that_a_format_check_passes_on_the_controls(self):
         # Four real builds, 2026-12-28 and 29: the project's formatter asked for semicolons, the planted files had none, the check failed as much
@@ -880,7 +911,7 @@ class Gates(Building):
         self.assertIn("- lint (a `debugger` left in the code): caught by `pnpm run check:lint`\n", said)
         self.assertIn("- unused (a file and a name nothing uses): caught by `pnpm run check:unused`\n", said, "though that tool names every planted file, it proves its own kind only")
         self.assertIn("- duplicate (one block of some 40 lines written twice): NOT CAUGHT: no script of the check fails on it in words that name it.", said, "the tool found the copy and ended with 0")
-        self.assertIn("- no-test (code no test runs, as much again as the product has, in a file the tests load): caught by `pnpm run check:unit`\n", said)
+        self.assertIn("- no-test (code no test runs, as much again as the product has, in files the tests load): caught by `pnpm run check:unit`\n", said)
         self.assertIn("- test (a test that fails): caught by `pnpm run check:unit`\n", said, "and not by the tool that lists the test's file as unused")
         self.assertIn("Scripts of the check no planted fault made fail: check:duplication, check:secrets, journeys.", said)
         ran = [each.split(" (")[0] for each in self.machine.asked if "with a planted fault" in each]
@@ -902,9 +933,10 @@ class Gates(Building):
         with mock.patch.object(build.planned, "command_of", lambda read, name: {"check": "pnpm run check", "install": ""}.get(name, command_of(read, name))), \
                 mock.patch.object(build, "plants", lambda read, build_: seen.append(plants(read, build_)) or seen[-1]):
             said = self.says("gates")
-        self.assertIn("- no-test (code no test runs, as much again as the product has, in a file the tests load): caught by `pnpm run check:unit`\n", said, "the limit is seen")
-        path, text = next(each for each in seen[0][1] if each["kind"] == "no-test")["onto"]
-        self.assertEqual(path, "src/price.ts")
+        self.assertIn("- no-test (code no test runs, as much again as the product has, in files the tests load): caught by `pnpm run check:unit`\n", said, "the limit is seen")
+        files = next(each for each in seen[0][1] if each["kind"] == "no-test")["files"]
+        self.assertEqual(sorted(files), ["src/kd-gate-no-test-1.ts", "src/kd-gate-no-test-2.ts"], "beside the file the tests load")
+        text = "".join(files.values())
         self.assertGreaterEqual(sum(1 for line in text.splitlines() if re.match(r"\s+return ", line)), 90 * 2 // 3, "lines no test runs, about as many as the product's own")
         self.assertEqual(len(set(re.findall(r"function (kdGateNoTest\d+)\(", text))), 30, "in small functions, each with a name of its own")
 

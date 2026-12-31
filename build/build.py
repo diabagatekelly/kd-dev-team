@@ -992,6 +992,9 @@ def product_files(read, build, kinds):
             and not planned.no_code(read, path) and not path.startswith(machinery.BUILDING + "/")]
 
 
+ASSERTS, A_FILE = 10, 20            # the most a planted test asserts, and the most functions a planted file holds: under any usual limit on length
+
+
 def test_template(text, tongue):
     """A test that fails, written for the tool an existing test file is written for; '' where that tool is not one this script knows (a
     journey in a browser is none: it is slow, and a failing one proves nothing of the fast tests)."""
@@ -1005,18 +1008,24 @@ def written_test(text, tongue, name, title, pairs, imports=()):
         heads = "".join(f"from {module} import {', '.join(names)}\n" if len(names) < 4 else f"from {module} import (\n" + "".join(f"    {name},\n" for name in names) + ")\n"
                         for module, names in imports)
         camel = "KdGate" + "".join(part.title() for part in name.split("_"))
+        cuts = [pairs[start:start + ASSERTS] for start in range(0, len(pairs), ASSERTS)] or [pairs]
+        numbered = lambda number: f"_{number}" if number > 1 else ""      # noqa: E731
         if re.search(r"\bunittest\b", text):
-            asserts = "".join(f"        self.assertEqual({what}, {equals})\n" for what, equals in pairs)
-            return f"import unittest\n{heads}\n\nclass {camel}(unittest.TestCase):\n    def test_kd_gate_{name}(self):\n{asserts}"
-        asserts = "".join(f"    assert {what} == {equals}\n" for what, equals in pairs)
-        return f"{heads}{chr(10) * 2 if heads else ''}def test_kd_gate_{name}():\n{asserts}" if re.search(r"^def test_|\bpytest\b", text, re.M) else ""
+            tests_ = "\n".join(f"    def test_kd_gate_{name}{numbered(number)}(self):\n" + "".join(f"        self.assertEqual({what}, {equals})\n" for what, equals in cut)
+                               for number, cut in enumerate(cuts, 1))
+            return f"import unittest\n{heads}\n\nclass {camel}(unittest.TestCase):\n{tests_}"
+        tests_ = "\n\n".join(f"def test_kd_gate_{name}{numbered(number)}():\n" + "".join(f"    assert {what} == {equals}\n" for what, equals in cut) for number, cut in enumerate(cuts, 1))
+        return f"{heads}{chr(10) * 2 if heads else ''}{tests_}" if re.search(r"^def test_|\bpytest\b", text, re.M) else ""
     if "@playwright/test" in text or "cypress" in text:
         return ""
     heads = "".join(f"import {{ {', '.join(names)} }} from '{module}'\n" if len(names) < 4 else "import {\n" + "".join(f"  {name},\n" for name in names) + f"}} from '{module}'\n"
                     for module, names in imports)
     calls = collections.Counter(re.findall(r"^(await |void |)(?:test|it)\(", text, re.M))
     called = calls.most_common(1)[0][0] if calls else ""      # as the project's own tests are called: a linter may ask that a test's promise be awaited
-    says = lambda form: f"{called}test('kd-gate-{name}: {title}', () => {{\n" + "".join(f"  {form % (what, equals)}\n" for what, equals in pairs) + "})\n"      # noqa: E731
+    # A test of a few asserts each: a linter's limit on a function's length is then never what fails (three real projects, December 2026).
+    cuts = [pairs[start:start + ASSERTS] for start in range(0, len(pairs), ASSERTS)] or [pairs]
+    says = lambda form: "\n".join(f"{called}test('kd-gate-{name}: {title}{f' ({number})' if number > 1 else ''}', () => {{\n"      # noqa: E731
+                                  + "".join(f"  {form % (what, equals)}\n" for what, equals in cut) + "})\n" for number, cut in enumerate(cuts, 1))
     for tool, head in (("vitest", "import { expect, test } from 'vitest'\n"), ("@jest/globals", "import { expect, test } from '@jest/globals'\n"),
                        ("bun:test", "import { expect, test } from 'bun:test'\n")):
         if re.search(rf"""from\s+['"]{re.escape(tool)}['"]""", text):
@@ -1031,23 +1040,51 @@ def loader(read, build, tests, files, tongue):
     the product file's path, how the test names it: "" for no extension, "own" for the file's own, "js" for `.js` naming a TypeScript file, or
     "module" for a Python module path), or None where no test loads one by a path this script follows (an alias is not followed)."""
     known = set(files)
-    for path, text in sorted(tests.items()):
-        if not written_test(text, tongue, "uses", "", [("1", "1")]):
-            continue
-        if tongue == "py":
-            for module in re.findall(r"^\s*(?:from\s+([\w.]+)\s+import\s|import\s+([\w.]+)\s*$)", text, re.M):
-                module = module[0] or module[1]
-                there = next((each for each in sorted(known) if ("/" + each[:-3]).endswith("/" + module.replace(".", "/"))), None)
-                if there:
-                    return path, there, "module:" + module.rpartition(".")[0]
-            continue
-        for spec in re.findall(r"""^\s*import\s[^'"]*?from\s+['"](\.{1,2}/[^'"]+)['"]""", text, re.M):
-            aimed = os.path.normpath(os.path.join(path.rpartition("/")[0] or ".", spec)).replace(os.sep, "/")
-            stem, _, ext = aimed.rpartition(".") if re.search(r"\.[cm]?[jt]sx?$", aimed) else (aimed, "", "")
-            for each in sorted(known):
-                if each.rsplit(".", 1)[0] == stem and (not ext or ext == each.rsplit(".", 1)[-1] or (ext == "js" and each.endswith((".ts", ".tsx")))):
-                    return path, each, "" if not ext else "own" if ext == each.rsplit(".", 1)[-1] else "js"
-    return None
+    # A file the test tool runs comes first (a helper beside the tests loads the product too, and a test planted under its name is never
+    # run), and of those, one that loads a file from the folder most of the product is in (not a script beside it). Three real projects,
+    # December 2026: the planted test was named as a helper in one and the faults planted among the scripts in another.
+    top = collections.Counter(path.split("/", 1)[0] for path in files if "/" in path).most_common(1)
+    main = top[0][0] + "/" if top else ""
+    found = []
+    for path, text in sorted(tests.items(), key=lambda one: (not RUN_AS_TEST.search(one[0]), one[0])):
+        for each in loaded_by(path, text, known, tongue):
+            if RUN_AS_TEST.search(path) and each[1].startswith(main):
+                return each
+            found.append(each)
+    return min(found, key=lambda each: (not RUN_AS_TEST.search(each[0]), not each[1].startswith(main)), default=None)
+
+
+RUN_AS_TEST = re.compile(r"(^|/)(test_[^/]*\.py|[^/]*_test\.py|[^/]*\.(test|spec)\.[cm]?[jt]sx?)$")
+
+
+def loaded_by(path, text, known, tongue):
+    """What `loader` gives for one test file, once for each file of the product it loads."""
+    if not written_test(text, tongue, "uses", "", [("1", "1")]):
+        return
+    if tongue == "py":
+        for module in re.findall(r"^\s*(?:from\s+([\w.]+)\s+import\s|import\s+([\w.]+)\s*$)", text, re.M):
+            module = module[0] or module[1]
+            there = next((each for each in sorted(known) if ("/" + each[:-3]).endswith("/" + module.replace(".", "/"))), None)
+            if there:
+                yield path, there, "module:" + module.rpartition(".")[0]
+        return
+    for spec in re.findall(r"""^\s*import\s[^'"]*?from\s+['"](\.{1,2}/[^'"]+)['"]""", text, re.M):
+        aimed = os.path.normpath(os.path.join(path.rpartition("/")[0] or ".", spec)).replace(os.sep, "/")
+        stem, _, ext = aimed.rpartition(".") if re.search(r"\.[cm]?[jt]sx?$", aimed) else (aimed, "", "")
+        for each in sorted(known):
+            if each.rsplit(".", 1)[0] == stem and (not ext or ext == each.rsplit(".", 1)[-1] or (ext == "js" and each.endswith((".ts", ".tsx")))):
+                yield path, each, "" if not ext else "own" if ext == each.rsplit(".", 1)[-1] else "js"
+
+
+def numbered(path, number):
+    """A planted test's path with a number in its name, before what marks it as a test: kd-gate-uses-2.test.ts, test_kd_gate_uses_2.py."""
+    folder, _, name = path.rpartition("/")
+    stem, dot, rest = name.partition(".")
+    if stem.endswith("_test"):
+        stem = f"{stem[:-len('_test')]}_{number}_test"
+    else:
+        stem += ("_" if "_" in stem else "-") + str(number)
+    return (folder + "/" if folder else "") + stem + dot + rest
 
 
 def import_name(test, target, style):
@@ -1136,6 +1173,7 @@ def plants(read, build):
         no_test_names = [f"kdGateNoTest{number}" for number in range(many)]
         uses_name = loads and "kd-gate-uses." + loads[0].rsplit("/", 1)[-1].split(".", 1)[-1]
     uses_at = loads and ((loads[0].rpartition("/")[0] + "/") if "/" in loads[0] else "") + uses_name
+    functions = [each for each in re.split(r"(?m)^(?=\n(?:export function|def) )", no_test) if each.strip()]
     for each in found:
         each["names"] = r"kd[-_]?gate[-_]?" + each["kind"]
         each["control"] = {"files": each["control"], "onto": None}
@@ -1144,9 +1182,18 @@ def plants(read, build):
                                                        for index, path in enumerate(each["files"])], "fault": used[1], "control": used[1]}
     # Code no test runs is named by the planted test and never run; with its fault taken out, the test runs each branch of it.
     ran = [(f"{name}(0) + {name}(1000000)", str(1000000 * (number + 9))) for number, name in enumerate(no_test_names)]
-    found.append({"kind": "no-test", "what": "code no test runs, as much again as the product has, in a file the tests load", "files": {}, "onto": (loaded, no_test) if loaded else None, "names": None,
-                  "control": {"files": {}, "onto": (loaded, no_test) if loads else None},
-                  "uses": loads and {"imports": [(import_name(uses_at, loaded, loads[2]), no_test_names)], "fault": [(count(name), "1") for name in no_test_names], "control": ran},
+    # Where a test loads the product, the code no test runs is laid in files of its own, a few functions each, and each file is loaded by a
+    # planted test of its own: put whole at the end of one file, it ran to thousands of lines there and in one test, and a linter's limit
+    # on the length of a file or a function failed with the fault taken out too (three real projects, December 2026).
+    sep = "_" if tongue == "py" else "-"
+    cuts = [(at(f"kd{sep}gate{sep}no{sep}test{sep}{number}"), functions[start:start + A_FILE], no_test_names[start:start + A_FILE], ran[start:start + A_FILE])
+            for number, start in enumerate(range(0, len(functions), A_FILE), 1)] if loads else []
+    apart = {path: "".join(texts).strip("\n") + "\n" for path, texts, _names, _ran in cuts}
+    found.append({"kind": "no-test", "what": "code no test runs, as much again as the product has, in files the tests load", "files": apart,
+                  "onto": None if loads else (loaded, no_test) if loaded else None, "names": None, "control": {"files": apart, "onto": None},
+                  "uses": loads and {"parts": [{"at": numbered(uses_at, number), "imports": [(import_name(uses_at, path, loads[2]), names)],
+                                                "fault": [(count(name), "1") for name in names], "control": ran_}
+                                               for number, (path, _texts, names, ran_) in enumerate(cuts, 2)]},
                   "says": r"threshold|does not meet|fail[_-]under|coverage.{0,40}(below|less than|required|minimum|not met)|required.{0,20}coverage",
                   "skip": "" if limited and loaded else ("the project sets no limit on coverage that this script can see: coverage is then a figure and no gate, which is "
                                                          "the project's to choose" if not limited else "no file of the product's code is named by a test")})
@@ -1158,7 +1205,8 @@ def plants(read, build):
         each.setdefault("onto", None)
         each.setdefault("skip", "")
         if each["uses"]:
-            each["uses"].update(at=uses_at, sample=tests[loads[0]], tongue=tongue)
+            each["uses"].update(sample=tests[loads[0]], tongue=tongue)
+            each["uses"].setdefault("at", uses_at)
     return {"ts": "TypeScript", "js": "JavaScript", "py": "Python"}[tongue], found
 
 
@@ -1169,7 +1217,12 @@ def laid(chosen):
     for fault, itself in chosen:
         part = fault if itself else fault["control"]
         parts.append({"files": part["files"], "onto": part["onto"]})
-        if fault["uses"]:
+        if fault["uses"] and "parts" in fault["uses"]:
+            # Code laid in files of its own: a planted test for each file, with what it asks of that file alone.
+            held = fault["uses"]
+            parts.append({"files": {each["at"]: written_test(held["sample"], held["tongue"], "uses", "the planted code is loaded", each["fault" if itself else "control"], each["imports"])
+                                    for each in held["parts"]}, "onto": None})
+        elif fault["uses"]:
             uses = fault["uses"]
             for module, names in uses["imports"]:
                 imports.setdefault(module, []).extend(name for name in names if name not in imports.get(module, []))
