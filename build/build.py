@@ -2699,10 +2699,40 @@ def copied_whole(source, into):
     source, into = pathlib.Path(source), pathlib.Path(into)
     for path in worth_keeping(source):
         (into / path).parent.mkdir(parents=True, exist_ok=True)
-        if not (source / path).is_symlink():
+        there = (into / path).is_file() and (into / path).stat().st_size == (source / path).stat().st_size
+        if not (source / path).is_symlink() and not there:      # a second close goes on from the first: what is kept already is left as it is
             shutil.copy2(source / path, into / path)
     return all((into / path).is_file() and (into / path).stat().st_size == (source / path).stat().st_size
                for path in worth_keeping(source) if not (source / path).is_symlink())
+
+
+def next_plan(read, machine, kept_at, url, out):
+    """The line the owner pastes in a session of its own to plan the next slice (asked for by the owner, 2026-12-31): what this build left,
+    and what is open on the tracker, so that planning places each (in the next slice, in a later one, mended apart) before it chooses."""
+    name = read["folder"].name
+    own_ = [each.rsplit("/", 1)[-1] for each in ((load_json(kept_at / machinery.OPENED) or {}).get("issues") or {}).values()]
+    code, said = machinery.host(machine, machinery.GH, "issue", "list", "--state", "open", "--limit", "40", "--json", "number,title")
+    listed = load_json_text(said) if code == 0 else None
+    open_ = [each for each in listed if isinstance(each, dict)] if isinstance(listed, list) else None
+    mine = [each for each in open_ or [] if str(each.get("number")) in own_]
+    rest = [each for each in open_ or [] if str(each.get("number")) not in own_]
+    short = lambda text, most=70: text if len(text) <= most else text[:most - 1].rstrip() + "…"      # noqa: E731
+    named = lambda issues, most: "; ".join(f"#{each['number']} {short(str(each.get('title', '')))}" for each in issues[:most]) + (f"; and {len(issues) - most} more" if len(issues) > most else "")      # noqa: E731
+    left = [short(each["what"], 100) for each in notes_of(kept_at) if each.get("kind") == "not-built"]
+    parts = [f"/kd-dev-team:start plan the next slice. The build of {name} is merged and closed ({url})."]
+    if open_ is None:
+        parts.append("First go through what is open on the tracker with me")
+    elif open_:
+        parts.append("First go through what is open on the tracker" + (f": this build's own follow-ups ({named(mine, 8)})" if mine else "")
+                     + (f"{'; and' if mine else ':'} {'the rest' if mine else 'the issues'} ({named(rest, 8)})" if rest else ""))
+    if open_ is None or open_:
+        parts[-1] += ", and say of each whether the next slice takes it along, a later slice does, or it is mended apart."
+    if left:
+        parts.append("What this build did not build, to place the same way: " + "; ".join(left[:6]) + (f"; and {len(left) - 6} more" if len(left) > 6 else "") + ".")
+    parts.append("Then go on with the plan from stage to stage without stopping, and ask me only what is mine.")
+    print("The next slice is planned in a session of its own, not in this one. The last thing said to the owner is this line, for them to paste there, as "
+          "it is written:", file=out)
+    print(" ".join(parts), file=out)
 
 
 def close(read, machine, out):
@@ -2785,6 +2815,7 @@ def close(read, machine, out):
     print("Left: " + ("; ".join(left) + f". Next: what is left is looked at, then {own('close', read)}" if left else
                       "nothing of the build's on this machine. Nothing in your accounts was touched: what the ground made has its own removal command."),
           file=out)
+    next_plan(read, machine, kept_at, url, out)
     return 0
 
 

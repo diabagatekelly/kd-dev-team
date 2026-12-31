@@ -1852,6 +1852,39 @@ class Close(Deliver):
         self.assertTrue((self.copy / "building" / self.name / "delivered.json").is_file())
         self.assertFalse(self.kept().exists())
 
+    def test_closing_ends_with_the_line_that_begins_the_next_slices_planning_with_what_is_open_and_what_was_not_built(self):
+        # The owner, 2026-12-31: when the build is done and cleaned up, give me the prompt for the next planning, with the issues that may be
+        # bundled with the next slices.
+        records, _said = self.delivered()
+        self.says("note", "not-built", "put up: the script's own smoke run", "the host gives the address itself")
+        opened = json.loads((records / "opened.json").read_text(encoding="utf-8"))
+        (records / "opened.json").write_text(json.dumps({**opened, "issues": {"1": "https://example.org/issues/12"}}), encoding="utf-8")
+        self.merged()
+        self.machine.gh[("issue", "list")] = (0, json.dumps([{"number": 12, "title": "A removal met by a correction is told twice"}, {"number": 9, "title": "The month's page " + "is slow " * 12},
+                                                             *({"number": number, "title": f"Older {number}"} for number in range(20, 29))]))
+        last = self.says("close").strip().splitlines()[-1]
+        self.assertTrue(last.startswith("/kd-dev-team:start plan the next slice. The build of slice-001 is merged and closed (https://example.org/pull/7). First go through what "
+                                        "is open on the tracker: this build's own follow-ups (#12 A removal met by a correction is told twice); and the rest (#9 The month's page is slow"), last)
+        self.assertIn("…; #20 Older 20;", last, "a long title is cut short")
+        self.assertIn("#26 Older 26; and 2 more), and say of each whether the next slice takes it along, a later slice does, or it is mended apart. What this build did not build, "
+                      "to place the same way: put up: the script's own smoke run. Then go on with the plan from stage to stage without stopping, and ask me only what is mine.", last)
+
+    def test_where_the_tracker_does_not_answer_the_line_still_asks_for_what_is_open(self):
+        self.delivered()
+        self.merged()
+        self.machine.gh[("issue", "list")] = (1, "HTTP 502")
+        self.assertIn("First go through what is open on the tracker with me, and say of each whether", self.says("close").strip().splitlines()[-1])
+
+    def test_what_is_kept_already_is_not_copied_again_so_a_second_close_goes_on(self):
+        # A real build, 30 December 2026: a close that had kept the records and left the worktree ended in a traceback when run again
+        # (permission denied on a read-only file already kept).
+        source, into = self.top / "kept-from", self.top / "kept-into"
+        self.lay({"notes.jsonl": "{}\n", "read/1/cold/session/record.jsonl": "{}\n"}, source)
+        self.assertTrue(build.copied_whole(source, into))
+        os.chmod(into / "notes.jsonl", 0o444)
+        self.addCleanup(os.chmod, into / "notes.jsonl", 0o644)
+        self.assertTrue(build.copied_whole(source, into))
+
     def test_a_build_never_delivered_is_not_closed(self):
         self.begun()
         self.assertIn("No pull request was opened from the build of slice-001: nothing is closed, and nothing was removed.", self.says("close", code=1))
@@ -1889,6 +1922,9 @@ class Close(Deliver):
         self.assertEqual((kept / "in-the-project" / "looks" / "one.txt").read_text(encoding="utf-8"), "seen\n")
         closed = json.loads((kept / "closed.json").read_text(encoding="utf-8"))
         self.assertEqual((closed["pull request"], closed["merged at"], closed["left"]), ("https://example.org/pull/7", "2026-12-29T10:00:00Z", []))
+        # With nothing open on the tracker and nothing left unbuilt, the line to paste is the bare one.
+        self.assertTrue(said.strip().endswith("as it is written:\n/kd-dev-team:start plan the next slice. The build of slice-001 is merged and closed "
+                                              "(https://example.org/pull/7). Then go on with the plan from stage to stage without stopping, and ask me only what is mine."), said)
         self.assertRegex(closed["closed at"], r"^\d{4}-\d\d-\d\d")
         self.assertRegex(self.says("close"), r"^The build of slice-001 was closed on \d{4}-.*its records are in ")
 

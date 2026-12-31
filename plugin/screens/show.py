@@ -2,12 +2,13 @@
 """Show the user the pages a stage drew, by a link they open in their own browser.
 
 This serves the planning folder's pages on a port of this machine, answered on this machine only, and
-says the links.
+says the links once they open. Each project has a server and a port of its own: a second project's session
+leaves the first one's pages as they are.
 
     python3 -I show.py start SLICE [PAGE ...]   serve, and say a link for each page (all of the slice's, and the directions, when none is named)
     python3 -I show.py start SLICE --reach      the same, on this machine's address on its network, under a path no one can guess, so that
                                                 a phone on that network opens them: anyone there who has the link can, until `stop`
-    python3 -I show.py stop                     stop serving
+    python3 -I show.py stop [SLICE]             stop serving this project's pages (the project the shell is in, where no slice is named)
     python3 -I show.py links SLICE [PAGE ...]   say the links only
 
 Only pages and pictures under the planning folder are served (`.html`, `.png`, `.jpg`, `.svg`, and a typeface's file: `.woff2`, `.woff`, `.ttf`, `.otf`), each
@@ -17,6 +18,7 @@ a page can show itself and do nothing else. Nothing is listed; nothing is writte
 No model, no cost.
 """
 import http.server
+import json
 import os
 import pathlib
 import secrets
@@ -27,8 +29,9 @@ import subprocess
 import sys
 import time
 import urllib.parse
+import zlib
 
-PORT = 8765
+PORT, PORTS = 8765, 50      # the usual port, and how many after it are tried where it is taken
 SERVED = {".html": "text/html; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml",
           ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf"}
 # The page may style itself and show pictures of its own folder; it may not run a script, post a form or fetch anything.
@@ -86,7 +89,7 @@ def port():
     return int(os.environ.get("KD_SHOW_PORT", str(PORT)))
 
 
-def door(planning=None):
+def door(planning=None, served_at=None):
     """The port the user's browser opens the pages at: the one they are served on, which only this machine reaches; in an evaluation
     scenario, the one its made-up machine says."""
     for place in ((folder / ".cache" / "machine" / "shown-at") for folder in (pathlib.Path(planning).resolve().parents if planning else ())):
@@ -94,7 +97,7 @@ def door(planning=None):
             return int(place.read_text(encoding="utf-8").strip())
         except (OSError, ValueError):
             continue
-    return port()
+    return served_at or port()
 
 
 def pages(folder, named):
@@ -132,13 +135,13 @@ def network_address():
     return None if address.startswith(("127.", "0.")) else address
 
 
-def links(folder, named, out, reach=None):
-    """Say the links; `reach` is (address, prefix) where the pages are served on the network."""
+def links(folder, named, out, reach=None, served_at=None):
+    """Say the links; `reach` is (address, prefix) where the pages are served on the network, `served_at` the port they are served on."""
     if absent(folder):
         print(absent(folder), file=out)
         return 1, pathlib.Path(folder).resolve().parent
     planning, found = pages(folder, named)
-    at = door(planning)
+    at = door(planning, served_at or (kept(planning) or {}).get("port"))
     if not found:
         print("no page to show yet", file=out)
         return 1, planning
@@ -152,27 +155,98 @@ def links(folder, named, out, reach=None):
     return 0, planning
 
 
-def running():
+def record(planning):
+    """Where this machine keeps what serves one project's pages: a record for each planning folder, so that a second project's session
+    neither stops the first one's pages nor takes its port."""
+    planning = pathlib.Path(planning).resolve()
+    return HOME / f"show-{zlib.crc32(planning.as_posix().encode('utf-8')):08x}.json"
+
+
+def kept(planning):
+    """{"pid", "port", "planning"} of the server of this project's pages where one runs, else None."""
     try:
-        pid = int((HOME / "show.pid").read_text(encoding="utf-8").strip())
-        os.kill(pid, 0)
-        return pid
-    except (OSError, ValueError):
+        held = json.loads(record(planning).read_text(encoding="utf-8"))
+        os.kill(int(held["pid"]), 0)
+        return held
+    except (OSError, ValueError, KeyError, TypeError):
         return None
 
 
-def stop(out=sys.stdout):
-    pid = running()
-    if pid:
+def serving():
+    """Every server of pages this machine's records name that still runs."""
+    found = []
+    for path in sorted(HOME.glob("show-*.json")):
         try:
-            os.kill(pid, signal.SIGTERM)
+            held = kept(json.loads(path.read_text(encoding="utf-8"))["planning"])
+        except (OSError, ValueError, KeyError, TypeError):
+            held = None
+        if held:
+            found.append(held)
+    return found
+
+
+def free(at, address="127.0.0.1"):
+    """Whether nothing on this machine holds the port."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as asked:
+        asked.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            asked.bind((address, at))
+        except OSError:
+            return False
+    return True
+
+
+def answers(at, address="127.0.0.1"):
+    try:
+        with socket.create_connection((address, at), timeout=1):
+            return True
+    except OSError:
+        return False
+
+
+def port_for(planning, address="127.0.0.1"):
+    """The port this project's pages are served on: the one named (`KD_SHOW_PORT`), else the one it had where that is free, else the first
+    free one from the usual on. None where none is free."""
+    if os.environ.get("KD_SHOW_PORT"):
+        return port() if free(port(), address) else None
+    try:
+        had = int(json.loads(record(planning).read_text(encoding="utf-8"))["port"])
+    except (OSError, ValueError, KeyError, TypeError):
+        had = None
+    return next((each for each in ([had] if had else []) + list(range(PORT, PORT + PORTS)) if free(each, address) and free(each)), None)
+
+
+def stop_one(planning):
+    """This project's server stopped, and its port waited for; whether one ran."""
+    held = kept(planning)
+    if held:
+        try:
+            os.kill(int(held["pid"]), signal.SIGTERM)
         except OSError:
             pass
+        for _ in range(30):
+            if not answers(int(held["port"]), held.get("address") or "127.0.0.1"):
+                break
+            time.sleep(0.1)
     try:
-        (HOME / "show.pid").unlink()
+        record(planning).unlink()
     except OSError:
         pass
-    print("no longer serving" if pid else "nothing was being served", file=out)
+    return bool(held)
+
+
+def stop(out=sys.stdout, folder=None):
+    """Stop serving: the project of the slice named; with none named, the project this shell is in, and where it is in none, every one."""
+    here = pathlib.Path.cwd().resolve()
+    if folder:
+        mine = [str(pathlib.Path(folder).resolve().parent)]
+    else:
+        every = [each["planning"] for each in serving()]
+        mine = [each for each in every if here == pathlib.Path(each) or here in pathlib.Path(each).parents or pathlib.Path(each).is_relative_to(here)] or every
+    stopped = [each for each in mine if stop_one(each)]
+    others = [each for each in serving() if each["planning"] not in mine]
+    print(("no longer serving" if stopped else "nothing was being served")
+          + (f" ({len(others)} other project's pages are still served, and are left: `stop SLICE` from its folder stops them)" if others else ""), file=out)
     return 0
 
 
@@ -185,8 +259,8 @@ def main(arguments, out=sys.stdout):
         # Asked with `--reach`: the machine's address on its network, and nothing outside the path no one can guess.
         Server((arguments[3], int(arguments[2])), handler(arguments[1], arguments[4])).serve_forever()
         return 0
-    if arguments[:1] == ["stop"]:
-        return stop(out)
+    if arguments[:1] == ["stop"] and len(arguments) <= 2:
+        return stop(out, arguments[1] if len(arguments) == 2 else None)
     if len(arguments) < 2 or arguments[0] not in ("start", "links"):
         print(__doc__, file=out)
         return 2
@@ -197,22 +271,34 @@ def main(arguments, out=sys.stdout):
             print("this machine has no address on a network: the pages cannot be reached from a phone. Say so; serve them without --reach.", file=out)
             return 1
         reach = (address, secrets.token_urlsafe(18))
-    code, planning = links(arguments[1], [each for each in arguments[2:] if each != "--reach"], out, reach)
-    if code or arguments[0] == "links":
-        return code
-    if running():
-        stop(open(os.devnull, "w"))
-    served = subprocess.Popen([sys.executable, "-I", str(pathlib.Path(__file__).resolve()), "serve", str(planning), str(port()), *(reach or ())],
+    named = [each for each in arguments[2:] if each != "--reach"]
+    if arguments[0] == "links" or absent(arguments[1]) or not pages(arguments[1], named)[1]:
+        return links(arguments[1], named, out, reach)[0]
+    # Served first, and seen to answer: a link is said only once it opens. An earlier server of this project is stopped and its port
+    # waited for, so that links to the network are never said while a server that answers this machine only still holds the port.
+    planning = pages(arguments[1], named)[0]
+    stop_one(planning)
+    at = port_for(planning, reach[0] if reach else "127.0.0.1")
+    if at is None:
+        print(f"the pages could not be served: " + (f"the port {port()} is taken on this machine" if os.environ.get("KD_SHOW_PORT") else
+                                                    f"no port from {PORT} to {PORT + PORTS - 1} is free on this machine") + ". Say so; give no link.", file=out)
+        return 1
+    served = subprocess.Popen([sys.executable, "-I", str(pathlib.Path(__file__).resolve()), "serve", str(planning), str(at), *(reach or ())],
                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     try:
         HOME.mkdir(parents=True, exist_ok=True)
-        (HOME / "show.pid").write_text(f"{served.pid}\n", encoding="utf-8")
+        record(planning).write_text(json.dumps({"pid": served.pid, "port": at, "planning": str(planning), "address": reach[0] if reach else "127.0.0.1"}) + "\n", encoding="utf-8")
     except OSError:
         pass   # served all the same; `stop` will not find it
-    time.sleep(0.5)
-    if served.poll() is not None:
-        print(f"and the pages could not be served: the port {port()} is taken on this machine. Say so; give no link.", file=out)
+    for _ in range(50):
+        if served.poll() is not None or answers(at, reach[0] if reach else "127.0.0.1"):
+            break
+        time.sleep(0.1)
+    if served.poll() is not None or not answers(at, reach[0] if reach else "127.0.0.1"):
+        stop_one(planning)
+        print(f"the pages could not be served on the port {at} of this machine. Say so; give no link.", file=out)
         return 1
+    links(arguments[1], named, out, reach, at)
     print("They are served until `stop`. The pages run no script and fetch nothing in the user's browser.", file=out)
     if reach:
         print(f"They are served on this machine's network ({reach[0]}), not on this machine only: anyone on that network who has a link can open these pages "
