@@ -50,7 +50,9 @@ file read.
         path are written in the records' `mutation` file) on a clean copy of the head commit, and reads the tool's report: the breaks made,
         those a test noticed, those none did by file, the tests that notice nothing another does not, and the files the build added that
         the run did not break with their lines, the share caught outright apart from the share that only ran out of time, and which test
-        files noticed the breaks. With no command it says "not measured", and nothing stands in for the tool.
+        files noticed the breaks. With no command it says "not measured", and nothing stands in for the tool. A tool that can take an
+        earlier run's results (StrykerJS) is handed this project's newest ones and runs again only the breaks whose code or tests changed
+        since: the report is of the whole project, and the time follows what the build changed.
         Changes: the build's records. Takes: as long as the tool, from minutes to an hour or more. Reports only.
     python3 -I build.py screens SLICE
         Does: makes one picture for each state, the approved page on the left and the state the builder saved in the records' `screens`
@@ -69,10 +71,13 @@ file read.
         Changes: the project's ground file (`ground.md` in the planning folder of the worktree, committed with the build). Takes: seconds.
         Says no when: the plan names no ground; a value reads as a secret; the owner's words name nothing of it; a name does not carry the one
         name; a command holds a word that makes; `made` has no yes on record that covers the ground, or its check does not show the thing.
-    python3 -I build.py smoke SLICE
+    python3 -I build.py smoke SLICE [ADDRESS [NAME=ADDRESS ...]]
         Does: the stack's `- smoke:` command on a clean copy of the head commit, with a bare environment and the live address the ground file
         records given as `SMOKE_ADDRESS`, and keeps the result with the commit, and whether the build was merged then, in the slice's build
-        folder on this machine. Changes: that record. Takes: the install and the test. Reports only; it cannot run without an address recorded.
+        folder on this machine. An ADDRESS given with the command is used in its place and kept on this machine for the project (in no file
+        of it), for a host that names what it makes itself or an address the owner wants out of the repository; each NAME=ADDRESS more is
+        given to the test under its own name. Changes: that record. Takes: the install and the test. Reports only; it cannot run without an
+        address.
     python3 -I build.py ready SLICE
         Does: the five above once more for the head commit, and says yes or no, kept with the commit. The mutation is run again only where
         the head moved since it was measured, and the gates proved again only where a file that may hold one changed.
@@ -165,6 +170,9 @@ BUDGET = 20 * 60                    # seconds `gates` gives its planted faults b
 RAN_AND_FAILED = r"1 !==? 2|expected 1 to be 2|Received:\s*1|AssertionError|ERR_ASSERTION|\bnot ok\b|\b1 failed\b|failures=1\b|[ℹ#] fail 1\b|^\s*FAIL\b"
 PLANT_NAMES = re.compile(r"kd[-_]?gate[-_]?\w*", re.I)       # the names its planted faults go by, taken out of what a tool said before its kind is looked for
 REPORT, REPORT_KEPT = "reports/mutation/mutation.json", "mutation-report.json"      # where the tool writes its report unless told, and its copy in the records
+INCREMENTAL = "mutation-incremental.json"    # in the records: each break's result as the tool keeps it, from which the next run takes what did not change
+REMEMBERED = "reports/kd-mutation-incremental.json"     # where that record lies in the clean copy while the tool runs
+STRYKER = re.compile(r"(?<![\w./-])stryker(\.cmd)?\s+run\b")      # StrykerJS's own command, however it is started (pnpm exec, npx, yarn)
 WIDTH, HEIGHT = 360, 800           # the window a screen is drawn in: as wide as planning measures a page, the whole page long
 CLOSE = "-close"                    # one window of a page at twice the pixel density or more, where its small things are: STATE-close.png, STATE-close-NAME.png
 TWICE = "-twice"                    # a page at twice its size is the page drawn half as wide, as a browser shows it at 200%: STATE-twice.png
@@ -984,6 +992,9 @@ def product_files(read, build, kinds):
             and not planned.no_code(read, path) and not path.startswith(machinery.BUILDING + "/")]
 
 
+ASSERTS, A_FILE = 10, 20            # the most a planted test asserts, and the most functions a planted file holds: under any usual limit on length
+
+
 def test_template(text, tongue):
     """A test that fails, written for the tool an existing test file is written for; '' where that tool is not one this script knows (a
     journey in a browser is none: it is slow, and a failing one proves nothing of the fast tests)."""
@@ -997,18 +1008,24 @@ def written_test(text, tongue, name, title, pairs, imports=()):
         heads = "".join(f"from {module} import {', '.join(names)}\n" if len(names) < 4 else f"from {module} import (\n" + "".join(f"    {name},\n" for name in names) + ")\n"
                         for module, names in imports)
         camel = "KdGate" + "".join(part.title() for part in name.split("_"))
+        cuts = [pairs[start:start + ASSERTS] for start in range(0, len(pairs), ASSERTS)] or [pairs]
+        numbered = lambda number: f"_{number}" if number > 1 else ""      # noqa: E731
         if re.search(r"\bunittest\b", text):
-            asserts = "".join(f"        self.assertEqual({what}, {equals})\n" for what, equals in pairs)
-            return f"import unittest\n{heads}\n\nclass {camel}(unittest.TestCase):\n    def test_kd_gate_{name}(self):\n{asserts}"
-        asserts = "".join(f"    assert {what} == {equals}\n" for what, equals in pairs)
-        return f"{heads}{chr(10) * 2 if heads else ''}def test_kd_gate_{name}():\n{asserts}" if re.search(r"^def test_|\bpytest\b", text, re.M) else ""
+            tests_ = "\n".join(f"    def test_kd_gate_{name}{numbered(number)}(self):\n" + "".join(f"        self.assertEqual({what}, {equals})\n" for what, equals in cut)
+                               for number, cut in enumerate(cuts, 1))
+            return f"import unittest\n{heads}\n\nclass {camel}(unittest.TestCase):\n{tests_}"
+        tests_ = "\n\n".join(f"def test_kd_gate_{name}{numbered(number)}():\n" + "".join(f"    assert {what} == {equals}\n" for what, equals in cut) for number, cut in enumerate(cuts, 1))
+        return f"{heads}{chr(10) * 2 if heads else ''}{tests_}" if re.search(r"^def test_|\bpytest\b", text, re.M) else ""
     if "@playwright/test" in text or "cypress" in text:
         return ""
     heads = "".join(f"import {{ {', '.join(names)} }} from '{module}'\n" if len(names) < 4 else "import {\n" + "".join(f"  {name},\n" for name in names) + f"}} from '{module}'\n"
                     for module, names in imports)
     calls = collections.Counter(re.findall(r"^(await |void |)(?:test|it)\(", text, re.M))
     called = calls.most_common(1)[0][0] if calls else ""      # as the project's own tests are called: a linter may ask that a test's promise be awaited
-    says = lambda form: f"{called}test('kd-gate-{name}: {title}', () => {{\n" + "".join(f"  {form % (what, equals)}\n" for what, equals in pairs) + "})\n"      # noqa: E731
+    # A test of a few asserts each: a linter's limit on a function's length is then never what fails (three real projects, December 2026).
+    cuts = [pairs[start:start + ASSERTS] for start in range(0, len(pairs), ASSERTS)] or [pairs]
+    says = lambda form: "\n".join(f"{called}test('kd-gate-{name}: {title}{f' ({number})' if number > 1 else ''}', () => {{\n"      # noqa: E731
+                                  + "".join(f"  {form % (what, equals)}\n" for what, equals in cut) + "})\n" for number, cut in enumerate(cuts, 1))
     for tool, head in (("vitest", "import { expect, test } from 'vitest'\n"), ("@jest/globals", "import { expect, test } from '@jest/globals'\n"),
                        ("bun:test", "import { expect, test } from 'bun:test'\n")):
         if re.search(rf"""from\s+['"]{re.escape(tool)}['"]""", text):
@@ -1023,23 +1040,51 @@ def loader(read, build, tests, files, tongue):
     the product file's path, how the test names it: "" for no extension, "own" for the file's own, "js" for `.js` naming a TypeScript file, or
     "module" for a Python module path), or None where no test loads one by a path this script follows (an alias is not followed)."""
     known = set(files)
-    for path, text in sorted(tests.items()):
-        if not written_test(text, tongue, "uses", "", [("1", "1")]):
-            continue
-        if tongue == "py":
-            for module in re.findall(r"^\s*(?:from\s+([\w.]+)\s+import\s|import\s+([\w.]+)\s*$)", text, re.M):
-                module = module[0] or module[1]
-                there = next((each for each in sorted(known) if ("/" + each[:-3]).endswith("/" + module.replace(".", "/"))), None)
-                if there:
-                    return path, there, "module:" + module.rpartition(".")[0]
-            continue
-        for spec in re.findall(r"""^\s*import\s[^'"]*?from\s+['"](\.{1,2}/[^'"]+)['"]""", text, re.M):
-            aimed = os.path.normpath(os.path.join(path.rpartition("/")[0] or ".", spec)).replace(os.sep, "/")
-            stem, _, ext = aimed.rpartition(".") if re.search(r"\.[cm]?[jt]sx?$", aimed) else (aimed, "", "")
-            for each in sorted(known):
-                if each.rsplit(".", 1)[0] == stem and (not ext or ext == each.rsplit(".", 1)[-1] or (ext == "js" and each.endswith((".ts", ".tsx")))):
-                    return path, each, "" if not ext else "own" if ext == each.rsplit(".", 1)[-1] else "js"
-    return None
+    # A file the test tool runs comes first (a helper beside the tests loads the product too, and a test planted under its name is never
+    # run), and of those, one that loads a file from the folder most of the product is in (not a script beside it). Three real projects,
+    # December 2026: the planted test was named as a helper in one and the faults planted among the scripts in another.
+    top = collections.Counter(path.split("/", 1)[0] for path in files if "/" in path).most_common(1)
+    main = top[0][0] + "/" if top else ""
+    found = []
+    for path, text in sorted(tests.items(), key=lambda one: (not RUN_AS_TEST.search(one[0]), one[0])):
+        for each in loaded_by(path, text, known, tongue):
+            if RUN_AS_TEST.search(path) and each[1].startswith(main):
+                return each
+            found.append(each)
+    return min(found, key=lambda each: (not RUN_AS_TEST.search(each[0]), not each[1].startswith(main)), default=None)
+
+
+RUN_AS_TEST = re.compile(r"(^|/)(test_[^/]*\.py|[^/]*_test\.py|[^/]*\.(test|spec)\.[cm]?[jt]sx?)$")
+
+
+def loaded_by(path, text, known, tongue):
+    """What `loader` gives for one test file, once for each file of the product it loads."""
+    if not written_test(text, tongue, "uses", "", [("1", "1")]):
+        return
+    if tongue == "py":
+        for module in re.findall(r"^\s*(?:from\s+([\w.]+)\s+import\s|import\s+([\w.]+)\s*$)", text, re.M):
+            module = module[0] or module[1]
+            there = next((each for each in sorted(known) if ("/" + each[:-3]).endswith("/" + module.replace(".", "/"))), None)
+            if there:
+                yield path, there, "module:" + module.rpartition(".")[0]
+        return
+    for spec in re.findall(r"""^\s*import\s[^'"]*?from\s+['"](\.{1,2}/[^'"]+)['"]""", text, re.M):
+        aimed = os.path.normpath(os.path.join(path.rpartition("/")[0] or ".", spec)).replace(os.sep, "/")
+        stem, _, ext = aimed.rpartition(".") if re.search(r"\.[cm]?[jt]sx?$", aimed) else (aimed, "", "")
+        for each in sorted(known):
+            if each.rsplit(".", 1)[0] == stem and (not ext or ext == each.rsplit(".", 1)[-1] or (ext == "js" and each.endswith((".ts", ".tsx")))):
+                yield path, each, "" if not ext else "own" if ext == each.rsplit(".", 1)[-1] else "js"
+
+
+def numbered(path, number):
+    """A planted test's path with a number in its name, before what marks it as a test: kd-gate-uses-2.test.ts, test_kd_gate_uses_2.py."""
+    folder, _, name = path.rpartition("/")
+    stem, dot, rest = name.partition(".")
+    if stem.endswith("_test"):
+        stem = f"{stem[:-len('_test')]}_{number}_test"
+    else:
+        stem += ("_" if "_" in stem else "-") + str(number)
+    return (folder + "/" if folder else "") + stem + dot + rest
 
 
 def import_name(test, target, style):
@@ -1128,6 +1173,7 @@ def plants(read, build):
         no_test_names = [f"kdGateNoTest{number}" for number in range(many)]
         uses_name = loads and "kd-gate-uses." + loads[0].rsplit("/", 1)[-1].split(".", 1)[-1]
     uses_at = loads and ((loads[0].rpartition("/")[0] + "/") if "/" in loads[0] else "") + uses_name
+    functions = [each for each in re.split(r"(?m)^(?=\n(?:export function|def) )", no_test) if each.strip()]
     for each in found:
         each["names"] = r"kd[-_]?gate[-_]?" + each["kind"]
         each["control"] = {"files": each["control"], "onto": None}
@@ -1136,9 +1182,18 @@ def plants(read, build):
                                                        for index, path in enumerate(each["files"])], "fault": used[1], "control": used[1]}
     # Code no test runs is named by the planted test and never run; with its fault taken out, the test runs each branch of it.
     ran = [(f"{name}(0) + {name}(1000000)", str(1000000 * (number + 9))) for number, name in enumerate(no_test_names)]
-    found.append({"kind": "no-test", "what": "code no test runs, as much again as the product has, in a file the tests load", "files": {}, "onto": (loaded, no_test) if loaded else None, "names": None,
-                  "control": {"files": {}, "onto": (loaded, no_test) if loads else None},
-                  "uses": loads and {"imports": [(import_name(uses_at, loaded, loads[2]), no_test_names)], "fault": [(count(name), "1") for name in no_test_names], "control": ran},
+    # Where a test loads the product, the code no test runs is laid in files of its own, a few functions each, and each file is loaded by a
+    # planted test of its own: put whole at the end of one file, it ran to thousands of lines there and in one test, and a linter's limit
+    # on the length of a file or a function failed with the fault taken out too (three real projects, December 2026).
+    sep = "_" if tongue == "py" else "-"
+    cuts = [(at(f"kd{sep}gate{sep}no{sep}test{sep}{number}"), functions[start:start + A_FILE], no_test_names[start:start + A_FILE], ran[start:start + A_FILE])
+            for number, start in enumerate(range(0, len(functions), A_FILE), 1)] if loads else []
+    apart = {path: "".join(texts).strip("\n") + "\n" for path, texts, _names, _ran in cuts}
+    found.append({"kind": "no-test", "what": "code no test runs, as much again as the product has, in files the tests load", "files": apart,
+                  "onto": None if loads else (loaded, no_test) if loaded else None, "names": None, "control": {"files": apart, "onto": None},
+                  "uses": loads and {"parts": [{"at": numbered(uses_at, number), "imports": [(import_name(uses_at, path, loads[2]), names)],
+                                                "fault": [(count(name), "1") for name in names], "control": ran_}
+                                               for number, (path, _texts, names, ran_) in enumerate(cuts, 2)]},
                   "says": r"threshold|does not meet|fail[_-]under|coverage.{0,40}(below|less than|required|minimum|not met)|required.{0,20}coverage",
                   "skip": "" if limited and loaded else ("the project sets no limit on coverage that this script can see: coverage is then a figure and no gate, which is "
                                                          "the project's to choose" if not limited else "no file of the product's code is named by a test")})
@@ -1150,7 +1205,8 @@ def plants(read, build):
         each.setdefault("onto", None)
         each.setdefault("skip", "")
         if each["uses"]:
-            each["uses"].update(at=uses_at, sample=tests[loads[0]], tongue=tongue)
+            each["uses"].update(sample=tests[loads[0]], tongue=tongue)
+            each["uses"].setdefault("at", uses_at)
     return {"ts": "TypeScript", "js": "JavaScript", "py": "Python"}[tongue], found
 
 
@@ -1161,7 +1217,12 @@ def laid(chosen):
     for fault, itself in chosen:
         part = fault if itself else fault["control"]
         parts.append({"files": part["files"], "onto": part["onto"]})
-        if fault["uses"]:
+        if fault["uses"] and "parts" in fault["uses"]:
+            # Code laid in files of its own: a planted test for each file, with what it asks of that file alone.
+            held = fault["uses"]
+            parts.append({"files": {each["at"]: written_test(held["sample"], held["tongue"], "uses", "the planted code is loaded", each["fault" if itself else "control"], each["imports"])
+                                    for each in held["parts"]}, "onto": None})
+        elif fault["uses"]:
             uses = fault["uses"]
             for module, names in uses["imports"]:
                 imports.setdefault(module, []).extend(name for name in names if name not in imports.get(module, []))
@@ -1474,6 +1535,22 @@ def mutation_command(read, records):
     return (lines[0] if lines else planned.command_of(read, "mutation")), (lines[1] if len(lines) > 1 else REPORT)
 
 
+def remembers(command):
+    """Whether this is a mutation tool that can take the results of an earlier run and run again only the breaks whose code or tests changed
+    since (StrykerJS, by its `--incremental`), and the command does not already say how."""
+    return bool(STRYKER.search(command)) and not re.search(r"\bdotnet\b|--(incremental|force|mutate)\b", command)
+
+
+def measured_earlier(read, records):
+    """The newest record of each break's result that this project's builds hold: this build's own, else one kept when an earlier slice's build
+    was closed. The tool's own record first (`INCREMENTAL`), else its whole report, which has the same form. None where there is none."""
+    slices = pathlib.Path(read["folder"]).resolve().parent
+    kept = [pathlib.Path(records), *(allow.build_folder(allow.data_folder(), each) / KEPT for each in (sorted(slices.iterdir()) if slices.is_dir() else []) if each.is_dir())]
+    found = [path for folder in kept for path in (folder / INCREMENTAL, folder / REPORT_KEPT) if path.is_file()]
+    own_ = [path for path in found if path.parent == pathlib.Path(records)]
+    return (own_ or sorted(found, key=lambda path: (path.stat().st_mtime, path.name == INCREMENTAL), reverse=True) or [None])[0]
+
+
 def sizes(build, read):
     """(the lines of the tests, the lines of the product's code): lines that are not blank, of the files of code the worktree holds."""
     counted = [0, 0]
@@ -1574,19 +1651,35 @@ def mutated(read, build, records, out):
         written = copy / report
         if written.is_file():
             written.unlink()        # a report the commit holds is no report of this run
-        print(f"`{command}` on a clean copy of {head[:7]}, with a bare environment. It takes as long as the tool does.", file=out, flush=True)
+        earlier, asked = (measured_earlier(read, records) if remembers(command) else None), command
+        if remembers(command):
+            # The time of a run follows what the build changed, not the size of the project: the tool is handed its results of the last
+            # run and runs again only the breaks whose code or tests changed since; its report is still of the whole project.
+            asked = f"{command} --incremental --incrementalFile {REMEMBERED}"
+            (copy / REMEMBERED).parent.mkdir(parents=True, exist_ok=True)
+            if earlier:
+                shutil.copyfile(earlier, copy / REMEMBERED)
+        print(f"`{asked}` on a clean copy of {head[:7]}, with a bare environment. "
+              + ("Only the breaks whose code or tests changed since the last measure are run again, the rest are taken from it: the report is of the whole project all the same."
+                 if earlier else "No earlier measure of this project is kept on this machine, so every break is run this once: later runs take from this one what did not change."
+                 if asked != command else "It takes as long as the tool does."), file=out, flush=True)
         began = time.monotonic()
-        code, said = clean.shell(command, timeout=HOURS, at=copy)
+        code, said = clean.shell(asked, timeout=HOURS, at=copy)
         minutes = (time.monotonic() - began) / 60
         held_ = load_json(written)
+        if (copy / REMEMBERED).is_file() and held_:
+            shutil.copyfile(copy / REMEMBERED, records / INCREMENTAL)
+        taken = [line.strip() for line in said.splitlines() if re.search(r"\breused\b", line)]
         found = report_read(held_, [copy.as_posix(), str(copy)])
         if found is None or not found["mutants"]:
-            return unmeasured(f"`{command}` ended with {code} after {minutes:.1f} minutes and " + ("its report holds no break that ran" if found else f"left no report this script reads at `{report}`")
+            return unmeasured(f"`{asked}` ended with {code} after {minutes:.1f} minutes and " + ("its report holds no break that ran" if found else f"left no report this script reads at `{report}`")
                               + f" ({machinery.last(said, 300)})", f"run it in the worktree to see why; its report is JSON in the form the mutation testing tools share. Then {own('mutation', read)}")
         machinery.write(records / REPORT_KEPT, json.dumps(held_, ensure_ascii=False) + "\n")
     print(f"Breaks made: {found['mutants']}. Noticed by a test: {found['killed'] + found['timed out']}" + (f" ({found['timed out']} of them by a test that ran out of time)" if found["timed out"] else "")
           + f". Run by a test and not noticed: {found['survived']}. On a line no test runs: {found['no coverage']}. Score: {found['score']:.1%}. It took {minutes:.1f} minutes."
           + (f" ({found['left out']} more could not be built or run, or are left out by the tool's own settings.)" if found["left out"] else ""), file=out)
+    if taken:
+        print(f"The tool on what it took from the earlier measure: {taken[-1][:300]}", file=out)
     if found["mutants"]:
         print(f"Caught outright, by a test that failed: {found['killed']} ({found['killed'] / found['mutants']:.1%})."
               + (f" Only by running out of time: {found['timed out']} ({found['timed out'] / found['mutants']:.1%}). A break that only runs out of time was "
@@ -2205,33 +2298,61 @@ def merged_build(read, build):
     return False
 
 
-def smoked(read, build, records, out):
-    """The stack's smoke test at the live address the ground file records, on a clean copy of the head commit with a bare environment and the
-    address alone given (`SMOKE_ADDRESS`): kept in the slice's build folder on this machine with its commit."""
+GIVEN = "smoke-addresses.json"      # in the project's own folder of the plugin's data: the addresses last given to `smoke`, written in no file of the project
+ADDRESS = re.compile(r"(?:([A-Z][A-Z0-9_]*)=)?(https?://\S+)$")
+
+
+def pull_request_merged(machine, records):
+    """Whether the code host says the build's own pull request is merged."""
+    url = (load_json(records / DELIVERED) or {}).get("url", "")
+    code, said = machinery.host(machine, machinery.GH, "pr", "view", url, "--json", "state") if url else (1, "")
+    return code == 0 and (load_json_text(said) or {}).get("state") == "MERGED"
+
+
+def smoked(read, build, records, out, given=(), machine=None):
+    """The stack's smoke test at the live address, on a clean copy of the head commit with a bare environment and the address alone given
+    (`SMOKE_ADDRESS`, and each `NAME=ADDRESS` more as its own name): kept in the slice's build folder on this machine with its commit. The
+    address is the one given with the command (kept on this machine for the project, and written in no file of it: a host that names what
+    it makes itself gives an address the ground file cannot record), else the one last given, else the one the ground file records."""
     command = planned.command_of(read, "smoke")
     if not command or re.match(r"not picked\b", command, re.I):
         raise Stopped("the stack names no `- smoke:` command under `## Commands`: that goes back to the stack stage")
     tree = build.project
-    addresses = [each["name"] for each in ground_file.records(ground_path(read, tree)) if each["kind"] == "made" and re.match(r"https?://", each["name"])]
+    kept_at = allow.build_folder(allow.data_folder(), read["project"]) / GIVEN
+    if given:
+        if no_secret(*given):
+            raise Stopped(no_secret(*given)[len("REFUSED: "):])
+        machinery.write(kept_at, json.dumps(list(given), indent=2) + "\n")
+        whence = "given with the command, and kept on this machine for the project's next smoke test (in no file of the project)"
+    else:
+        given, whence = load_json(kept_at) or [], "as last given with the command, kept on this machine"
+    pairs = [ADDRESS.match(each).groups() for each in given]
+    more = {name: address for name, address in pairs if name}
+    addresses = [address for name, address in pairs if not name]
+    if not addresses:
+        addresses, whence = [each["name"] for each in ground_file.records(ground_path(read, tree)) if each["kind"] == "made" and re.match(r"https?://", each["name"])][-1:], "as the ground file records it"
     if not addresses:
         raise Stopped(f"no address of the product is recorded in {machinery.relative(read, read['planning'])}/{ground_file.FILE}: record it as it is made, "
-                      f"{own('ground', read, 'made', chr(34) + 'the address' + chr(34), chr(34) + 'https://...' + chr(34), chr(34) + 'CHECK' + chr(34))}")
-    address, head, install = addresses[-1], head_of(build), planned.command_of(read, "install")
+                      f"{own('ground', read, 'made', chr(34) + 'the address' + chr(34), chr(34) + 'https://...' + chr(34), chr(34) + 'CHECK' + chr(34))}. Where the "
+                      "host gives the address itself, or the owner wants it in no file of the project, or the test needs more than one, give them with "
+                      f"the command: {own('smoke', read, 'https://...', '[NAME=https://...]')}")
+    address, head, install = addresses[0], head_of(build), planned.command_of(read, "install")
     clean = bare(build)
-    clean.environ = {**clean.environ, "SMOKE_ADDRESS": address}
+    clean.environ = {**clean.environ, "SMOKE_ADDRESS": address, **more}
     with machinery.clean_copy(build, head, out) as copy:
         code, said = clean.shell(install, timeout=1800, at=copy) if install else (0, "")
         if code == 0:
             code, said = clean.shell(command, timeout=1800, at=copy)
     passed = code == 0
     run = {"commit": head, "branch": read["branch"], "address": address, "passed": passed, "code": code, "at": machinery.now(),
-           "merged": merged_build(read, build), "line": "" if ground_file.secret_in(machinery.last(said)) else machinery.last(said)}
+           "merged": merged_build(read, build) or (machine is not None and pull_request_merged(machine, records)), "also given": sorted(more), "line": "" if ground_file.secret_in(machinery.last(said)) else machinery.last(said)}
     folder = data_of(read)
     folder.mkdir(parents=True, exist_ok=True)
     machinery.write(folder / ground_file.SMOKED, json.dumps([*ground_file.smoked(allow.data_folder(), read["folder"]), run], indent=2, ensure_ascii=False) + "\n")
     with open(records / SMOKE_RUNS, "a", encoding="utf-8", newline="\n") as kept:      # beside the notes, where the digest of the run reads it
         kept.write(json.dumps(run, ensure_ascii=False) + "\n")
-    print(f"The smoke test (`{command}`) at {address}, on a clean copy of {head[:7]} with nothing set but that address: "
+    print(f"The smoke test (`{command}`) at {address} ({whence}), on a clean copy of {head[:7]} with nothing set but that address"
+          + (f" and {', '.join(sorted(more))}" if more else "") + ": "
           + ("passed." if passed else f"FAILED, ended with {code}."), file=out)
     if not passed:
         print(tail(said), file=out)
@@ -2578,10 +2699,40 @@ def copied_whole(source, into):
     source, into = pathlib.Path(source), pathlib.Path(into)
     for path in worth_keeping(source):
         (into / path).parent.mkdir(parents=True, exist_ok=True)
-        if not (source / path).is_symlink():
+        there = (into / path).is_file() and (into / path).stat().st_size == (source / path).stat().st_size
+        if not (source / path).is_symlink() and not there:      # a second close goes on from the first: what is kept already is left as it is
             shutil.copy2(source / path, into / path)
     return all((into / path).is_file() and (into / path).stat().st_size == (source / path).stat().st_size
                for path in worth_keeping(source) if not (source / path).is_symlink())
+
+
+def next_plan(read, machine, kept_at, url, out):
+    """The line the owner pastes in a session of its own to plan the next slice (asked for by the owner, 2026-12-31): what this build left,
+    and what is open on the tracker, so that planning places each (in the next slice, in a later one, mended apart) before it chooses."""
+    name = read["folder"].name
+    own_ = [each.rsplit("/", 1)[-1] for each in ((load_json(kept_at / machinery.OPENED) or {}).get("issues") or {}).values()]
+    code, said = machinery.host(machine, machinery.GH, "issue", "list", "--state", "open", "--limit", "40", "--json", "number,title")
+    listed = load_json_text(said) if code == 0 else None
+    open_ = [each for each in listed if isinstance(each, dict)] if isinstance(listed, list) else None
+    mine = [each for each in open_ or [] if str(each.get("number")) in own_]
+    rest = [each for each in open_ or [] if str(each.get("number")) not in own_]
+    short = lambda text, most=70: text if len(text) <= most else text[:most - 1].rstrip() + "…"      # noqa: E731
+    named = lambda issues, most: "; ".join(f"#{each['number']} {short(str(each.get('title', '')))}" for each in issues[:most]) + (f"; and {len(issues) - most} more" if len(issues) > most else "")      # noqa: E731
+    left = [short(each["what"], 100) for each in notes_of(kept_at) if each.get("kind") == "not-built"]
+    parts = [f"/kd-dev-team:start plan the next slice. The build of {name} is merged and closed ({url})."]
+    if open_ is None:
+        parts.append("First go through what is open on the tracker with me")
+    elif open_:
+        parts.append("First go through what is open on the tracker" + (f": this build's own follow-ups ({named(mine, 8)})" if mine else "")
+                     + (f"{'; and' if mine else ':'} {'the rest' if mine else 'the issues'} ({named(rest, 8)})" if rest else ""))
+    if open_ is None or open_:
+        parts[-1] += ", and say of each whether the next slice takes it along, a later slice does, or it is mended apart."
+    if left:
+        parts.append("What this build did not build, to place the same way: " + "; ".join(left[:6]) + (f"; and {len(left) - 6} more" if len(left) > 6 else "") + ".")
+    parts.append("Then go on with the plan from stage to stage without stopping, and ask me only what is mine.")
+    print("The next slice is planned in a session of its own, not in this one. The last thing said to the owner is this line, for them to paste there, as "
+          "it is written:", file=out)
+    print(" ".join(parts), file=out)
 
 
 def close(read, machine, out):
@@ -2609,7 +2760,8 @@ def close(read, machine, out):
     if host.get("state") != "MERGED":
         print(f"{url} is not merged ({str(host.get('state', '')).lower() or 'no state said'}): merging is the owner's, and nothing was removed.", file=out)
         return 1
-    if (plan_ground(read) or {}).get("up") == "at the merge" and not any(run.get("passed") and run.get("merged") for run in ground_file.smoked(allow.data_folder(), read["folder"])):
+    if (plan_ground(read) or {}).get("up") == "at the merge" and not any(run.get("passed") and (run.get("merged") or run.get("at", "") >= (host.get("mergedAt") or "~"))
+                                                                         for run in ground_file.smoked(allow.data_folder(), read["folder"])):
         print(f"{url} is merged, and the smoke test has not passed at the live address since: it is run first, from the worktree, and nothing was removed. "
               f"Next: {own('smoke', read)}", file=out)
         return 1
@@ -2663,6 +2815,7 @@ def close(read, machine, out):
     print("Left: " + ("; ".join(left) + f". Next: what is left is looked at, then {own('close', read)}" if left else
                       "nothing of the build's on this machine. Nothing in your accounts was touched: what the ground made has its own removal command."),
           file=out)
+    next_plan(read, machine, kept_at, url, out)
     return 0
 
 
@@ -2915,7 +3068,10 @@ def main(arguments, out=sys.stdout, machine=None):
         elif verb == "screens":
             screened(read, build, records, out)
         elif verb == "smoke":
-            smoked(read, build, records, out)
+            if not all(ADDRESS.match(each) for each in rest):
+                print(__doc__, file=out)
+                return 2
+            smoked(read, build, records, out, rest, machine)
         elif verb == "ready":
             return ready(read, build, records, out)
         elif verb == "read":

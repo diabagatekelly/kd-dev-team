@@ -7422,3 +7422,47 @@ asking is listed apart, so it can be overturned.
     Not done: the twice-size picture in the further engines; whether
     the stack stage should name a second engine by itself where the
     product is used on a phone.
+171. **A check's time follows what the build changed; what a script
+    could not do for a real product, it can; closing ends with the next
+    plan's first line.** (2026-12-31, release 0.2.7; issues 112, 105,
+    103, 106, 104, 109.) The owner found the build's checks slow.
+    Measured from 26 real builds: the readers took as long as ever (16
+    to 40 minutes a read); the mutation run grew with the project, from
+    11 minutes to about two hours a run, two to four runs a build.
+    - **Mutation.** Where the tool can take an earlier run's results
+      (StrykerJS, `--incremental`), `mutation` hands it the newest ones
+      this project's builds hold (this build's own, else those kept
+      when an earlier slice was closed) and keeps the new ones with the
+      records. Only the breaks whose code or tests changed are run
+      again; the report is still of the whole project. A command that
+      says its own way, and another tool, run as written.
+    - **Smoke.** `smoke SLICE ADDRESS [NAME=ADDRESS ...]` takes the
+      address with the command, keeps it on the machine for the project
+      and writes it in no file of it: for a host that names what it
+      makes itself, an address the owner wants out of the repository,
+      and a test that needs two. A run after the build's pull request
+      merged counts as after the merge, whatever the ground file holds,
+      so `close` no longer waits for ever.
+    - **The pages shown to the owner** have a server and a port for
+      each project; a link is said only once it opens; `stop` stops the
+      project the shell is in. Where the machine is on a network the
+      links open on a phone there too, unasked (issue 90, the planning
+      side): the owner still had to ask for them. They are served under
+      a path no one can guess; `--here` keeps them to the machine.
+    - **The gate check** plants in the folder most of the product is
+      in, names its test as the tests the tool runs are named, and lays
+      the code no test runs in files of twenty functions, each loaded
+      by a test of ten asserts: in three real projects it had planted
+      up to 21,000 lines at the end of one file, and no gate was proved.
+    - **The ground file** keeps what was written in it by hand, under a
+      heading of its own, and is not written where nothing changes.
+    - **Closing.** A second `close` goes on from the first. Its last
+      line is the one the owner pastes to plan the next slice: the
+      build's own follow-ups and the other open issues by number, what
+      was not built, and that each is placed (the next slice, a later
+      one, apart) before the slice is chosen.
+    Not done: a tool other than StrykerJS still measures the whole
+    project; `ground` still reads the plan as merged, not as changed on
+    the build's branch; the gate check is not yet seen to prove each
+    gate on the three projects, only to plant what their linters'
+    limits allow.
