@@ -7340,3 +7340,43 @@ asking is listed apart, so it can be overturned.
     Not done: the remote branch is left to the code host;
     on Windows the processes left running are not looked for, and it
     says so.
+167. **A closed build keeps what an audit reads, and no more
+    (2026-12-30, 0.2.4).** The first six real closes kept 0.3 to 1.5 GB
+    a slice: nearly all of it each reader's clean copy of the project,
+    with its installed packages, and the pictures a reader took while
+    working. `close` now leaves out a reader's clean copy (it is the
+    merged commit, which git holds) and, of what a reader made while
+    working, keeps only the files its findings name. Everything else
+    of the records is kept as before: the notes, the gates, the
+    mutation as measured, the screens, the pull request's text, each
+    reader's findings and session record. Records kept by 0.2.3 are
+    not trimmed by this.
+168. **The owner's yes stands for a project's builds, the plan's pull
+    request merges itself, and planning ends on the line that begins
+    the build (2026-12-30, 0.2.4; the owner's decisions).** From the
+    learning log and the sessions of eleven real builds in four
+    projects: between the yes at `begin` and the pull request the
+    builder asked nothing but what is the owner's accounts, whether or
+    not the owner had added "do not stop unless truly stuck", which
+    they did in six. What interrupted was the yes itself at every
+    build, the wait for "merge" on the plan, and the start of the next
+    session.
+    - **A standing yes.** `begin --yes` keeps the yes for the project
+      with what it named (the install command, the readers). For a
+      slice never begun, `begin` then makes the worktree without
+      asking, unless the build names something else. A slice begun
+      before is begun again only on a yes given now.
+    - **The plan's pull request is merged by its own command** once
+      the code host's checks on it have passed, never over a failed
+      one, and this copy is brought to the default branch. The owner
+      gave up the reading of the plan before the merge as a
+      checkpoint: what the stages ask them is their say. The plan
+      skill's sentences on merging are changed to match.
+    - **The line to paste.** Merged, the command prints the line that
+      begins the build in a session of its own, with the owner's yes
+      in the words they have used, and the planning session ends on
+      it.
+    Not done here: what follows the build's pull request (links given
+    unasked, browser steps offered, no needless asking), issues 89 and
+    90. Not counted: the harness's own permission prompts, which the
+    log does not record.

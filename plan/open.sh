@@ -1,13 +1,15 @@
 #!/bin/sh
 # The plan's pull request: a slice's planning documents put on a branch of their own, sent to the
-# project's remote and opened as one pull request whose text is the plan as drawn. Run again, it
-# says where things stand: open (its text brought up to date), or merged.
+# project's remote and opened as one pull request whose text is the plan as drawn, which is then
+# merged once the code host's checks on it have passed (0.2.4, at the owner's word: what the stages
+# asked them is their say in the plan). Run again, it says where things stand, and merges what is
+# open. Merged, it prints the line the user pastes to begin the build in a session of its own.
 #
 #   open.sh SLICE-FOLDER      for example planning/slice-001, from inside the project
 #
 # It commits the planning folder and the project's .gitignore and nothing else; never to the default
 # branch, but for the first commit of a repository that has none; it sends that one branch and never
-# forces. Where this machine cannot send, it says the command for the user to run. Exit 3 with a line
+# forces. The merge is the code host's own, of that pull request, and is not made over a failed check. Where this machine cannot send, it says the command for the user to run. Exit 3 with a line
 # starting "REFUSED" when it cannot go on.
 set -u
 
@@ -21,6 +23,11 @@ learned() {
   for p in python3 python; do
     if command -v "$p" >/dev/null 2>&1; then [ ! -f "$LEARN" ] || "$p" -I "$LEARN" digest "$(pwd -P)" --slice "$name" >/dev/null 2>&1; return 0; fi
   done
+}
+# What the user pastes to begin the build, in a session of its own: their yes, in the words they have used for every build.
+prompt() {
+  say "  the build is begun in a session of its own, not in this one. The last thing said to the user is this line, for them to paste there, as it is written:"
+  say "  /kd-dev-team:start build slice $(say "${name#slice-}" | sed 's/^0*//'). Yes to the build: you have my permission to install what the plan's stack names. Don't stop until the pull request is open, unless you are truly stuck."
 }
 # A remote that asks who is there is never waited on: it answers, or it is said.
 GIT_TERMINAL_PROMPT=0; export GIT_TERMINAL_PROMPT
@@ -84,6 +91,7 @@ if known "refs/remotes/origin/$default"; then base="origin/$default"; elif known
 # Merged: the slice's folder is on the default branch as it stands here, squashed or not.
 if [ -n "$base" ] && [ -z "$(git status --porcelain -- "$inslice" 2>/dev/null)" ] && git diff --quiet "$base" -- "$inslice" 2>/dev/null; then
   say "- merged: the plan of $name is on $default as it stands here; the planning of this slice is over"
+  prompt
   exit 0
 fi
 
@@ -149,5 +157,32 @@ else
   said=$(gh pr create --base "$default" --head "$branch" --title "$title" --body-file "$plan" 2>&1) || refuse "the code host did not open the pull request ($(first "$said")); the branch $branch is on the remote"
   say "- opened: the plan's pull request $(say "$said" | tail -1)"
 fi
-say "  merging it is the owner's, and nothing is built before; a comment on it is taken up at the stage whose it is, and this command run again"
 learned
+# Merged by this command, once the code host's checks on it have passed; one that failed, or a merge the code host refuses, leaves it open and says so.
+checks() { gh pr checks "$branch" --json name,bucket --jq '.[] | "\(.bucket)\t\(.name)"' 2>/dev/null | grep -E "^(pass|fail|pending|cancel|skipping)	" || :; }
+found=$(checks)
+if say "$found" | grep -q "^pending	"; then
+  say "  its checks are running at the code host: waited for"
+  gh pr checks "$branch" --watch >/dev/null 2>&1 || :
+  found=$(checks)
+fi
+red=$(say "$found" | awk -F'\t' '$1 == "fail" || $1 == "cancel" || $1 == "pending" { print $2 }' | head -3 | tr '\n' ',' | sed 's/,$//; s/,/, /g')
+if [ -n "$red" ]; then
+  say "- not merged: a check of the code host did not pass on the plan's pull request ($red). It is looked at and put right, and this command run again: $SELF $planning/$name"
+  exit 0
+fi
+if ! said=$(gh pr merge "$branch" --merge 2>&1); then
+  say "- not merged: the code host did not merge the plan's pull request ($(first "$said")). Merging it is then the owner's, and nothing is built before; this command run again says where it stands"
+  exit 0
+fi
+git fetch -q origin >/dev/null 2>&1 || :
+if ! git diff --quiet "origin/$default" -- "$inslice" 2>/dev/null; then
+  say "- the code host took the merge, and $default there does not hold the plan as it stands here yet: this command run again says where it stands"
+  exit 0
+fi
+if said=$(git checkout -q "$default" 2>&1 && git merge -q --ff-only "origin/$default" 2>&1); then
+  say "- merged: the plan's pull request is merged into $default, and this copy is on $default with it; the planning of this slice is over"
+else
+  say "- merged: the plan's pull request is merged into $default at the code host; this copy could not be brought to it ($(first "$said")): git checkout $default && git pull"
+fi
+prompt

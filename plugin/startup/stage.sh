@@ -789,7 +789,7 @@ report() {
               found="${found:+$found, }$name ($under$is)"
               continue
             fi
-            owes="drawn; its pull request is opened, brought up to date or found merged with the command below, never by hand, and nothing is built until its owner has merged it"
+            owes="drawn; its pull request is opened, brought up to date and merged with the command below, never by hand, and nothing is built until it is merged"
           elif [ -f "$dir/$plan" ]; then
             owes="to draw again: readiness, or the list, changed after $plan was drawn"
           else
@@ -970,7 +970,7 @@ STAGES
     "the owner's list"*)
       say "- what the plan leaves open with no word yet on what happens if it is left, and what does not hold in the list as written: $PLAN next $folder/$slice"
       say "  the plan is drawn by script, never written by hand, and its drawing is the text of its pull request: $PLAN draw $folder/$slice"
-      say "  the pull request is opened, brought up to date or found merged by one command, never by hand: $OPENPLAN $folder/$slice"
+      say "  the pull request is opened, brought up to date and merged by one command, never by hand, which then prints the line the user pastes to begin the build: $OPENPLAN $folder/$slice"
       say "  nothing of the plan is changed from here: what the user wants changed is changed at the stage whose it is, and every stage after it drawn again" ;;
   esac
   if [ -n "$sentby" ]; then
@@ -987,7 +987,7 @@ STAGES
   [ -z "$after" ] || say "  the open issues not placed yet do not stand before it: they are placed in the set after the build, at the coming-back"
   if [ -n "$BUILDER" ]; then
     b="python3 -I \"$BUILDER\""; s="$folder/$slice"
-    say "  the build: its text is the build skill; $b begin $s checks this machine and says what the user's one yes covers, changing nothing; on their yes, $b begin $s --yes makes the worktree and says what to read"
+    say "  the build: its text is the build skill; $b begin $s checks this machine and says what the user's one yes covers, changing nothing, or begins at once where their yes for this project's builds stands; on their yes, $b begin $s --yes makes the worktree and says what to read"
   else
     say "  the build is a stage like any other: where it has no text of its own here it is not built yet, and the slice is not built another way"
   fi

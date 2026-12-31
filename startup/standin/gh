@@ -35,6 +35,8 @@ case "${1:-} ${2:-}" in
       done
       exit 0 ;;
     esac
+    # The checks of a pull request, asked in fields: what the test laid (`checks`: a bucket, a tab, a name, a line each), else none.
+    case "$*" in "pr checks"*"--json"*) [ ! -f "$S/checks" ] || cat "$S/checks"; exit 0 ;; esac
     [ -f "$S/summary" ] && cat "$S/summary"; exit 0 ;;
   "repo view")
     # What the account may do there, asked in fields (as the build's preflight asks it): writing, with issues, where the test said
@@ -51,6 +53,11 @@ case "${1:-} ${2:-}" in
       case "$word" in --remote=*) git remote add "${word#--remote=}" "https://github.com/someone/${3:-something}.git" 2>/dev/null || true ;; esac
     done
     echo "https://github.com/someone/${3:-something}" ;;
+  "pr merge")
+    # Merged, where the test says this code host merges (`merges`): the branch is put on the remote's main, as a merge there leaves it.
+    # Refused where the test says so (`no_merge`).
+    if [ -f "$S/no_merge" ]; then echo "GraphQL: Pull request is not mergeable" >&2; exit 1; fi
+    [ ! -f "$S/merges" ] || git push -q origin "refs/heads/${3:-}:refs/heads/main" >/dev/null 2>&1 ;;
   "pr "*|"issue "*) : ;;
   *) echo "stand-in gh: no answer for: $*" >&2; exit 2 ;;
 esac

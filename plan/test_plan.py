@@ -212,7 +212,7 @@ class Drawn(Slice):
         self.assertRegex(text, r"<!-- drawn from: \d+; left: 1 -->")
         self.assertIn("**A subscriber who holds a season ticket** can renew it and pay by card, and see that the renewal is recorded, so that the office does not take the "
                       "renewal by telephone.", text)
-        self.assertIn("Nothing is built from this plan before it is merged.", text)
+        self.assertIn("This pull request is merged by the planning session once its checks have passed, and the build starts from it.", text)
         self.assertIn("## Left open, by harm (1)\n\n- **medium** (L1): a subscriber whose payment got no reply sees", text)
         self.assertIn("- a pick of the stack: language: Python", text)
         self.assertIn("## For the build to know\n\n- a pick nothing earlier speaks of: P1", text)
