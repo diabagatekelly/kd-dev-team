@@ -91,6 +91,11 @@ file read.
         pull request has no text. Where the ground says the product goes live at the merge, it says the smoke test is run after the merge.
         Where no criterion is noted as not built, it first marks the slice built in the set of slices and checks the box of each requirement
         the slice finishes, in a commit of its own on the build's branch: merging the pull request is then what marks them.
+    python3 -I build.py links SLICE
+        Does: prints the addresses the owner opens, each a link as it stands: the pull request, the product where it is put up, and the
+        product running from the worktree on this machine, as `localhost` and as the address a phone or another machine on the same
+        network opens. A server that answers this machine only is said so. `deliver` ends with the same once its checks are green.
+        Changes: nothing. Takes: seconds. Reports only.
     python3 -I build.py close SLICE
         Does: once the owner has merged the pull request, keeps the build's records in the plugin's data folder (`records` in the slice's
         build folder there, with closed.json: when it was merged, when closed, what was removed and left; a reader's clean copy of the
@@ -114,6 +119,7 @@ import re
 import shlex
 import shutil
 import signal
+import socket
 import subprocess
 import struct
 import sys
@@ -396,6 +402,8 @@ COMMANDS = (
     ("deliver", (), "refused unless `ready` said yes of the head commit and pull-request.md has text: the branch sent, `saved` notes filed as issues, the pull request "
                     "opened with its notes, its checks watched. Where every criterion is built, the slice is marked built and its requirement's box checked in a "
                     "commit of its own, so that the merge is what marks them."),
+    ("links", (), "the addresses the owner opens, as links: the pull request, the product put up, and the product running from this worktree, as "
+                  "localhost and as a phone on the same network opens it. `deliver` ends with them. Seconds."),
     ("close", (), "once the owner has merged the pull request, run from the project's folder: the build's records kept in the plugin's data folder, then this "
                   "worktree, its local branch and what was left running in it removed. Seconds. Removes nothing while the pull request is not merged, and "
                   "leaves and names what it cannot tell to be the build's."))
@@ -2603,6 +2611,86 @@ def close(read, machine, out):
     return 0
 
 
+def own_address():
+    """This machine's address on its network, as another device there reaches it; '' where it has none. Nothing is sent."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as asked:
+            asked.connect(("192.0.2.1", 9))
+            found = asked.getsockname()[0]
+    except OSError:
+        return ""
+    return "" if found.startswith("127.") or found == "0.0.0.0" else found
+
+
+def heard(text):
+    """{the number of a process: [(the host it listens on, the port)]} from what `lsof -nP -iTCP -sTCP:LISTEN -Fpn` printed."""
+    found, pid = {}, None
+    for line in text.splitlines():
+        if line.startswith("p") and line[1:].isdigit():
+            pid = int(line[1:])
+        elif line.startswith("n") and pid is not None:
+            host, _colon, port = line[1:].rpartition(":")
+            if port.isdigit() and (host, int(port)) not in found.setdefault(pid, []):
+                found[pid].append((host, int(port)))
+    return found
+
+
+def listening():
+    """What `heard` reads, of every process of this machine, or None where this system cannot say."""
+    if os.name == "nt":
+        return None
+    try:
+        return heard(subprocess.run(["lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fpn"], capture_output=True, text=True, timeout=60, check=False).stdout)
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+OPEN_TO_ALL = ("*", "0.0.0.0", "[::]", "::")
+
+
+def served(tree):
+    """[(a port a process of the worktree listens on, whether another device can reach it)], or None where this system cannot say."""
+    running, ports, mine = running_in(tree), listening(), own_address()
+    if running is None or ports is None:
+        return None
+    found = {}
+    for pid, _terminal, _command in running:
+        for host, port in ports.get(pid, []):
+            found[port] = found.get(port, False) or host in OPEN_TO_ALL or (bool(mine) and host == mine)
+    return sorted(found.items())
+
+
+def links(read, tree, records, out):
+    """The addresses the owner opens, each a link as it stands: the pull request, the product put up, the product running from the worktree."""
+    print("\nThe addresses, for the owner: given in the last message as they stand, unasked, each a link of its own, and where the slice's first "
+          "page is not the root, with that page after it.", file=out)
+    url = (load_json(records / DELIVERED) or {}).get("url")
+    print(f"- the pull request: {url}" if url else f"- the pull request: none opened yet ({own('deliver', read)})", file=out)
+    live = [each["name"] for each in ground_file.records(ground_path(read, tree)) if each["kind"] == "made" and re.match(r"https?://", each["name"])]
+    if live:
+        print(f"- the product as put up: {live[-1]}" + ("  (live once the pull request is merged)" if (plan_ground(read) or {}).get("up") == "at the merge" else ""),
+              file=out)
+    found, mine = served(tree), own_address()
+    if found is None:
+        print("- the product on this machine: this system does not say what is running; give the address it is started at.", file=out)
+    elif not found:
+        print(f"- the product on this machine: nothing started from the worktree is serving now. Where the slice has something to open, start it, "
+              f"then {own('links', read)} prints its addresses.", file=out)
+    for port, open_ in found or []:
+        print(f"- the product on this machine: http://localhost:{port}", file=out)
+        if open_ and mine:
+            print(f"- from a phone or another machine on the same network: http://{mine}:{port}", file=out)
+        elif open_:
+            print("- from a phone: this machine has no address on a network now.", file=out)
+        else:
+            print(f"- from a phone: not yet, the server on {port} answers this machine only. Start it again with its own switch that serves the "
+                  f"network, then {own('links', read)}" + (f": the address will be http://{mine}:{port}" if mine else ""), file=out)
+    print("What is left for the owner to do in a browser (a console of an account, a setting of the code host, trying the product as put up): "
+          "where this session has a browser tool, offer in one line to do it, naming the account and what would be done, and do it on their "
+          "yes. It is handed over only where there is no such tool.", file=out)
+    return 0
+
+
 def load_json_text(said):
     try:
         return json.loads(said)
@@ -2678,6 +2766,8 @@ def deliver(read, build, records, out, minutes=MINUTES):
         red = sorted(records.glob("red-*.txt"))
         print("Not green. " + (f"The failing lines are kept in {red[-1].as_posix()}. " if red and "Red on" in (lines[0] if lines else "") else "")
               + f"A red check is yours to mend, without asking: mend the code, commit, {own('ready', read)}, then {own('deliver', read)}", file=out)
+        return 0
+    links(read, build.project, records, out)
     return 0
 
 
@@ -2693,7 +2783,7 @@ def learned(read):
 
 # --- the command ---------------------------------------------------------------------------------------------------------------------
 
-VERBS = ("begin", "note", "check", "gates", "holds", "mutation", "screens", "ground", "smoke", "ready", "read", "deliver", "close")
+VERBS = ("begin", "note", "check", "gates", "holds", "mutation", "screens", "ground", "smoke", "ready", "read", "deliver", "links", "close")
 
 
 def main(arguments, out=sys.stdout, machine=None):
@@ -2757,6 +2847,8 @@ def main(arguments, out=sys.stdout, machine=None):
             if (load_json(records / DELIVERED) or {}).get("head") == head_of(build):
                 learned(read)
             return code
+        if verb == "links":
+            return links(read, _tree, records, out)
         if verb == "mutation":
             mutated(read, build, records, out)
         elif verb == "check":

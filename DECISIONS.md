@@ -7380,3 +7380,21 @@ asking is listed apart, so it can be overturned.
     unasked, browser steps offered, no needless asking), issues 89 and
     90. Not counted: the harness's own permission prompts, which the
     log does not record.
+169. **The addresses the owner opens are printed by the build, and a
+    browser step is offered before it is handed over.** (2026-12-30,
+    release 0.2.5; issues 88, 89, 90.) In eleven real builds the owner
+    asked five times for an address to open, and again for one a phone
+    opens, and five times had to say a browser tool could be used.
+    - **`links`.** A new command, and the end of `deliver`: the pull
+      request, the product where the ground file records it put up,
+      and every port a process of the worktree listens on, as
+      `localhost` and as this machine's address on its network. A
+      server that answers this machine only is said so, with the
+      address it will have. The slice's first page is the builder's to
+      add: the stack names no start command and no route.
+    - **The browser.** The same lines say that what is left for the
+      owner to do in a browser is offered first, in one line naming
+      the account, where the session has a browser tool. It is a line
+      the script prints: the build skill's text is not changed.
+    Not done: links to the approved screens during planning; Windows,
+    where what listens is not looked for and the lines say so.
