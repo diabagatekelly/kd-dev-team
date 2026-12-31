@@ -7445,7 +7445,10 @@ asking is listed apart, so it can be overturned.
       so `close` no longer waits for ever.
     - **The pages shown to the owner** have a server and a port for
       each project; a link is said only once it opens; `stop` stops the
-      project the shell is in.
+      project the shell is in. Where the machine is on a network the
+      links open on a phone there too, unasked (issue 90, the planning
+      side): the owner still had to ask for them. They are served under
+      a path no one can guess; `--here` keeps them to the machine.
     - **The gate check** plants in the folder most of the product is
       in, names its test as the tests the tool runs are named, and lays
       the code no test runs in files of twenty functions, each loaded

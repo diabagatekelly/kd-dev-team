@@ -469,7 +469,7 @@ class Stage(unittest.TestCase):
         self.assertIn("- next stage by the documents: core (its document: planning/slice-001/007_core.md, the prototype's pages in planning/slice-001/007_core/)", out)
         self.assertRegex(out, r"- the core is checked and drawn by script, never written by hand: python3 \".*core\.py\" draw planning/slice-001\n")
         self.assertRegex(out, r"- the prototype is shown to the user by a link, never by a path: python3 \".*show\.py\" start planning/slice-001 serves its pages")
-        self.assertRegex(out, r"show\.py\" start planning/slice-001 --reach serves them on this machine's network too, to anyone there who has the link, until stopped")
+        self.assertRegex(out, r"the links open on their phone too, on the same network, to anyone there who has the link, until stopped: say so with the links; python3 \".*show\.py\" start planning/slice-001 --here keeps the pages to this machine")
         self.assertIn("- a page of documentation is read with: ", out)
         self.assertNotIn("out of order", out)
         self.assertIn("- next stage by the documents: questions", self.report(), "a copy of the scripts with no core text beside them goes on as before")

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Show the user the pages a stage drew, by a link they open in their own browser.
 
-This serves the planning folder's pages on a port of this machine, answered on this machine only, and
-says the links once they open. Each project has a server and a port of its own: a second project's session
+This serves the planning folder's pages on a port of this machine and says the links once they open:
+links a phone on the same network opens too, where the machine is on one. Each project has a server and a port of its own: a second project's session
 leaves the first one's pages as they are.
 
-    python3 -I show.py start SLICE [PAGE ...]   serve, and say a link for each page (all of the slice's, and the directions, when none is named)
-    python3 -I show.py start SLICE --reach      the same, on this machine's address on its network, under a path no one can guess, so that
-                                                a phone on that network opens them: anyone there who has the link can, until `stop`
+    python3 -I show.py start SLICE [PAGE ...]   serve, and say a link for each page (all of the slice's, and the directions, when none is named).
+                                                Where this machine is on a network they are served on its address there, under a path no
+                                                one can guess, so that the same link opens on this machine and on a phone on that
+                                                network: anyone there who has the link can, until `stop`
+    python3 -I show.py start SLICE --here       the same, answered on this machine only (`--reach`, the old word for the network, still works)
     python3 -I show.py stop [SLICE]             stop serving this project's pages (the project the shell is in, where no slice is named)
     python3 -I show.py links SLICE [PAGE ...]   say the links only
 
@@ -264,14 +266,16 @@ def main(arguments, out=sys.stdout):
     if len(arguments) < 2 or arguments[0] not in ("start", "links"):
         print(__doc__, file=out)
         return 2
-    reach = None
-    if "--reach" in arguments[2:] and arguments[0] == "start" and not absent(arguments[1]):
+    # The owner, 2026-12-31: the links were still for this machine alone, and a link for the phone had to be asked for each time. Where the
+    # machine is on a network the pages are served there unasked, under a path no one can guess; `--here` keeps them to this machine.
+    reach, flags = None, ("--reach", "--here")
+    if arguments[0] == "start" and "--here" not in arguments[2:] and not absent(arguments[1]):
         address = network_address()
-        if address is None:
+        if address is None and "--reach" in arguments[2:]:
             print("this machine has no address on a network: the pages cannot be reached from a phone. Say so; serve them without --reach.", file=out)
             return 1
-        reach = (address, secrets.token_urlsafe(18))
-    named = [each for each in arguments[2:] if each != "--reach"]
+        reach = (address, secrets.token_urlsafe(18)) if address else None
+    named = [each for each in arguments[2:] if each not in flags]
     if arguments[0] == "links" or absent(arguments[1]) or not pages(arguments[1], named)[1]:
         return links(arguments[1], named, out, reach)[0]
     # Served first, and seen to answer: a link is said only once it opens. An earlier server of this project is stopped and its port

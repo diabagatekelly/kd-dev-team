@@ -903,7 +903,7 @@ STAGES
     core*)
       say "- the core is checked and drawn by script, never written by hand: $CORE draw $folder/$slice"
       say "- the prototype is shown to the user by a link, never by a path: $SHOW start $folder/$slice serves its pages and prints the links to give them; $SHOW stop ends it"
-      say "  where they would look on their phone: $SHOW start $folder/$slice --reach serves them on this machine's network too, to anyone there who has the link, until stopped" ;;
+      say "  the links open on their phone too, on the same network, to anyone there who has the link, until stopped: say so with the links; $SHOW start $folder/$slice --here keeps the pages to this machine" ;;
     security*)
       say "- what kept.md lists and the documents name: $QUESTIONS things $folder/$slice"
       say "  the questions are drawn again with security.md by script, never written by hand: $QUESTIONS draw $folder/$slice" ;;

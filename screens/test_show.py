@@ -126,7 +126,7 @@ class Shown(unittest.TestCase):
         self.addCleanup(os.environ.pop, "KD_SHOW_PORT", None)
         self.addCleanup(show.stop, io.StringIO())
         said = io.StringIO()
-        self.assertEqual(show.main(["start", str(self.folder)], said), 0, said.getvalue())
+        self.assertEqual(show.main(["start", str(self.folder), "--here"], said), 0, said.getvalue())
         self.assertIn("served until `stop`", said.getvalue())
         for _ in range(40):
             try:
@@ -153,8 +153,8 @@ class Shown(unittest.TestCase):
         self.addCleanup(show.stop_one, other.parent)
         self.addCleanup(show.stop_one, self.planning)
         first, second = io.StringIO(), io.StringIO()
-        self.assertEqual(show.main(["start", str(self.folder)], first), 0, first.getvalue())
-        self.assertEqual(show.main(["start", str(other)], second), 0, second.getvalue())
+        self.assertEqual(show.main(["start", str(self.folder), "--here"], first), 0, first.getvalue())
+        self.assertEqual(show.main(["start", str(other), "--here"], second), 0, second.getvalue())
         ports = [int(said.getvalue().split("http://localhost:", 1)[1].split("/", 1)[0]) for said in (first, second)]
         self.assertNotEqual(ports[0], ports[1])
         self.assertEqual(self.get(ports[0], "/direction-a.html")[0], 200, "the first project's link still opens")
@@ -174,7 +174,7 @@ class Shown(unittest.TestCase):
     def test_links_to_the_network_are_said_only_once_they_open_after_a_server_that_answered_this_machine_only(self):
         # Real use, 29 December 2026: `start --reach` printed network links while an earlier server still held the port: none opened.
         self.addCleanup(show.stop_one, self.planning)
-        self.assertEqual(show.main(["start", str(self.folder)], io.StringIO()), 0)
+        self.assertEqual(show.main(["start", str(self.folder), "--here"], io.StringIO()), 0)
         said = io.StringIO()
         with mock.patch.object(show, "network_address", return_value="127.0.0.1"):
             self.assertEqual(show.main(["start", str(self.folder), "--reach"], said), 0, said.getvalue())
@@ -183,6 +183,23 @@ class Shown(unittest.TestCase):
         self.assertEqual(self.get(port, path)[0], 200, "the link said opens as it is said")
         self.assertEqual(len(show.serving()), 1, "one server for the project, the earlier one stopped")
 
+    @unittest.skipIf(sys.platform == "win32", "the server is started in a session of its own and stopped by a signal, as Linux and macOS do")
+    def test_unasked_the_links_open_on_a_phone_where_the_machine_is_on_a_network_and_on_this_machine_alone_where_it_is_not(self):
+        # The owner, 2026-12-31: in planning a link for the phone still had to be asked for.
+        self.addCleanup(show.stop_one, self.planning)
+        said = io.StringIO()
+        with mock.patch.object(show, "network_address", return_value="127.0.0.1"):
+            self.assertEqual(show.main(["start", str(self.folder)], said), 0, said.getvalue())
+        self.assertIn("to open in a browser on this machine or on a phone on the same network:", said.getvalue())
+        self.assertIn("anyone on that network who has a link can open these pages until `stop`", said.getvalue())
+        link = next(line[2:] for line in said.getvalue().splitlines() if line.startswith("- http://127.0.0.1:") and "direction-a" in line)
+        self.assertEqual(self.get(int(link.split(":")[2].split("/")[0]), "/" + link.split("/", 3)[3])[0], 200)
+        said = io.StringIO()
+        with mock.patch.object(show, "network_address", return_value=None):
+            self.assertEqual(show.main(["start", str(self.folder)], said), 0, said.getvalue())
+        self.assertIn("- http://localhost:", said.getvalue())
+        self.assertNotIn("network", said.getvalue())
+
     def test_where_the_pages_cannot_be_served_no_link_is_said(self):
         taken = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.addCleanup(taken.close)
@@ -190,7 +207,7 @@ class Shown(unittest.TestCase):
         taken.listen(1)
         said = io.StringIO()
         with mock.patch.dict(os.environ, {"KD_SHOW_PORT": str(taken.getsockname()[1])}):
-            self.assertEqual(show.main(["start", str(self.folder)], said), 1)
+            self.assertEqual(show.main(["start", str(self.folder), "--here"], said), 1)
         self.assertNotIn("http://", said.getvalue())
         self.assertIn(f"the port {taken.getsockname()[1]} is taken on this machine. Say so; give no link.", said.getvalue())
 
