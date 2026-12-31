@@ -1000,7 +1000,7 @@ class Stage(unittest.TestCase):
         self.plan_drawn()
         out = self.report()
         self.assertIn("- next stage by the documents: the owner's list (its document: planning/slice-001/014_owner-list.md, drawn; its pull request is opened, brought up to date "
-                      "or found merged with the command below, never by hand, and nothing is built until its owner has merged it)", out)
+                      "and merged with the command below, never by hand, and nothing is built until it is merged)", out)
         self.assertNotIn("ready to build", out)
         # Committed on a branch of its own, it is not merged yet.
         self.committed()
@@ -1043,7 +1043,7 @@ class Stage(unittest.TestCase):
         build = f'python3 -I "{spelled}/../build/build.py"'
         self.assertIn("- next stage by the documents: none, slice 1 is planned and ready to build\n"
                       f"  the build: its text is the build skill; {build} begin planning/slice-001 checks this machine and says what the user's one yes covers, "
-                      f"changing nothing; on their yes, {build} begin planning/slice-001 --yes makes the worktree and says what to read\n", out)
+                      f"changing nothing, or begins at once where their yes for this project's builds stands; on their yes, {build} begin planning/slice-001 --yes makes the worktree and says what to read\n", out)
         self.assertNotIn("steer.py", out)
         self.assertNotIn("not built yet", out)
 

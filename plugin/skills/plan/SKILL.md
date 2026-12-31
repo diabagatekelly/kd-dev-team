@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Give the chosen slice's plan to its owner once readiness has drawn it ready - the user story taken from the slice's own words, each thing the plan still leaves open with what happens if it is left, the text of the plan's pull request drawn by script, and that pull request opened by one command; nothing is built before the owner has merged it. Use when the startup report names "the owner's list" as the next stage, when the user answers anything this stage said (told the pull request is open, they ask for a change to the plan, say it is merged, or say to build), when they ask for the plan's pull request or the user story once readiness is drawn, and when the user says they want no pull request for the plan.
+description: Give the chosen slice's plan to its owner once readiness has drawn it ready - the user story taken from the slice's own words, each thing the plan still leaves open with what happens if it is left, the text of the plan's pull request drawn by script, and that pull request opened and merged by one command, which prints the line the owner pastes to begin the build. Use when the startup report names "the owner's list" as the next stage, when the user answers anything this stage said (told the pull request is open, they ask for a change to the plan, say it is merged, or say to build), when they ask for the plan's pull request or the user story once readiness is drawn, and when the user says they want no pull request for the plan.
 ---
 
 # The plan, given to its owner
@@ -10,7 +10,8 @@ together. This stage adds nothing to the plan and changes nothing in
 it. It gives it to its owner, once, as one pull request they can read
 in a few minutes: what is built and for whom, what is still left open
 and what that costs, what they decided and what was chosen without
-them. Nothing is built before they have merged it.
+them. The command that opens it merges it once its checks have
+passed: what the stages asked the owner is their say in the plan.
 
 Your judgement is one file, the list, at the path the report names. A
 script, whose commands the report gives, gathers what the plan leaves
@@ -18,7 +19,7 @@ open from every stage's drawing, refuses what does not hold in your
 file, and draws `plan.md` beside it: that drawing is the text of the
 pull request. You never write that drawing, and you never open,
 change or merge a pull request by hand: one command of the report
-does the first two, and the third is the owner's. Files are written
+does all three. Files are written
 and changed with your file tool: a shell that says the folder is
 read-only does not stop it, and is no reason to stop.
 
@@ -97,8 +98,9 @@ the place is rewritten or shown to the user, never the value. Then
 run the report's open command, once. It
 puts the planning folder on a branch of its own, sends it, and opens
 the pull request with the drawing as its text; nothing else of the
-project goes with it. Say what it printed, as it printed it: opened,
-with its address; sent, with what is left to do at the code host;
+project goes with it, and merges it once its checks have passed. Say
+what it printed, as it printed it: opened, with its address; merged,
+or not merged, with why; sent, with what is left to do at the code host;
 committed, where the project has no remote; or refused, with the
 command it gives for the user's own machine. Do not do by hand what
 it could not.
@@ -106,10 +108,12 @@ it could not.
 Then, once: who the slice is for and what they can do, in a sentence;
 each thing left open of high harm with what happens if it is left,
 and how many more there are; what is theirs to set up before the
-build, as the drawing lists it; that merging the pull request accepts
-them as written, and that nothing is built before. Stop. Merging is
-theirs: never merge it, and never send anything to the default
-branch.
+build, as the drawing lists it; that the plan is merged with them as
+written, and that a word from them changes any of it. End with the
+line the command printed for them to paste, as it printed it, and
+stop. Never merge by hand, and never send anything to the default
+branch: where the command did not merge, say why as it said it, and
+merging is then theirs.
 
 **The user wants something of the plan changed,** here or in a
 comment on the pull request. It is changed at the stage whose it is,
@@ -123,9 +127,9 @@ never edited to match.
 
 **They say it is merged.** Run the open command again: it looks, and
 says. Merged: the planning of this slice is over. Say so, read the
-documents again with the report's command, and say what it says of
-the build: it starts only at the user's word. Not merged: say so;
-nothing is built.
+documents again with the report's command, and give them the line
+the command printed to paste: the build starts in a session of its
+own, at their word. Not merged: say so; nothing is built.
 
 **Asked to build before it is merged, or to have no pull request for
 the plan.** Do not build. Say once what it costs, in this plan's own
@@ -138,4 +142,4 @@ above anything already written, and you run `draw` and not the open
 command: the plan goes with the pull request of what is built from
 it. Do not start the build.
 
-**Stop there.** Write no code, install nothing, merge nothing.
+**Stop there.** Write no code, install nothing, merge nothing by hand.

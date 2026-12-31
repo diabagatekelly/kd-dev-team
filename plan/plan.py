@@ -296,8 +296,8 @@ def drawing(read_):
         lines += ["**Readiness was skipped at the user's word: nobody has read this plan as a whole.** What its script found is under what is left open.", ""]
     if all(story.get(field) for field in STORY):
         lines += [f"**{' '.join(story['Who']).rstrip(' .')}** can {' '.join(story['Can']).rstrip(' .')}, so that {' '.join(story['So that']).rstrip(' .')}.", ""]
-    lines += ["Nothing is built from this plan before it is merged. Merging it accepts what is left open below, as written; a comment here overturns any line of it, "
-              "and the plan is changed at the stage whose it is.", ""]
+    lines += ["This pull request is merged by the planning session once its checks have passed, and the build starts from it. What is left open below is taken "
+              "as written; a word from the owner overturns any line of it, and the plan is changed at the stage whose it is.", ""]
     path = [line for line in under(read_["sources"]["slice"], "Thin path") if line.strip()]
     size = f"Size: {len(own)} criteria of the slice, {len(added)} rows the answers add, {len(parts(read_))} parts of the design."    # its true size (0.1.30)
     later = placed(read_["answered"])

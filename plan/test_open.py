@@ -71,13 +71,46 @@ class Project(unittest.TestCase):
         return [line for line in self.machine.calls() if line.startswith("gh pr ")]
 
 
+PROMPT = ("  the build is begun in a session of its own, not in this one. The last thing said to the user is this line, for them to paste there, as it is written:\n"
+          "  /kd-dev-team:start build slice 1. Yes to the build: you have my permission to install what the plan's stack names. "
+          "Don't stop until the pull request is open, unless you are truly stuck.")
+
+
 class Opened(Project):
+    # The owner's word, 2026-12-30: the plan's pull request merges itself, and the planning ends on the line they paste to begin the build.
+    def test_the_pull_request_is_merged_by_the_command_and_this_copy_brought_to_the_default_branch_with_the_line_to_begin_the_build(self):
+        self.machine.set("gh/merges", "")
+        done = self.open()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("- opened: the plan's pull request https://github.com/someone/something/pull/1\n", done.stdout)
+        self.assertTrue(done.stdout.strip().endswith("- merged: the plan's pull request is merged into main, and this copy is on main with it; "
+                                                     "the planning of this slice is over\n" + PROMPT), done.stdout)
+        self.assertEqual(self.git("symbolic-ref", "--short", "HEAD").strip(), "main")
+        self.assertIn("planning/slice-001/014_plan.md", self.git("ls-tree", "-r", "--name-only", "main").split())
+        self.assertTrue(any(line.startswith("gh pr merge plan/slice-001 --merge") for line in self.asked()), self.asked())
+        again = self.open()
+        self.assertEqual(again.stdout.strip(), "- merged: the plan of slice-001 is on main as it stands here; the planning of this slice is over\n" + PROMPT)
+
+    def test_a_check_that_did_not_pass_or_a_merge_the_code_host_refuses_leaves_it_open_and_says_so(self):
+        self.machine.set("gh/merges", "")
+        self.machine.set("gh/checks", "pass\tlint\nfail\tcheck\n")
+        done = self.open()
+        self.assertIn("- not merged: a check of the code host did not pass on the plan's pull request (check). It is looked at and put right, and this command run again: ", done.stdout)
+        self.assertFalse(any(line.startswith("gh pr merge") for line in self.asked()))
+        self.assertNotIn("/kd-dev-team:start build", done.stdout)
+        self.machine.set("gh/checks", "pass\tlint\npass\tcheck\n")
+        self.machine.set("gh/no_merge", "")
+        done = self.open()
+        self.assertIn("- not merged: the code host did not merge the plan's pull request (GraphQL: Pull request is not mergeable). Merging it is then the owner's, "
+                      "and nothing is built before", done.stdout)
+        self.assertEqual(self.git("symbolic-ref", "--short", "HEAD").strip(), "plan/slice-001")
+
     def test_a_first_plan_starts_the_repository_and_opens_its_pull_request(self):
         self.lay({"src/app.py": "print('too early')\n"})
         done = self.open()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("- opened: the plan's pull request", done.stdout)
-        self.assertIn("merging it is the owner's, and nothing is built before", done.stdout)
+        self.assertIn("- the code host took the merge, and main there does not hold the plan as it stands here yet", done.stdout)
         # The default branch holds what is never committed and nothing else; the plan is on its own branch, with no code.
         self.assertEqual(self.on_remote("main"), [".gitignore"])
         self.assertEqual(self.on_remote("plan/slice-001"), [".gitignore", "planning/000_problem.md", "planning/slice-001/004_slice.md", "planning/slice-001/012_stack.md",
@@ -108,14 +141,14 @@ class Opened(Project):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("- opened: the plan's pull request https://github.com/someone/something/pull/1\n", done.stdout)
         self.assertNotIn("- open: ", done.stdout)
-        self.assertEqual([line.split()[2] for line in self.asked()], ["list", "create"])
+        self.assertEqual([line.split()[2] for line in self.asked()], ["list", "create", "checks", "merge"])
         self.lay({"planning/slice-001/014_owner-list.md": LIST + "\n"})
         self.draw()
         done = self.open()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("- open: the plan's pull request #1 https://github.com/someone/something/pull/1, its text brought up to date", done.stdout)
         self.assertNotIn("- opened: ", done.stdout)
-        self.assertEqual([line.split()[2] for line in self.asked()], ["list", "create", "list", "edit"])
+        self.assertEqual([line.split()[2] for line in self.asked()], ["list", "create", "checks", "merge", "list", "edit", "checks", "merge"])
         # A pull request of another branch is not the plan's.
         self.machine.set("gh/pulls", "pr\t4\tsome-other-branch")
         self.lay({"planning/slice-001/014_owner-list.md": LIST + "\n\n"})
@@ -139,7 +172,7 @@ class Opened(Project):
         before = len(self.machine.calls())
         done = self.open()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual(done.stdout.strip(), "- merged: the plan of slice-001 is on main as it stands here; the planning of this slice is over")
+        self.assertEqual(done.stdout.strip(), "- merged: the plan of slice-001 is on main as it stands here; the planning of this slice is over\n" + PROMPT)
         self.assertEqual(len(self.machine.calls()), before)
 
     def test_a_plan_changed_after_the_merge_is_not_merged(self):

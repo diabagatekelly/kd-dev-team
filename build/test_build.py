@@ -300,6 +300,36 @@ class Begin(Building):
         self.assertEqual(self.says("begin", "--as", "again", code=1).count("Next: "), 1, "nor a build under another name")
         self.assertFalse(self.copy.with_name("slice-001-again").exists())
 
+    def test_a_yes_stands_for_every_later_build_of_the_project_unless_one_asks_what_it_did_not_name(self):
+        # The owner's word, 2026-12-30, after eleven real builds each begun with the same sentence: the yes is given once for the project.
+        said = self.says("begin", code=1)
+        self.assertIn("Their yes stands for every later build of this project too: one begins without asking, unless it installs with another command or starts "
+                      "readers this one does not.", said)
+        self.says("begin", "--yes")
+        standing = build.allow.build_folder(self.top / "data", self.owner) / "standing-yes.json"
+        agreed = json.loads(standing.read_text(encoding="utf-8"))["agreed"]
+        self.assertEqual(len(agreed), 2, agreed)
+        # A second slice of the same project, with the same plan: never begun, and begun without asking.
+        shutil.copytree(self.owner / "planning" / "slice-001", self.owner / "planning" / "slice-002")
+        self.commit("The plan of slice 2", "planning/slice-002")
+        self.name = "slice-002"
+        said = self.says("begin")
+        self.assertIn("The owner's yes for every build of this project stands (given ", said)
+        self.assertIn("this build asks nothing it did not name: it begins without asking.", said)
+        second = self.top / f"project{build.machinery.BUILDS}" / "slice-002"
+        self.assertIn(f"Yes. Work in: {second.as_posix()}  (branch build/slice-002)", said)
+        self.assertTrue(second.is_dir())
+        self.assertIsNotNone(build.allow.yes_kept(self.top / "data", self.owner / "planning" / "slice-002"), "its other commands then go unasked")
+        # A third that installs with another command asks, and says what is new.
+        shutil.copytree(self.owner / "planning" / "slice-001", self.owner / "planning" / "slice-003")
+        self.commit("The plan of slice 3", "planning/slice-003")
+        self.name = "slice-003"
+        standing.write_text(json.dumps({**json.loads(standing.read_text(encoding="utf-8")), "agreed": [agreed[-1]]}), encoding="utf-8")
+        said = self.says("begin", code=1)
+        self.assertIn("A yes for this project's builds is on record (given ", said)
+        self.assertIn(f"and this build asks what it did not name: {agreed[0]}.", said)
+        self.assertFalse((self.top / f"project{build.machinery.BUILDS}" / "slice-003").exists())
+
     def test_begun_already_it_says_the_same_again_and_makes_nothing_new(self):
         self.says("begin", "--yes")
         head = self.git("rev-parse", "HEAD", where=self.copy)
@@ -1633,11 +1663,21 @@ class Close(Deliver):
         (records / "screens").mkdir(exist_ok=True)
         (records / "screens" / "start.png").write_bytes(png(4, 4, (255, 255, 255)))
         self.lay({"building/slice-001/looks/one.txt": "seen\n"}, self.owner)
+        # Six real closes, 2026-12-30: 0.3 to 1.5 GB kept a slice, nearly all of it the readers' clean copies and the pictures no finding names.
+        self.lay({"read/1/looking/copy/node_modules/big.js": "x\n", "read/1/looking/copy/src/app.py": "x\n", "read/1/looking/session/record.jsonl": "{}\n",
+                  "read/1/looking/out/findings.jsonl": json.dumps({"place": f"{records.as_posix()}/read/1/looking/out/work/pics/a.png, the mark"}) + "\n",
+                  "read/1/looking/out/work/pics/a.png": "a\n", "read/1/looking/out/work/pics/b.png": "b\n", "read/read.json": "{}\n",
+                  "read/2/copy/src/app.py": "x\n", "read/2/out/findings.jsonl": "work/kept.log\n", "read/2/out/work/kept.log": "k\n",
+                  "read/2/out/work/dropped.log": "d\n"}, records)
         self.merged()
         said = self.says("close")
         kept = self.kept()
+        self.assertEqual(sorted(path.relative_to(kept / "read").as_posix() for path in (kept / "read").rglob("*") if path.is_file()),
+                         ["1/looking/out/findings.jsonl", "1/looking/out/work/pics/a.png", "1/looking/session/record.jsonl", "2/out/findings.jsonl",
+                          "2/out/work/kept.log", "read.json"])
+        self.assertIn("all but the readers' clean copies of the project and what they made while working that no finding names.", said)
         self.assertIn("The build of slice-001 is closed: https://example.org/pull/7 was merged on 2026-12-29T10:00:00Z.", said)
-        self.assertIn(f"Kept: the build's records, in {kept.as_posix()}.", said)
+        self.assertIn(f"Kept: the build's records, in {kept.as_posix()}: all but", said)
         self.assertIn(f"Removed: the worktree {self.copy.as_posix()}; the local branch build/slice-001; building/slice-001 in the project's folder, kept with the records.", said)
         self.assertIn("Left: nothing of the build's on this machine. Nothing in your accounts was touched", said)
         self.assertFalse(self.copy.exists())

@@ -14,9 +14,11 @@ file read.
         holds what the build relies on, with what the other adds; the research's sources apart, not to read whole), the facts to check and
         the stack's commands. `--as NAME` builds the slice again beside an earlier build
         (`PROJECT-builds/SLICE-NAME`, branch `build/SLICE-NAME`). Run again later, it prints the same and makes nothing.
-        Without `--yes`, a yes on record is used only where this build's worktree is there and this script began it: the build is picked up.
-        Where the worktree is gone, it says the yes on record is not used, and makes nothing.
-        Changes: no worktree, branch or record without `--yes`; with it, the worktree, the branch, and the build's records (`building/SLICE/` in
+        The yes given with `--yes` stands for every later build of the project: for a slice never begun, `begin` without `--yes` then makes
+        the worktree and goes on, unless the build installs with another command or starts readers the yes did not name.
+        Otherwise, without `--yes`, a yes on record is used only where this build's worktree is there and this script began it: the build is
+        picked up. Where the worktree is gone, it says the yes on record is not used, and makes nothing.
+        Changes: no worktree, branch or record without `--yes` or a standing yes; with one, the worktree, the branch, and the build's records (`building/SLICE/` in
         the worktree, in no commit).
         Takes: seconds. Says no when: the machine or the plan lacks something (each is named), the yes is not given, or the worktree holds an
         earlier build or what an earlier proof of the stack left. A no here stops the build.
@@ -91,7 +93,8 @@ file read.
         the slice finishes, in a commit of its own on the build's branch: merging the pull request is then what marks them.
     python3 -I build.py close SLICE
         Does: once the owner has merged the pull request, keeps the build's records in the plugin's data folder (`records` in the slice's
-        build folder there, with closed.json: when it was merged, when closed, what was removed and left), then removes the worktree, the
+        build folder there, with closed.json: when it was merged, when closed, what was removed and left; a reader's clean copy of the
+        project is not kept, and of what a reader made while working only the files its findings name), then removes the worktree, the
         local branch, and the processes left running inside the worktree that have no terminal.
         Changes: this machine only, and nothing in the owner's accounts. Says no, and removes nothing, when: no pull request was opened,
         the code host does not say it is merged, the product goes live at the merge and no smoke test has passed since, or the records
@@ -352,6 +355,21 @@ def covers(read):
             "what the build left running in it removed (`close`)"]
 
 
+STANDING = "standing-yes.json"      # in the project's own folder of the plugin's data: the owner's yes for every build of the project, and what it named
+
+
+def asks(read):
+    """What a build asks of the owner that another build of the project may not: what it installs, and how many readers' sessions it starts."""
+    install = planned.command_of(read, "install")
+    return [f"installing with `{install}`" if install else "installing nothing", "two readers' sessions" if planned.has_screens(read) else "one reader's session"]
+
+
+def standing(read):
+    """The owner's yes for every build of this project, as `begin --yes` kept it: {"at", "agreed"}, or None."""
+    held = load_json(allow.build_folder(allow.data_folder(), read["project"]) / STANDING)
+    return held if isinstance(held, dict) and held.get("project") == read["project"].resolve().as_posix() and isinstance(held.get("agreed"), list) else None
+
+
 # What `begin` says of each later command: what it does, how long it may take, and what makes it say no.
 COMMANDS = (
     ("note", ('KIND "WHAT" "WHY"',), "one note kept as it happens (chose, disagreed, looked-up, set-aside, saved, missed, in-the-way, not-built). No time."),
@@ -579,13 +597,34 @@ def begin(read, machine, out, yes=False, name=None):
         # A worktree this script did not begin: what an earlier proof of the stack left (an older plugin's), or an earlier build, is never built over.
         print(f"\nNo: {why}. Next: build the slice beside it under a name of its own, {own('begin', read, '--as', 'NAME', '--yes')}", file=out)
         return 1
-    if not yes and (kept is None or not picked_up):
+    # The owner's yes stands for every build of the project (0.2.4, their word after eleven builds each begun with the same sentence): a later
+    # build begins without asking, unless it asks what no earlier yes named. Only a slice never begun: one with a yes of its own on record was
+    # built before, and is begun again only on a yes given now (the build of 2026-12-26 below).
+    stood = standing(read)
+    new = [each for each in asks(read) if each not in (stood or {}).get("agreed", [])]
+    stands = stood is not None and not new and not yes and kept is None
+    if stands:
+        print(f"\nThe owner's yes for every build of this project stands (given {stood.get('at') or 'at a time not kept'}), and this build asks nothing it did not "
+              "name: it begins without asking. It covers:", file=out)
+        for each in covers(read):
+            print(f"- {each}", file=out)
+        print(f"Still theirs when it comes: {NOT_COVERED}.", file=out)
+        data_of(read).mkdir(parents=True, exist_ok=True)
+        machinery.write(data_of(read) / allow.YES, json.dumps({"slice": read["folder"].resolve().as_posix(), "at": machinery.now(), "covers": covers(read),
+                                                               "not covered": NOT_COVERED, "holds": planned.holds(read), "standing": stood.get("at", "")},
+                                                              indent=2, ensure_ascii=False) + "\n")
+    if not yes and not stands and (kept is None or not picked_up):
         # A yes on record is used only to pick up a build whose worktree is there: one given to a build since removed begins nothing (a real
         # build, 2026-12-26: a yes left by an older build made a worktree and a branch though `begin` was run without `--yes`).
         print("\nThe owner's one yes covers all of this, and nothing of it is asked again:", file=out)
         for each in covers(read):
             print(f"- {each}", file=out)
         print(f"Still theirs when it comes: {NOT_COVERED}.", file=out)
+        print("Their yes stands for every later build of this project too: one begins without asking, unless it installs with another command or starts "
+              "readers this one does not.", file=out)
+        if stood is not None:
+            print(f"\nA yes for this project's builds is on record (given {stood.get('at') or 'at a time not kept'}), and this build asks what it did not name: "
+                  f"{'; '.join(new)}.", file=out)
         if kept is not None:
             print(f"\nA yes for this slice is on record (given {kept.get('at') or 'at a time not kept'}, {(data_of(read) / allow.YES).as_posix()}), and no worktree of "
                   f"this build is there ({place(read).as_posix()}, branch {read['branch']}" + ("" if tree is None else ", made by none of this script's commands")
@@ -597,12 +636,16 @@ def begin(read, machine, out, yes=False, name=None):
         folder.mkdir(parents=True, exist_ok=True)
         machinery.write(folder / allow.YES, json.dumps({"slice": read["folder"].resolve().as_posix(), "at": machinery.now(), "covers": covers(read),
                                                     "not covered": NOT_COVERED, "holds": planned.holds(read)}, indent=2, ensure_ascii=False) + "\n")
+        project = allow.build_folder(allow.data_folder(), read["project"])
+        project.mkdir(parents=True, exist_ok=True)
+        machinery.write(project / STANDING, json.dumps({"project": read["project"].resolve().as_posix(), "at": machinery.now(),
+                                                        "agreed": sorted({*(stood or {}).get("agreed", []), *asks(read)})}, indent=2, ensure_ascii=False) + "\n")
     if tree is None:
         tree, why = make(read, machine)
         if tree is None:
             print(f"\nNo: {why}. Next: put that right, then {own('begin', read)}", file=out)
             return 1
-    if yes or not picked_up:
+    if yes or stands or not picked_up:
         machinery.exclude_building(machine)
         data_of(read).mkdir(parents=True, exist_ok=True)
         machinery.write(data_of(read) / BEGUN, json.dumps({"as": read["as"], "branch": read["branch"], "at": begun(read).get("at") or machinery.now()}, indent=2) + "\n")
@@ -2447,11 +2490,35 @@ def running_in(tree):
     return found
 
 
+def worth_keeping(source):
+    """The files of a build's records an audit reads, as paths under `source`: every one but a reader's clean copy of the project (it is the
+    commit, which git holds) and what a reader made while working, of which only the files its findings name are kept."""
+    source, found = pathlib.Path(source), []
+    for folder, folders, files in os.walk(source):
+        at = pathlib.Path(folder).relative_to(source).parts
+        # A round's readers each have a folder of their own (read/1/cold); a build begun before there were two has the round's alone (read/1).
+        if at[:1] == ("read",) and len(at) in (2, 3):
+            folders[:] = [name for name in folders if name != "copy"]
+        named, out = None, next((place for place in (2, 3) if at[:1] == ("read",) and at[place:place + 2] == ("out", "work")), None)
+        if out is not None:
+            findings = source.joinpath(*at[:out + 1], "findings.jsonl")
+            named = findings.read_text(encoding="utf-8", errors="replace") if findings.is_file() else ""
+        for name in files:
+            path = pathlib.Path(folder) / name
+            if named is None or pathlib.PurePosixPath(*at[out + 1:], name).as_posix() in named:
+                found.append(path.relative_to(source))
+    return found
+
+
 def copied_whole(source, into):
-    """The files of `source` copied under `into`, and whether each is there with its size."""
-    shutil.copytree(source, into, dirs_exist_ok=True, symlinks=True)
-    return all((into / path.relative_to(source)).is_file() and (into / path.relative_to(source)).stat().st_size == path.stat().st_size
-               for path in pathlib.Path(source).rglob("*") if path.is_file() and not path.is_symlink())
+    """What is worth keeping of `source` copied under `into`, and whether each file is there with its size."""
+    source, into = pathlib.Path(source), pathlib.Path(into)
+    for path in worth_keeping(source):
+        (into / path).parent.mkdir(parents=True, exist_ok=True)
+        if not (source / path).is_symlink():
+            shutil.copy2(source / path, into / path)
+    return all((into / path).is_file() and (into / path).stat().st_size == (source / path).stat().st_size
+               for path in worth_keeping(source) if not (source / path).is_symlink())
 
 
 def close(read, machine, out):
@@ -2527,7 +2594,8 @@ def close(read, machine, out):
     record = {"pull request": url, "merged at": host.get("mergedAt", ""), "closed at": machinery.now(), "removed": removed, "left": left}
     machinery.write(kept_at / CLOSED, json.dumps(record, indent=2, ensure_ascii=False) + "\n")
     print(f"The build of {name} is closed: {url} was merged on {host.get('mergedAt', '')}.", file=out)
-    print(f"Kept: the build's records, in {kept_at.as_posix()}.", file=out)
+    print(f"Kept: the build's records, in {kept_at.as_posix()}: all but the readers' clean copies of the project and what they made while working "
+          "that no finding names.", file=out)
     print("Removed: " + ("; ".join(removed) if removed else "nothing") + ".", file=out)
     print("Left: " + ("; ".join(left) + f". Next: what is left is looked at, then {own('close', read)}" if left else
                       "nothing of the build's on this machine. Nothing in your accounts was touched: what the ground made has its own removal command."),
