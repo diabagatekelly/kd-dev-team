@@ -7493,3 +7493,39 @@ asking is listed apart, so it can be overturned.
     again); the screens' share (issues 118 to 120); no paid run of the
     core's text, which has no cases of its own: the next real plan is
     its trial.
+173. **What the approved pages carried into every build is measured
+    before they are approved.** (2027-01-02, release 0.2.9; issues
+    118, 119, 120, 116, 93.) Of the 55 bugs the two graded products
+    trace to the plan, 25 were drawn into the approved screens or the
+    design system: the build matched its page, so no later check
+    could object.
+    - **Enlarged** (118). `screens.py draw` opens each page a second
+      time with the browser's own text set twice as large and refuses
+      what then falls off the screen, a field that cuts its value, and
+      text that stays the size it was (sizes in px).
+    - **Told apart** (119). The page of the design system the owner
+      approves shows a button at work beside one that works; on any
+      page a button at work drawn exactly as one that works is
+      refused, and so is a button that is a mark with no word.
+    - **The phone's engine** (120). Where the slice has a screen the
+      stack's `- browser:` line installs WebKit too, or `## Not
+      picked` says why nobody opens the product on an iPhone or in
+      Safari.
+    - **The cold reader** (116) is told, in the place the script
+      fills, to make the outside system answer a second time with
+      something other than the first and to join again what was
+      ended. Its text is not changed.
+    - **Twice the text size** (93). `screens` in the build says that
+      its picture at twice the size is 200% zoom, and how a journey
+      holds the browser's own text doubled.
+    No approved text is changed. The playhouse's kept plan is changed
+    with it (sizes in rem, a button at work on the system's page) and
+    drawn again from the screens on.
+    A project planned before this meets the new refusals at its next
+    slice's screens: its design system's page needs a button at work,
+    shown to the owner once, and its `- browser:` line the second
+    engine.
+    Not done: a button that removes told from one that adds (no mark
+    says which is which); a way on where a page can only wait or
+    retry (issue 94); whether the blink setting holds in Playwright's
+    own Chromium was not tried, only in Chrome.

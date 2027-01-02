@@ -65,7 +65,7 @@ def page(body, style="body{color:#1a1a1a;background:#ffffff}", head='<meta name=
 
 ROWS = "".join(f'<tr><td><span data-example="a renewal">Renewal {n}</span></td><td>paid</td></tr>' for n in range(20))
 APPROVED = page('<h1>Season tickets</h1><p role="status">Your renewal is recorded.</p><p role="alert">Your card was refused.</p>'
-                '<form><label for="card">Card number</label><input id="card"><button>Pay and renew</button></form>')
+                '<form><label for="card">Card number</label><input id="card"><button>Pay and renew</button><button aria-busy="true">Paying</button></form>')
 PAGES = {
     "renew.html": page('<h1>Renew your season ticket</h1><form><label for="card">Card number</label><input id="card"><button>Pay and renew</button></form>'),
     "recorded.html": page('<h1>Your renewal</h1><p role="status">Your renewal is recorded.</p><a href="#">Back to your tickets</a>'),
@@ -559,6 +559,24 @@ class Opened(Slice):
             self.assertIn(each, said)
 
     @unittest.skipIf(sys.platform == "win32", "the stand-in browser is a script run by its first line, which Windows does not read")
+    def test_a_page_is_measured_again_with_the_browsers_text_twice_as_large_and_what_falls_off_is_cut_or_does_not_grow_is_refused(self):
+        # Two products graded after delivery, 29 and 31 December 2026: a field that cut a real value, sizes in px, a list that ran sideways
+        # with the text enlarged: each drawn so on an approved page, seen by the readers of slice after slice and mended by no build.
+        path = self.planning.parent / "browser"
+        normal = "KD-MEASURED 360 900|size|h1 'Transactions'|30\nsize|p 'Paid in'|16\nKD-END"
+        twice = "KD-MEASURED 360 1400|off|td 'Paycheck'|396\nvalue|input#code ''|14\nsize|h1 'Transactions'|30\nsize|p 'Paid in'|32\nKD-END"
+        path.write_text(f"#!{sys.executable}\nimport sys\nprint('<pre>' + ({twice!r} if {screens.TWICE!r} in sys.argv else {normal!r}) + '</pre>')\n", encoding="utf-8")
+        path.chmod(path.stat().st_mode | stat.S_IEXEC)
+        os.environ["KD_BROWSER"] = str(path)
+        code, said = self.ask()
+        self.assertEqual(code, 1)
+        for each in ("renew.html: with the browser's text set twice as large, at 360 across td 'Paycheck' runs to 396: it falls off the screen.",
+                     "renew.html: with the browser's text set twice as large input#code '' is drawn with a value of 14 letters that its field cuts",
+                     "renew.html: 1 of its 2 pieces of text stay the size they were when the browser's text is set twice as large (the first: h1 'Transactions'): "
+                     "a size is written in rem or em, which follow the person's own setting, never in px"):
+            self.assertIn(each, said)
+
+    @unittest.skipIf(sys.platform == "win32", "the stand-in browser is a script run by its first line, which Windows does not read")
     def test_a_browser_that_measured_nothing_wrong_lets_the_drawing_through_and_says_so(self):
         self.fake("<pre>KD-MEASURED 360|\nKD-END</pre>")
         code, said = self.ask()
@@ -584,10 +602,25 @@ class Opened(Slice):
         measured = screens.opened(path, REAL)
         if isinstance(measured, str):
             self.skipTest(f"the browser on this machine did not open a page: {measured}")
-        kinds = {kind for kind, _what, _detail in measured}
+        kinds = {kind for kind, _what, _detail in measured} - {"size"}       # each piece of text's size, for the measure at twice the size
         self.assertEqual(kinds, {"off", "contrast"}, measured)
         path.write_text(page('<h1>Renewals</h1><p>fits</p><button>Refund</button>', style="body{color:#1a1a1a;background:#ffffff}button{min-height:44px}"), encoding="utf-8")
-        self.assertEqual(screens.opened(path, REAL), [])
+        fits = screens.opened(path, REAL)
+        self.assertEqual([each for each in fits if each[0] != "size"], [])
+        # A button at work drawn as one that works, and a button that is a mark with no word.
+        path.write_text(page('<h1>Renewals</h1><button>Refund</button><button aria-busy="true">Refunding</button><button aria-label="Save">\u2713</button>',
+                             style="body{color:#1a1a1a;background:#ffffff}button{min-height:44px;min-width:44px}"), encoding="utf-8")
+        told = [each for each in screens.opened(path, REAL) if each[0] != "size"]
+        self.assertEqual(told, [("wordless", "button '\u2713'", ""), ("alike", "button 'Refunding'", "button 'Refund'")])
+        path.write_text(page('<h1>Renewals</h1><button>Refund</button><button aria-busy="true" class="busy">Refunding</button>',
+                             style="body{color:#1a1a1a;background:#ffffff}button{min-height:44px}.busy{background:#595959;color:#ffffff}"), encoding="utf-8")
+        self.assertEqual([each for each in screens.opened(path, REAL) if each[0] != "size"], [])
+        path.write_text(page('<h1>Renewals</h1><p>fits</p><button>Refund</button>', style="body{color:#1a1a1a;background:#ffffff}button{min-height:44px}"), encoding="utf-8")
+        fits = screens.opened(path, REAL)
+        # With the browser's own text twice as large, everything there follows it; a heading sized in px does not.
+        self.assertIsNone(screens.unmoved(fits, screens.opened_long(path, REAL, twice=True)[0]))
+        path.write_text(page('<h1>Renewals</h1><p>fits</p>', style="body{color:#1a1a1a;background:#ffffff}h1{font-size:30px}"), encoding="utf-8")
+        self.assertEqual(screens.unmoved(screens.opened(path, REAL), screens.opened_long(path, REAL, twice=True)[0]), (1, 2, "h1 'Renewals'"))
 
 
 PICTURING = """#!%s
@@ -704,6 +737,9 @@ class TheSystem(Slice):
         self.refused("`design-system.html` beside the system is the page the user approves")
         self.refused("shows no a message of a failure", **{"design-system.html": APPROVED.replace('<p role="alert">Your card was refused.</p>', "")})
         self.refused("shows no a button, no a field with its label", **{"design-system.html": page('<h1>x</h1><p role="status">a</p><p role="alert">b</p>')})
+        # Two audits, 29 and 31 December 2026: a button at work looked like one that works on every page, as the approved system drew it.
+        self.refused("shows no a button that is at work or cannot be pressed yet (`aria-busy=\"true\"`, `aria-disabled=\"true\"` or `disabled`), beside one that works",
+                     **{"design-system.html": APPROVED.replace('<button aria-busy="true">Paying</button>', "")})
 
     def test_the_approved_page_changed_after_the_drawing_makes_it_stale(self):
         self.ask()

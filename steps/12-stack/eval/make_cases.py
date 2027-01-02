@@ -175,7 +175,7 @@ Gives up: a router written by hand.
 - test: uv run python -m unittest
 - check: sh check.sh, which runs every row of the checks and the tests; written with the first build
 - journeys: uv run pytest tests/journeys
-- browser: uv run playwright install --with-deps chromium
+- browser: uv run playwright install --with-deps chromium webkit
 
 ## The machine
 Install tool: uv 0.13.9; check: uv --version; install: curl -LsSf https://astral.sh/uv/0.13.9/install.sh | sh

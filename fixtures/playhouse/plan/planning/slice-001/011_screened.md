@@ -1,6 +1,6 @@
 # Screened
 
-<!-- drawn from: 659494096; waiting: 0; back: 0 -->
+<!-- drawn from: 2548014193; waiting: 0; back: 0 -->
 
 Drawn by script from the screens, their pages, the design and the design system. Nothing here is written by hand: change the screens and draw again.
 
@@ -183,4 +183,4 @@ Nothing.
 
 ## Not checked here
 
-Each page was opened 360 across and measured as drawn (what falls off, contrast, text cut, controls too small). Not checked: the ring where the keyboard is, where the eye is when a message appears, how it looks: the user's to see, and the review's after the build.
+Each page was opened 360 across and measured as drawn (what falls off, contrast, text cut, controls too small), and again with the browser's text set twice as large (what falls off, what is cut, what does not grow). Not checked: the ring where the keyboard is, where the eye is when a message appears, how it looks: the user's to see, and the review's after the build.
