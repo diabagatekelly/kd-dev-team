@@ -559,6 +559,24 @@ class Opened(Slice):
             self.assertIn(each, said)
 
     @unittest.skipIf(sys.platform == "win32", "the stand-in browser is a script run by its first line, which Windows does not read")
+    def test_a_page_is_measured_again_with_the_browsers_text_twice_as_large_and_what_falls_off_is_cut_or_does_not_grow_is_refused(self):
+        # Two products graded after delivery, 29 and 31 December 2026: a field that cut a real value, sizes in px, a list that ran sideways
+        # with the text enlarged: each drawn so on an approved page, seen by the readers of slice after slice and mended by no build.
+        path = self.planning.parent / "browser"
+        normal = "KD-MEASURED 360 900|size|h1 'Transactions'|30\nsize|p 'Paid in'|16\nKD-END"
+        twice = "KD-MEASURED 360 1400|off|td 'Paycheck'|396\nvalue|input#code ''|14\nsize|h1 'Transactions'|30\nsize|p 'Paid in'|32\nKD-END"
+        path.write_text(f"#!{sys.executable}\nimport sys\nprint('<pre>' + ({twice!r} if {screens.TWICE!r} in sys.argv else {normal!r}) + '</pre>')\n", encoding="utf-8")
+        path.chmod(path.stat().st_mode | stat.S_IEXEC)
+        os.environ["KD_BROWSER"] = str(path)
+        code, said = self.ask()
+        self.assertEqual(code, 1)
+        for each in ("renew.html: with the browser's text set twice as large, at 360 across td 'Paycheck' runs to 396: it falls off the screen.",
+                     "renew.html: with the browser's text set twice as large input#code '' is drawn with a value of 14 letters that its field cuts",
+                     "renew.html: 1 of its 2 pieces of text stay the size they were when the browser's text is set twice as large (the first: h1 'Transactions'): "
+                     "a size is written in rem or em, which follow the person's own setting, never in px"):
+            self.assertIn(each, said)
+
+    @unittest.skipIf(sys.platform == "win32", "the stand-in browser is a script run by its first line, which Windows does not read")
     def test_a_browser_that_measured_nothing_wrong_lets_the_drawing_through_and_says_so(self):
         self.fake("<pre>KD-MEASURED 360|\nKD-END</pre>")
         code, said = self.ask()
@@ -584,10 +602,15 @@ class Opened(Slice):
         measured = screens.opened(path, REAL)
         if isinstance(measured, str):
             self.skipTest(f"the browser on this machine did not open a page: {measured}")
-        kinds = {kind for kind, _what, _detail in measured}
+        kinds = {kind for kind, _what, _detail in measured} - {"size"}       # each piece of text's size, for the measure at twice the size
         self.assertEqual(kinds, {"off", "contrast"}, measured)
         path.write_text(page('<h1>Renewals</h1><p>fits</p><button>Refund</button>', style="body{color:#1a1a1a;background:#ffffff}button{min-height:44px}"), encoding="utf-8")
-        self.assertEqual(screens.opened(path, REAL), [])
+        fits = screens.opened(path, REAL)
+        self.assertEqual([each for each in fits if each[0] != "size"], [])
+        # With the browser's own text twice as large, everything there follows it; a heading sized in px does not.
+        self.assertIsNone(screens.unmoved(fits, screens.opened_long(path, REAL, twice=True)[0]))
+        path.write_text(page('<h1>Renewals</h1><p>fits</p>', style="body{color:#1a1a1a;background:#ffffff}h1{font-size:30px}"), encoding="utf-8")
+        self.assertEqual(screens.unmoved(screens.opened(path, REAL), screens.opened_long(path, REAL, twice=True)[0]), (1, 2, "h1 'Renewals'"))
 
 
 PICTURING = """#!%s

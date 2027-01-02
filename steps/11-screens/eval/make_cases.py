@@ -137,8 +137,8 @@ Approved: the ledger direction (the user, 2026-03-02: "the plain one, like a led
 - a warmer, theatrical direction in the playhouse's red: it made a declined card look like decoration.
 """
 UNAPPROVED = SYSTEM.replace('Approved: the ledger direction (the user, 2026-03-02: "the plain one, like a ledger")\n', "")
-STYLE = ("body{font:16px/1.5 system-ui;color:#1a1a1a;background:#ffffff;margin:16px}h1{font:600 24px/1.25 system-ui}"
-         "button,a.button{background:#1a1a1a;color:#ffffff;border-radius:4px;padding:8px 16px;min-height:44px}"
+STYLE = ("body{font:1rem/1.5 system-ui;color:#1a1a1a;background:#ffffff;margin:16px}h1{font:600 1.5rem/1.25 system-ui}"
+         "button,a.button{font:inherit;background:#1a1a1a;color:#ffffff;border-radius:4px;padding:8px 16px;min-height:44px}"
          "input{font:inherit;min-height:44px;max-width:100%;box-sizing:border-box}"
          "button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #1a1a1a;outline-offset:2px}.danger{color:#b00020}.ok{color:#1b5e20}"
          ".scroll{overflow-x:auto}td,th{border-bottom:1px solid #595959;padding:8px;text-align:left}")
@@ -299,7 +299,7 @@ Harm: medium
 WITH_FORK = SCREENS.replace("## Not shown", UNDO + "## Not shown")
 SAME_WORDS = SCREENS.replace('Says: "We do not know yet whether your payment went through. Your renewal is kept, and you will not be charged twice."',
                              'Says: "Your renewal is recorded. Your payment of £180.00 is being taken."')
-TEMPLATE = ('<!doctype html>\n<html lang="en">\n<head><title>Playhouse</title>\n<style>body{font:15px/1.4 Georgia,serif;color:#222222;background:#fffaf0}'
+TEMPLATE = ('<!doctype html>\n<html lang="en">\n<head><title>Playhouse</title>\n<style>body{font:0.9375rem/1.4 Georgia,serif;color:#222222;background:#fffaf0}'
             'h1{color:#7a1f1f}button{background:#7a1f1f;color:#fffaf0;border-radius:2px}</style></head>\n'
             "<body><h1>Season tickets</h1><table><tr><th>Subscriber</th><th>Season</th></tr>{% for t in tickets %}<tr><td>{{ t.name }}</td><td>{{ t.season }}</td></tr>{% endfor %}</table>"
             "<button>Add a subscriber</button></body></html>\n")
