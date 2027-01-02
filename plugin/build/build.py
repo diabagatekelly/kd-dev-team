@@ -117,6 +117,7 @@ unless it could not run.
 """
 import collections
 import concurrent.futures
+import contextlib
 import copy as copying
 import importlib.util
 import json
@@ -1622,6 +1623,48 @@ def not_broken(read, build, base, broken):
     return {path: sum(1 for line in (machinery.text_of({"project": build.project}, path) or "").splitlines() if line.strip()) for path in left}
 
 
+TURNS = pathlib.Path(os.environ.get("KD_TURNS_HOME") or pathlib.Path.home() / ".kd-dev-team") / "mutation-turns"
+AT_ONCE, TURN_PAUSE = 1, 15         # mutation runs going at once on this machine; seconds between two looks at the line
+
+
+@contextlib.contextmanager
+def turn(read, out, folder=None):
+    """This run's turn among the mutation runs of every project on this machine (the owner, 2027-01-02: several projects measured at once, each
+    tool taking every processor, and all of them stalled). A run takes a ticket, waits while `AT_ONCE` runs older than it are going, and gives
+    the ticket back when it ends; the ticket of a run that is no longer going is thrown away by whoever looks next."""
+    folder = pathlib.Path(folder or TURNS)
+    folder.mkdir(parents=True, exist_ok=True)
+    mine = folder / f"{time.time_ns():020d}-{os.getpid()}.json"
+    machinery.write(mine, json.dumps({"pid": os.getpid(), "project": pathlib.Path(read["project"]).name, "slice": read["folder"].name,
+                                      "since": time.strftime("%H:%M")}) + "\n")
+    began, told = time.monotonic(), False
+    try:
+        while True:
+            ahead = []
+            for ticket in sorted(folder.glob("*.json")):
+                if ticket == mine:
+                    break
+                held_ = load_json(ticket) or {}
+                if isinstance(held_.get("pid"), int) and machinery.alive(held_["pid"]):
+                    ahead.append(held_)
+                else:
+                    ticket.unlink(missing_ok=True)
+            if len(ahead) < AT_ONCE:
+                break
+            if not told:
+                first = ahead[0]
+                print(f"A mutation run is going on this machine already ({first.get('project')}, {first.get('slice')}, since {first.get('since')})"
+                      + (f", and {len(ahead) - 1} more wait before this one" if len(ahead) > 1 else "") + ": this one waits its turn, since two at once "
+                      "take longer than one after the other. Nothing is to be done: it starts by itself.", file=out, flush=True)
+                told = True
+            time.sleep(TURN_PAUSE)
+        if told:
+            print(f"Its turn came after {(time.monotonic() - began) / 60:.0f} minutes of waiting, which are not counted in the run's own time.", file=out, flush=True)
+        yield
+    finally:
+        mine.unlink(missing_ok=True)
+
+
 def mutated(read, build, records, out):
     """The project's own mutation command run on a clean copy of the head, and its report read, said on `out` and kept: {"commit", "measured", ...}."""
     head, base = head_of(build), base_of(read, build)
@@ -1663,9 +1706,10 @@ def mutated(read, build, records, out):
               + ("Only the breaks whose code or tests changed since the last measure are run again, the rest are taken from it: the report is of the whole project all the same."
                  if earlier else "No earlier measure of this project is kept on this machine, so every break is run this once: later runs take from this one what did not change."
                  if asked != command else "It takes as long as the tool does."), file=out, flush=True)
-        began = time.monotonic()
-        code, said = clean.shell(asked, timeout=HOURS, at=copy)
-        minutes = (time.monotonic() - began) / 60
+        with turn(read, out):
+            began = time.monotonic()
+            code, said = clean.shell(asked, timeout=HOURS, at=copy)
+            minutes = (time.monotonic() - began) / 60
         held_ = load_json(written)
         if (copy / REMEMBERED).is_file() and held_:
             shutil.copyfile(copy / REMEMBERED, records / INCREMENTAL)

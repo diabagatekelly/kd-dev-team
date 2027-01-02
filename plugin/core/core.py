@@ -7,6 +7,7 @@ A session writes `NNN_core.md` in the slice's folder, and the prototype's pages 
     Wrong result: <what the person would get if it were wrong>
     From: <the criterion or requirement it serves, by its name>
     Worked: <what kind of row of the owner's data it was tried on, and what came out>   (or `No data: <why>`)
+    Again: <what the person gets when the rule meets the same thing a second time>      (or `Again: once only: <why nothing reaches it twice>`)
     Read as: one reading
 
     ## Tie-breakers
@@ -39,7 +40,7 @@ _spec = importlib.util.spec_from_file_location("questions", pathlib.Path(__file_
 questions = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(questions)
 
-FIELDS = ("Wrong result", "From", "Worked", "No data", "Read as")
+FIELDS = ("Wrong result", "From", "Worked", "No data", "Again", "Read as")
 ONE = "one reading"
 STAMP = "<!-- drawn from: %s -->"
 # The owner's dated words, as every stage records them (`openfacts.BY_THE_USER`), with the date and the words taken out to be checked.
@@ -161,7 +162,7 @@ def problems(rules, sections, slice_read, prototype, today):
     known = names(slice_read)
     if not rules:
         found.append("no rule: each is a block `## R1: <the rule, in one sentence a builder could build from>`, with `Wrong result:`, `From:`, "
-                     "`Worked:` (or `No data: <why>`) and `Read as:` under it")
+                     "`Worked:` (or `No data: <why>`), `Again:` and `Read as:` under it")
     seen = set()
     for rule in rules:
         name, fields = rule["name"], rule["fields"]
@@ -180,6 +181,16 @@ def problems(rules, sections, slice_read, prototype, today):
                 "is written (never a real value); where there is none, `No data: <why>`")
         elif "No data" in fields and not fields.get("Worked") and not fields["No data"]:
             say("`No data:` says why there is none")
+        if not fields.get("Again"):
+            # Two audits, 29 and 31 December 2026: every rule had been worked once, from nothing. The three gravest bugs found after delivery, and
+            # three more, were of a rule meeting the same thing a second time; two were rules built as the plan wrote them.
+            say("no `Again:`: the rule is worked a second time, as it was worked the first. Where something outside the product feeds what the rule reads, "
+                "say what the person gets in each of these that can happen: the thing is made again (joined again, fetched again, sent twice); it was "
+                "changed outside since, or by the person here; it was made outside and not kept here; the reply was lost. Where the person would get a "
+                "wrong result as the sentence stands, the sentence changes or a rule is added. Where nothing can reach the rule twice: "
+                "`Again: once only: <why>`")
+        elif re.fullmatch(r"once only[.: ]*", fields["Again"].strip("`* ").lower()):
+            say("`Again: once only:` says why nothing reaches the rule twice")
         said = fields.get("Read as", "")
         if said and said.strip(" .`*").lower() != ONE:
             say(f"`Read as:` gives a second reading ('{said[:80]}'): it still stands, so choose, and rewrite the sentence until only one is left; then it is "
@@ -253,7 +264,7 @@ def drawing(rules, sections, prototype, stamp):
     for rule in rules:
         fields = rule["fields"]
         lines += [f"- {rule['name']}: {rule['sentence']}", f"  Wrong result: {fields.get('Wrong result', '')}", f"  From: {fields.get('From', '')}",
-                  f"  Worked: {fields['Worked']}" if fields.get("Worked") else f"  No data: {fields.get('No data', '')}"]
+                  f"  Worked: {fields['Worked']}" if fields.get("Worked") else f"  No data: {fields.get('No data', '')}", f"  Again: {fields.get('Again', '')}"]
     lines += ["", "## Tie-breakers", ""]
     lines += [line.strip() if line.strip().startswith(("- ", "* ")) else f"- {line.strip()}" for line in sections["tie-breakers"][1] if line.strip()]
     lines += ["", "## Prototype", ""]
