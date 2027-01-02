@@ -178,7 +178,10 @@ RUNNING = {"integration": "the stack's standard way a test speaks to the product
            "journeys": "the journey tool, where the slice has a screen: Playwright, in a binding the project can run, its own bundled browser and not the "
                        "system's; it speaks to the running product only, so its language may differ from the product's"}
 JOURNEY_COMMANDS = {"journeys": "the command that runs every journey (as `pnpm exec playwright test`)",
-                    "browser": "the install of the journey tool's own browser (as `pnpm exec playwright install --with-deps chromium`)"}
+                    "browser": "the install of the journey tool's own browsers (as `pnpm exec playwright install --with-deps chromium webkit`)"}
+# An audit, 31 December 2026: every journey and every look of eight builds was in one engine; the owner used the product on a phone whose
+# browsers all draw with another, and both of their own reports after first use were of how a page looked there.
+PHONE = "webkit"
 # What must be on the machine the build runs on before the stack's install runs, a line each (`machine_needs`): the build runs as ordinary processes
 # on the owner's own machine, and the owner installs the runtime there themselves (the owner's decision of 2026-12-22).
 MACHINE = "the machine"
@@ -695,7 +698,7 @@ def picked(read_):
         for name in re.findall(r"\b[BC]\d+\b", names) if colon else []:
             none[name] = why.strip()
         bare = names.strip().strip("`").lower()
-        if colon and bare in RUNNING:
+        if colon and (bare in RUNNING or bare == PHONE):
             none[bare] = re.sub(r"^not picked\s*:\s*", "", why.strip(), flags=re.I)
     return given, none
 
@@ -1125,6 +1128,13 @@ def running_problems(read_, given, none):
             found.append(f"`## Commands` gives `- {name}:` exactly as it is typed, since the journeys are picked: {what}")
         elif not picks and not re.match(r"not picked\s*:\s*\S", said, re.I):
             found.append(f"`## Commands` gives `- {name}: not picked: <why>`, since the journeys are not picked")
+    if picks and PHONE not in lines_of(commands, "browser").lower() and lines_of(commands, "browser") and not re.match(r"not picked\b", lines_of(commands, "browser"), re.I):
+        if PHONE not in none:
+            found.append(f"`- browser:` installs no {PHONE}: a screen is opened on phones, and every browser of an iPhone draws with WebKit, which draws some "
+                         f"things otherwise than Chromium. The line installs it too (as `pnpm exec playwright install --with-deps chromium {PHONE}`), and the "
+                         f"journeys run in both; or, under `## Not picked`, `- {PHONE}: <why nobody opens this product on an iPhone or in Safari>`")
+        elif not none[PHONE]:
+            found.append(f"{PHONE} is under `## Not picked` with no reason: `- {PHONE}: <why nobody opens this product on an iPhone or in Safari>`")
     return found
 
 

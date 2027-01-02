@@ -195,7 +195,10 @@ def system_problems(found_system):
     else:
         page = Page(shown.read_text(encoding="utf-8", errors="replace"))
         lacks = [what for what, there in (("a button", page.buttons), ("a field with its label", page.controls), ("a message of something done (`role=\"status\"`)", "status" in page.roles),
-                                          ("a message of a failure (`role=\"alert\"`)", "alert" in page.roles)) if not there]
+                                          ("a message of a failure (`role=\"alert\"`)", "alert" in page.roles),
+                                          # Two audits, 29 and 31 December 2026: a button at work drawn as one that works, on every page, as the system had it.
+                                          ("a button that is at work or cannot be pressed yet (`aria-busy=\"true\"`, `aria-disabled=\"true\"` or `disabled`), beside "
+                                           "one that works", page.waiting)) if not there]
         if lacks:
             found.append(f"`{shown.name}`, the page the user approves, shows no {', no '.join(lacks)}: what they have not seen they have not approved, "
                          "and every screen is made of these. Add them, show the page again, and ask")
@@ -216,7 +219,7 @@ class Page(html.parser.HTMLParser):
         self.lang = self.viewport = self.title = False
         self.headings, self.styles, self.words, self.outside, self.unnamed, self.pictures, self.disabled, self.order, self.dressed = [], [], [], [], [], [], [], [], []
         self.controls, self.labels_for, self.live, self.growing, self.labels, self._groups = [], set(), [], [], {}, 0
-        self.first, self.header, self.buttons, self.roles = None, None, 0, set()
+        self.first, self.header, self.buttons, self.roles, self.waiting = None, None, 0, set(), 0
         self.examples, self.nested, self._shown, self._example = [], False, [], None
         self.held = []          # each heading, button and link: {kind, first, after} where its words stand in `visible`, or {kind, words} of a button's value
         self._stack, self._skip = [], 0
@@ -356,6 +359,8 @@ class Page(html.parser.HTMLParser):
                 self.header = said
             if entry["tag"] == "button" or (entry["tag"] == "a" and "button" in entry["given"].get("class", "")):
                 self.buttons += 1
+                given_ = entry["given"]
+                self.waiting += "disabled" in given_ or given_.get("aria-busy", "").lower() == "true" or given_.get("aria-disabled", "").lower() == "true"
             if entry["given"].get("role"):
                 self.roles.add(entry["given"]["role"])
             if entry.get("grows"):
@@ -464,7 +469,9 @@ MEASURE = r"""(function () {
       var size = parseFloat(s.fontSize), large = size >= 24 || (size >= 18.66 && parseInt(s.fontWeight, 10) >= 700);
       if (ratio < (large ? 3 : 4.5) || parseFloat(s.opacity) < 1) out.push("contrast|" + name(e) + "|" + ratio.toFixed(2) + (parseFloat(s.opacity) < 1 ? " dimmed to " + s.opacity : ""));
       if (e.scrollWidth > e.clientWidth + 1 && (s.overflowX === "hidden" || s.textOverflow === "ellipsis")) out.push("cut|" + name(e) + "|");
+      out.push("size|" + name(e) + "|" + size);
     }
+    if ((e.tagName === "INPUT" || e.tagName === "TEXTAREA") && e.value && e.type !== "hidden" && e.scrollWidth > e.clientWidth + 1) out.push("value|" + name(e) + "|" + e.value.length);
   }
   var can = document.body.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea, [tabindex]");
   for (var j = 0; j < can.length; j++) {
@@ -472,6 +479,17 @@ MEASURE = r"""(function () {
     if (cs.display === "none" || !cr.width) continue;
     if (c.tagName !== "A" && (cr.height < 24 || cr.width < 24)) out.push("small|" + name(c) + "|" + Math.round(cr.width) + "x" + Math.round(cr.height));
   }
+  var press = document.body.querySelectorAll("button, a.button, input[type=submit], input[type=button]"), works = {}, waits = [];
+  for (var k = 0; k < press.length; k++) {
+    var b = press[k], bs = getComputedStyle(b);
+    if (bs.display === "none" || bs.visibility === "hidden" || !b.getBoundingClientRect().width) continue;
+    var look = [bs.backgroundColor, bs.color, bs.borderTopColor, bs.borderTopStyle, bs.opacity, bs.textDecorationLine, bs.fontStyle].join(" ");
+    var held = b.disabled || b.getAttribute("aria-busy") === "true" || b.getAttribute("aria-disabled") === "true";
+    if (held) waits.push([b, look]); else works[look] = works[look] || b;
+    var said = (b.textContent || b.value || "").trim();
+    if (!/[A-Za-z0-9\u00C0-\uFFFF]{2}/.test(said.replace(/[\u2190-\u2BFF\u2700-\u27BF]/g, ""))) out.push("wordless|" + name(b) + "|");
+  }
+  for (var w = 0; w < waits.length; w++) if (works[waits[w][1]]) out.push("alike|" + name(waits[w][0]) + "|" + name(works[waits[w][1]]));
   parent.postMessage("KD-MEASURED " + W + " " + Math.ceil(document.documentElement.scrollHeight) + "|" + out.join("\n") + "\nKD-END", "*");
 })();
 """
@@ -485,7 +503,27 @@ BROWSERS = ("chromium", "chromium-browser", "google-chrome", "google-chrome-stab
 MEASURED = {"off": "at 360 across {what} runs to {detail}: it falls off the screen, with nothing to scroll it by. A most (`max-width`), or a box of its own that scrolls",
             "contrast": "{what} is {detail} to 1 as drawn: text needs 4.5 (3 when large). Dimming a thing dims its words too",
             "cut": "{what} is cut where it does not fit: it wraps, or the box scrolls",
-            "small": "{what} is {detail} as drawn: under 24 by 24, too small to press"}
+            "small": "{what} is {detail} as drawn: under 24 by 24, too small to press",
+            "value": "{what} is drawn with a value of {detail} letters that its field cuts: the field holds the longest value it must take, or wraps",
+            "alike": "{what}, which is at work or cannot be pressed, is drawn exactly as {detail}, which works: a person cannot tell which one answers. The "
+                     "design system says how a button at work differs, and the page draws it so",
+            "wordless": "{what} is a button with a mark and no word: a button says what it does in a word a person reads (a mark may stand beside it)"}
+# Two products graded after delivery, 29 and 31 December 2026: of 55 bugs traced to the plan, 15 were built as the approved pages drew them,
+# and the commonest were of a page enlarged: a field that cut a real value, sizes the browser's larger text did not grow, a list that ran
+# sideways. Every reader of five slices saw one of them, and no build mended it, since the build matched its approved page.
+TWICE = "--blink-settings=defaultFontSize=32,defaultFixedFontSize=26"
+ENLARGED = {"off": "with the browser's text set twice as large, at 360 across {what} runs to {detail}: it falls off the screen. It wraps, or a box of its own scrolls",
+            "cut": "with the browser's text set twice as large {what} is cut where it does not fit: it wraps, or the box scrolls",
+            "value": "with the browser's text set twice as large {what} is drawn with a value of {detail} letters that its field cuts: the field grows with its text"}
+
+
+def unmoved(normal, enlarged):
+    """The text that stays the size it was when the browser's text is set twice as large: (how many, of how many, the first), from two measures of a page."""
+    one_, two = ([each for each in measured if each[0] == "size"] for measured in (normal, enlarged))
+    if len(one_) != len(two) or not one_:
+        return None
+    same = [before for before, after in zip(one_, two) if float(after[2] or 0) <= float(before[2] or 0) * 1.01]
+    return (len(same), len(one_), same[0][1]) if same else None
 
 
 def browser():
@@ -501,8 +539,9 @@ def opened(path, command):
     return opened_long(path, command)[0]
 
 
-def opened_long(path, command):
-    """(what `opened` gives, how long the page is drawn 360 across, or None where the browser did not say)."""
+def opened_long(path, command, twice=False):
+    """(what `opened` gives, how long the page is drawn 360 across, or None where the browser did not say); `twice`, with the browser's own
+    text size set twice as large, as a person who needs larger text sets it."""
     text = path.read_text(encoding="utf-8", errors="replace")
     script = "<script>" + MEASURE + "</script>"
     inner = text.replace("</body>", script + "</body>") if "</body>" in text else text + script
@@ -512,7 +551,7 @@ def opened_long(path, command):
         (folder / "around.html").write_text(WRAP % "page.html", encoding="utf-8")
         try:
             said = subprocess.run([command, "--headless", "--disable-gpu", "--no-sandbox", "--virtual-time-budget=3000", "--window-size=800,900",
-                                   f"--user-data-dir={folder / 'profile'}", "--dump-dom", (folder / "around.html").as_uri()],
+                                   *([TWICE] if twice else []), f"--user-data-dir={folder / 'profile'}", "--dump-dom", (folder / "around.html").as_uri()],
                                   capture_output=True, text=True, timeout=90, errors="replace")
         except (OSError, subprocess.SubprocessError) as error:
             return f"{type(error).__name__}: {error}"[:200], None
@@ -907,6 +946,11 @@ def problems(read_, command=None):
     """(every reason the screens cannot be drawn from, a line each; what no state shows: {id: what it is}); with a browser's command, each page is opened too."""
     found = [f"design system: {each}" for each in system_problems(read_["system"])]
     read_["reported"] = reported = []     # with a drawn core, what is said and holds nothing (`main` prints it)
+    approved_page = read_["system"]["path"].with_suffix(".html") if read_["system"] else None
+    if command and approved_page and approved_page.is_file():
+        on_system = opened(approved_page, command)
+        found += [f"design system: {approved_page.name}: " + MEASURED[kind].format(what=what, detail=detail)
+                  for kind, what, detail in dict.fromkeys(on_system if isinstance(on_system, list) else []) if kind in ("alike", "wordless")]
     colours = {value.lower()[:7] for name, value in (read_["system"]["tokens"] if read_["system"] else {}).items() if kind_of(name) == "colour"}
     colours |= {"#" + "".join(digit * 2 for digit in each[1:]) for each in colours if len(each) == 4}
     states = [block for block in read_["blocks"] if block["letter"] == "S"]
@@ -974,6 +1018,20 @@ def problems(read_, command=None):
                 for kind, what, detail in dict.fromkeys(measured):
                     if kind in MEASURED:
                         say(f"{mockup}: " + MEASURED[kind].format(what=what, detail=detail))
+                enlarged = opened_long(read_["files"][mockup], command, twice=True)[0] if measured else []
+                said_already = {(kind, what) for kind, what, _detail in measured}
+                fresh = [(kind, what, detail) for kind, what, detail in dict.fromkeys(enlarged if isinstance(enlarged, list) else [])
+                         if kind in ENLARGED and (kind, what) not in said_already]
+                for kind in ENLARGED:       # a box that falls off takes the boxes around it along: the first few of a kind say it
+                    of_kind = [each for each in fresh if each[0] == kind]
+                    for _kind, what, detail in of_kind[-3:] if kind == "off" else of_kind[:3]:
+                        say(f"{mockup}: " + ENLARGED[kind].format(what=what, detail=detail))
+                    if len(of_kind) > 3:
+                        say(f"{mockup}: and {len(of_kind) - 3} more of the same kind with the text twice as large")
+                still = unmoved(measured, enlarged) if isinstance(enlarged, list) else None
+                if still:
+                    say(f"{mockup}: {still[0]} of its {still[1]} pieces of text stay the size they were when the browser's text is set twice as large (the first: "
+                        f"{still[2]}): a size is written in rem or em, which follow the person's own setting, never in px")
             for each in words:
                 if each not in text:
                     say(f"\"{each[:50]}\" is not on its page {mockup}: the words are written once, and the page and this agree")
@@ -1076,7 +1134,7 @@ def drawing(read_, command=None):
     lines += ["", "## Goes back", ""]
     lines += [f"- {line}" for line in back(read_)] or ["Nothing."]
     lines += ["", "## Not checked here", "",
-              ("Each page was opened 360 across and measured as drawn (what falls off, contrast, text cut, controls too small). Not checked: the ring where the "
+              ("Each page was opened 360 across and measured as drawn (what falls off, contrast, text cut, controls too small), and again with the browser's text set twice as large (what falls off, what is cut, what does not grow). Not checked: the ring where the "
                "keyboard is, where the eye is when a message appears, how it looks: the user's to see, and the review's after the build." if command else
                "The pages were read as written and NOT OPENED: what falls off a narrow screen, contrast as drawn and what is cut are unchecked, with everything "
                "only an eye can judge.")]

@@ -1996,6 +1996,13 @@ def screened(read, build, records, out):
               f"one window of the page where they are at twice the pixel density or more, {WIDTH * 2} across, as {(saved / f'STATE{CLOSE}.png').as_posix()} "
               f"(more of one state: STATE{CLOSE}-NAME.png; with Playwright, a page opened with `deviceScaleFactor: 2` and `viewport: {{width: {WIDTH}, height: {HEIGHT}}}`, "
               "scrolled to the place), and look at each: a mark that looks cut, covered or touched in it is a fault, and is looked for in every place of its kind.", file=out)
+    if pages:
+        # Two audits, 29 and 31 December 2026: "twice the text size" was proved by a window half as wide, or by a style that raised a title from
+        # 30 px to 44; with the browser's own text really doubled, 15 of 43 pages of one product and the main list of the other ran sideways.
+        print(f"The picture at twice the size is the page at 200% zoom. The browser's own text set twice as large is another thing, which no picture here "
+              "shows: the page stays as wide and every letter doubles. A journey holds it in a browser started with its default text size doubled "
+              "(Chromium: the argument `--blink-settings=defaultFontSize=32,defaultFixedFontSize=26`, given where the journeys start the browser), on each "
+              "screen of the slice: nothing runs past the window's edge, no field cuts its value, and each piece of text is larger than without it.", file=out)
     if tool is None:
         print(f"With Playwright among the project's own tools the pages are drawn at {WIDTH} whatever the machine's browser allows, and at twice the size; "
               "until then each screen is also looked at in a browser at 200%, and that is said in the pull request's text.", file=out)
@@ -2441,7 +2448,10 @@ def read_slice(read, build, records, out):
     browser, engines = build.browser(), engines_of(read)
     places = {"cold": {"helper": "none is laid: the project's own tools, or a small script of your own",
                        "outside": "What the README says of it, and nothing else is known here: where the README does not say how the outside system is "
-                                  "stood in for, that is a finding."},
+                                  "stood in for, that is a finding. Then make it answer a second time with something other than the first: a thing "
+                                  "it gave before now moved, changed, gone, or given again under another name; and whatever the product joins to it, "
+                                  "join again after it was ended. What a person then sees twice, at an old value, or not at all, with nothing said, "
+                                  "is a finding."},
               "looking": {"browser": (f"`{browser}`, of Chrome's kind, which a script of yours drives headless" if browser else "none was found on this "
                                       "machine of Chrome's kind") + "; and where the project has Playwright among its tools, its install brings it, "
                                       "with each engine this machine holds for it." + (
