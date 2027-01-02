@@ -210,7 +210,7 @@ Built-in: no runtime drives a browser.
 Licence: Apache-2.0
 Advisories: not read: no list of advisories was looked at for this made-up stack
 """
-COMMANDS_TOO = "- journeys: uv run pytest tests/journeys\n- browser: uv run playwright install --with-deps chromium\n"
+COMMANDS_TOO = "- journeys: uv run pytest tests/journeys\n- browser: uv run playwright install --with-deps chromium webkit\n"
 NONE_TOO = "- journeys: not picked: the slice has no screen\n- browser: not picked: the slice has no screen\n"
 
 
@@ -848,6 +848,16 @@ class Running(Slice):
                      "the slice has a screen, so the journeys are picked (`For: journeys`)")
         self.refused(self.with_(PARSER, JOURNEYS, commands=COMMANDS_TOO), "nothing is picked for integration: the stack's standard way a test speaks")
         self.refused(self.with_(CLIENT, PARSER, JOURNEYS, commands=COMMANDS_TOO, not_picked="- parser:\n"), "parser is picked (P11) and under `## Not picked` too")
+
+    def test_a_slice_with_a_screen_installs_the_phones_engine_too_or_says_why_nobody_opens_it_there(self):
+        # An audit, 31 December 2026: eight builds looked at in one engine, and the owner's first two reports were of a page on their phone.
+        one_engine = COMMANDS_TOO.replace(" webkit", "")
+        self.refused(self.with_(CLIENT, PARSER, JOURNEYS, commands=one_engine), "`- browser:` installs no webkit: a screen is opened on phones, and every browser of an "
+                     "iPhone draws with WebKit", "(as `pnpm exec playwright install --with-deps chromium webkit`), and the journeys run in both; or, under "
+                     "`## Not picked`, `- webkit: <why nobody opens this product on an iPhone or in Safari>`")
+        self.refused(self.with_(CLIENT, PARSER, JOURNEYS, commands=one_engine, not_picked="- webkit:\n"), "webkit is under `## Not picked` with no reason")
+        code, said = self.go("draw", self.with_(CLIENT, PARSER, JOURNEYS, commands=one_engine, not_picked="- webkit: it runs on the office's one Windows desk and nowhere else\n"))
+        self.assertEqual(code, 0, said)
 
     def test_a_screen_slice_with_all_three_and_their_commands_is_drawn(self):
         code, said = self.go("draw", self.with_(CLIENT, PARSER, JOURNEYS, commands=COMMANDS_TOO))
