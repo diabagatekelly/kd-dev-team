@@ -195,7 +195,10 @@ def system_problems(found_system):
     else:
         page = Page(shown.read_text(encoding="utf-8", errors="replace"))
         lacks = [what for what, there in (("a button", page.buttons), ("a field with its label", page.controls), ("a message of something done (`role=\"status\"`)", "status" in page.roles),
-                                          ("a message of a failure (`role=\"alert\"`)", "alert" in page.roles)) if not there]
+                                          ("a message of a failure (`role=\"alert\"`)", "alert" in page.roles),
+                                          # Two audits, 29 and 31 December 2026: a button at work drawn as one that works, on every page, as the system had it.
+                                          ("a button that is at work or cannot be pressed yet (`aria-busy=\"true\"`, `aria-disabled=\"true\"` or `disabled`), beside "
+                                           "one that works", page.waiting)) if not there]
         if lacks:
             found.append(f"`{shown.name}`, the page the user approves, shows no {', no '.join(lacks)}: what they have not seen they have not approved, "
                          "and every screen is made of these. Add them, show the page again, and ask")
@@ -216,7 +219,7 @@ class Page(html.parser.HTMLParser):
         self.lang = self.viewport = self.title = False
         self.headings, self.styles, self.words, self.outside, self.unnamed, self.pictures, self.disabled, self.order, self.dressed = [], [], [], [], [], [], [], [], []
         self.controls, self.labels_for, self.live, self.growing, self.labels, self._groups = [], set(), [], [], {}, 0
-        self.first, self.header, self.buttons, self.roles = None, None, 0, set()
+        self.first, self.header, self.buttons, self.roles, self.waiting = None, None, 0, set(), 0
         self.examples, self.nested, self._shown, self._example = [], False, [], None
         self.held = []          # each heading, button and link: {kind, first, after} where its words stand in `visible`, or {kind, words} of a button's value
         self._stack, self._skip = [], 0
@@ -356,6 +359,8 @@ class Page(html.parser.HTMLParser):
                 self.header = said
             if entry["tag"] == "button" or (entry["tag"] == "a" and "button" in entry["given"].get("class", "")):
                 self.buttons += 1
+                given_ = entry["given"]
+                self.waiting += "disabled" in given_ or given_.get("aria-busy", "").lower() == "true" or given_.get("aria-disabled", "").lower() == "true"
             if entry["given"].get("role"):
                 self.roles.add(entry["given"]["role"])
             if entry.get("grows"):
@@ -474,6 +479,17 @@ MEASURE = r"""(function () {
     if (cs.display === "none" || !cr.width) continue;
     if (c.tagName !== "A" && (cr.height < 24 || cr.width < 24)) out.push("small|" + name(c) + "|" + Math.round(cr.width) + "x" + Math.round(cr.height));
   }
+  var press = document.body.querySelectorAll("button, a.button, input[type=submit], input[type=button]"), works = {}, waits = [];
+  for (var k = 0; k < press.length; k++) {
+    var b = press[k], bs = getComputedStyle(b);
+    if (bs.display === "none" || bs.visibility === "hidden" || !b.getBoundingClientRect().width) continue;
+    var look = [bs.backgroundColor, bs.color, bs.borderTopColor, bs.borderTopStyle, bs.opacity, bs.textDecorationLine, bs.fontStyle].join(" ");
+    var held = b.disabled || b.getAttribute("aria-busy") === "true" || b.getAttribute("aria-disabled") === "true";
+    if (held) waits.push([b, look]); else works[look] = works[look] || b;
+    var said = (b.textContent || b.value || "").trim();
+    if (!/[A-Za-z0-9\u00C0-\uFFFF]{2}/.test(said.replace(/[\u2190-\u2BFF\u2700-\u27BF]/g, ""))) out.push("wordless|" + name(b) + "|");
+  }
+  for (var w = 0; w < waits.length; w++) if (works[waits[w][1]]) out.push("alike|" + name(waits[w][0]) + "|" + name(works[waits[w][1]]));
   parent.postMessage("KD-MEASURED " + W + " " + Math.ceil(document.documentElement.scrollHeight) + "|" + out.join("\n") + "\nKD-END", "*");
 })();
 """
@@ -488,7 +504,10 @@ MEASURED = {"off": "at 360 across {what} runs to {detail}: it falls off the scre
             "contrast": "{what} is {detail} to 1 as drawn: text needs 4.5 (3 when large). Dimming a thing dims its words too",
             "cut": "{what} is cut where it does not fit: it wraps, or the box scrolls",
             "small": "{what} is {detail} as drawn: under 24 by 24, too small to press",
-            "value": "{what} is drawn with a value of {detail} letters that its field cuts: the field holds the longest value it must take, or wraps"}
+            "value": "{what} is drawn with a value of {detail} letters that its field cuts: the field holds the longest value it must take, or wraps",
+            "alike": "{what}, which is at work or cannot be pressed, is drawn exactly as {detail}, which works: a person cannot tell which one answers. The "
+                     "design system says how a button at work differs, and the page draws it so",
+            "wordless": "{what} is a button with a mark and no word: a button says what it does in a word a person reads (a mark may stand beside it)"}
 # Two products graded after delivery, 29 and 31 December 2026: of 55 bugs traced to the plan, 15 were built as the approved pages drew them,
 # and the commonest were of a page enlarged: a field that cut a real value, sizes the browser's larger text did not grow, a list that ran
 # sideways. Every reader of five slices saw one of them, and no build mended it, since the build matched its approved page.
@@ -927,6 +946,11 @@ def problems(read_, command=None):
     """(every reason the screens cannot be drawn from, a line each; what no state shows: {id: what it is}); with a browser's command, each page is opened too."""
     found = [f"design system: {each}" for each in system_problems(read_["system"])]
     read_["reported"] = reported = []     # with a drawn core, what is said and holds nothing (`main` prints it)
+    approved_page = read_["system"]["path"].with_suffix(".html") if read_["system"] else None
+    if command and approved_page and approved_page.is_file():
+        on_system = opened(approved_page, command)
+        found += [f"design system: {approved_page.name}: " + MEASURED[kind].format(what=what, detail=detail)
+                  for kind, what, detail in dict.fromkeys(on_system if isinstance(on_system, list) else []) if kind in ("alike", "wordless")]
     colours = {value.lower()[:7] for name, value in (read_["system"]["tokens"] if read_["system"] else {}).items() if kind_of(name) == "colour"}
     colours |= {"#" + "".join(digit * 2 for digit in each[1:]) for each in colours if len(each) == 4}
     states = [block for block in read_["blocks"] if block["letter"] == "S"]

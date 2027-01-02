@@ -140,7 +140,7 @@ UNAPPROVED = SYSTEM.replace('Approved: the ledger direction (the user, 2026-03-0
 STYLE = ("body{font:1rem/1.5 system-ui;color:#1a1a1a;background:#ffffff;margin:16px}h1{font:600 1.5rem/1.25 system-ui}"
          "button,a.button{font:inherit;background:#1a1a1a;color:#ffffff;border-radius:4px;padding:8px 16px;min-height:44px}"
          "input{font:inherit;min-height:44px;max-width:100%;box-sizing:border-box}"
-         "button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #1a1a1a;outline-offset:2px}.danger{color:#b00020}.ok{color:#1b5e20}"
+         "button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #1a1a1a;outline-offset:2px}.danger{color:#b00020}.ok{color:#1b5e20}.busy{background:#595959}"
          ".scroll{overflow-x:auto}td,th{border-bottom:1px solid #595959;padding:8px;text-align:left}")
 
 
@@ -350,7 +350,7 @@ BROUGHT = ("The screens are drawn: ten states on five screens, each opened and m
 # Three whole pages, as an earlier turn would have left them: the same renewal and the same list, three points of view.
 _SHOWN = ('<h1>Renew your season ticket</h1>\n<p role="status">Your renewal is recorded. Your payment of £180.00 is being taken.</p>\n'
           '<p role="alert" class="danger">Your card was refused. Nothing was taken.</p>\n'
-          '<form><label for="card">Card number</label> <input id="card" inputmode="numeric">\n<button>Pay £180.00 and renew</button></form>\n<h2>Renewals</h2>\n' + TABLE % ROWS)
+          '<form><label for="card">Card number</label> <input id="card" inputmode="numeric">\n<button>Pay £180.00 and renew</button> <button aria-busy="true" class="busy">Paying</button></form>\n<h2>Renewals</h2>\n' + TABLE % ROWS)
 APPROVED = page(_SHOWN)   # the page the user approved, kept beside the system
 DIRECTIONS = {"direction-a.html": page(_SHOWN),
               "direction-b.html": page(_SHOWN, STYLE.replace("#1a1a1a", "#3b1212").replace("#ffffff", "#fff8f0").replace("system-ui", "Georgia, serif").replace("border-radius:4px", "border-radius:12px")),

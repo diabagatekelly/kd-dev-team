@@ -65,7 +65,7 @@ def page(body, style="body{color:#1a1a1a;background:#ffffff}", head='<meta name=
 
 ROWS = "".join(f'<tr><td><span data-example="a renewal">Renewal {n}</span></td><td>paid</td></tr>' for n in range(20))
 APPROVED = page('<h1>Season tickets</h1><p role="status">Your renewal is recorded.</p><p role="alert">Your card was refused.</p>'
-                '<form><label for="card">Card number</label><input id="card"><button>Pay and renew</button></form>')
+                '<form><label for="card">Card number</label><input id="card"><button>Pay and renew</button><button aria-busy="true">Paying</button></form>')
 PAGES = {
     "renew.html": page('<h1>Renew your season ticket</h1><form><label for="card">Card number</label><input id="card"><button>Pay and renew</button></form>'),
     "recorded.html": page('<h1>Your renewal</h1><p role="status">Your renewal is recorded.</p><a href="#">Back to your tickets</a>'),
@@ -607,6 +607,16 @@ class Opened(Slice):
         path.write_text(page('<h1>Renewals</h1><p>fits</p><button>Refund</button>', style="body{color:#1a1a1a;background:#ffffff}button{min-height:44px}"), encoding="utf-8")
         fits = screens.opened(path, REAL)
         self.assertEqual([each for each in fits if each[0] != "size"], [])
+        # A button at work drawn as one that works, and a button that is a mark with no word.
+        path.write_text(page('<h1>Renewals</h1><button>Refund</button><button aria-busy="true">Refunding</button><button aria-label="Save">\u2713</button>',
+                             style="body{color:#1a1a1a;background:#ffffff}button{min-height:44px;min-width:44px}"), encoding="utf-8")
+        told = [each for each in screens.opened(path, REAL) if each[0] != "size"]
+        self.assertEqual(told, [("wordless", "button '\u2713'", ""), ("alike", "button 'Refunding'", "button 'Refund'")])
+        path.write_text(page('<h1>Renewals</h1><button>Refund</button><button aria-busy="true" class="busy">Refunding</button>',
+                             style="body{color:#1a1a1a;background:#ffffff}button{min-height:44px}.busy{background:#595959;color:#ffffff}"), encoding="utf-8")
+        self.assertEqual([each for each in screens.opened(path, REAL) if each[0] != "size"], [])
+        path.write_text(page('<h1>Renewals</h1><p>fits</p><button>Refund</button>', style="body{color:#1a1a1a;background:#ffffff}button{min-height:44px}"), encoding="utf-8")
+        fits = screens.opened(path, REAL)
         # With the browser's own text twice as large, everything there follows it; a heading sized in px does not.
         self.assertIsNone(screens.unmoved(fits, screens.opened_long(path, REAL, twice=True)[0]))
         path.write_text(page('<h1>Renewals</h1><p>fits</p>', style="body{color:#1a1a1a;background:#ffffff}h1{font-size:30px}"), encoding="utf-8")
@@ -727,6 +737,9 @@ class TheSystem(Slice):
         self.refused("`design-system.html` beside the system is the page the user approves")
         self.refused("shows no a message of a failure", **{"design-system.html": APPROVED.replace('<p role="alert">Your card was refused.</p>', "")})
         self.refused("shows no a button, no a field with its label", **{"design-system.html": page('<h1>x</h1><p role="status">a</p><p role="alert">b</p>')})
+        # Two audits, 29 and 31 December 2026: a button at work looked like one that works on every page, as the approved system drew it.
+        self.refused("shows no a button that is at work or cannot be pressed yet (`aria-busy=\"true\"`, `aria-disabled=\"true\"` or `disabled`), beside one that works",
+                     **{"design-system.html": APPROVED.replace('<button aria-busy="true">Paying</button>', "")})
 
     def test_the_approved_page_changed_after_the_drawing_makes_it_stale(self):
         self.ask()

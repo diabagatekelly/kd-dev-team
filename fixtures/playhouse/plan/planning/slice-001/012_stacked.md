@@ -1,6 +1,6 @@
 # Stacked
 
-<!-- drawn from: 1201691195; waiting: 0; back: 0 -->
+<!-- drawn from: 1392423234; waiting: 0; back: 0 -->
 
 Drawn by script from the stack, the design and the screens. Nothing here is written by hand: change the stack and draw again.
 
@@ -84,10 +84,8 @@ Gives up: a router written by hand.
 - test: uv run python -m unittest
 - check: sh check.sh, which runs every row of the checks and the tests; written with the first build
 
-## The VM
+## The machine
 
-Runtime: there already: python3 answers 3.14, and uv 0.13.9; on a machine without it, CI's among them, installed with: python3 -m pip install uv==0.13.9
-Hosts: pypi.org, files.pythonhosted.org
 
 ## Repository
 
