@@ -1375,6 +1375,9 @@ class Screens(Building):
         said = self.says("screens")
         states = json.loads((records / "screens.json").read_text(encoding="utf-8"))["states"]
         self.assertEqual(states["S1"], f"{(compared / 'S1.png').as_posix()}; at twice the size: {(compared / 'S1-twice.png').as_posix()}; close: none saved")
+        self.assertIn("The picture at twice the size is the page at 200% zoom. The browser's own text set twice as large is another thing, which no picture here "
+                      "shows: the page stays as wide and every letter doubles. A journey holds it in a browser started with its default text size doubled "
+                      "(Chromium: the argument `--blink-settings=defaultFontSize=32,defaultFixedFontSize=26`", said)
         self.assertEqual(build.pixels(compared / "S1-twice.png")[:2], (180 + build.GAP + 180, 6))
         self.assertEqual(states["S2"], f"{(compared / 'S2.png').as_posix()}; at twice the size: not saved (S2-twice.png, the whole page 180 across); close: none saved")
         self.assertEqual(states["S4"], f"{(compared / 'S4.png').as_posix()}; at twice the size: {(compared / 'S4-twice.png').as_posix()}; close: none saved", "a page saved as HTML is drawn at both sizes")
@@ -1574,6 +1577,10 @@ class TheReader(Building):
             self.assertFalse((each["project"] / "building").exists())
             self.assertNotIn("[[", each["given"])
         self.assertIn("The browser here: `kd-browser`, of Chrome's kind", looking["given"])
+        # Two audits, 29 and 31 December 2026: the gravest faults a stranger found showed only once the outside system answered a second
+        # time with something other than the first, and what was joined to it was joined again. No reader of eight builds had tried it.
+        self.assertIn("Then make it answer a second time with something other than the first: a thing it gave before now moved, changed, gone, or given again "
+                      "under another name; and whatever the product joins to it, join again after it was ended.", cold["given"])
         self.assertIn(f"Two readers, at once, each in a clean copy of {head[:7]} without the plan: the cold reader runs it as a stranger would", said)
         self.assertIn("The cold reader ended (0) after 10 minutes: 1 findings shown by running it, and 1 it did not run, which are not kept.", said)
         self.assertIn("The looking reader ended (0) after 10 minutes: 1 findings shown by running it.", said)
