@@ -45,10 +45,15 @@ A_TEST = "# renew-and-pay / 1\nimport unittest\n\n\nclass Price(unittest.TestCas
 
 def setUpModule():
     ts.setUpModule()
+    global TURNS_WERE, TURNS_AT
+    TURNS_WERE, TURNS_AT = build.TURNS, tempfile.TemporaryDirectory()      # no test takes a turn among the owner's real runs
+    build.TURNS = pathlib.Path(TURNS_AT.name)
 
 
 def tearDownModule():
     ts.tearDownModule()
+    build.TURNS = TURNS_WERE
+    TURNS_AT.cleanup()
 
 
 def png(width, height, colour):
@@ -1099,6 +1104,33 @@ class Mutation(Building):
         self.assertNotEqual(copy, self.copy, "a clean copy, not the worktree")
         self.assertNotIn("PAYMENT_KEY", environ)
         self.assertFalse((self.copy / "reports").exists(), "nothing of the worktree is changed")
+
+    def test_a_mutation_run_waits_its_turn_behind_another_projects_run_on_this_machine_and_not_behind_one_that_is_gone(self):
+        # The owner, 2027-01-02: several projects measured at once, each tool taking every processor, and every one of them stalled.
+        records = self.laid()
+        (records / "mutation").write_text(MUTATE + "\n", encoding="utf-8")
+        self.machine.report = tool_report([mutant(2, "Killed", killed=["1"])])
+        gone = subprocess.Popen([sys.executable, "-c", "pass"])
+        gone.wait()
+        going, left = build.TURNS / "00000000000000000002-1.json", build.TURNS / "00000000000000000001-1.json"
+        going.write_text(json.dumps({"pid": os.getppid(), "project": "another", "slice": "slice-004", "since": "09:12"}), encoding="utf-8")
+        left.write_text(json.dumps({"pid": gone.pid, "project": "gone", "slice": "slice-001", "since": "02:00"}), encoding="utf-8")
+        looks = []
+
+        def ends(_seconds):
+            looks.append(list(self.machine.mutated))
+            going.unlink()
+        with mock.patch.object(build.time, "sleep", ends):
+            said = self.says("mutation")
+        self.assertEqual(looks, [[]], "the tool was not started while the other run was going")
+        self.assertIn("A mutation run is going on this machine already (another, slice-004, since 09:12): this one waits its turn, since two at once take longer "
+                      "than one after the other. Nothing is to be done: it starts by itself.", said)
+        self.assertNotIn("gone", said, "a run that ended without giving its ticket back holds nobody up")
+        self.assertIn("Its turn came after 0 minutes of waiting, which are not counted in the run's own time.", said)
+        self.assertIn("Breaks made: 1.", said)
+        self.assertEqual(list(build.TURNS.glob("*.json")), [], "the ticket is given back")
+        # With no other run going, nothing is said of turns.
+        self.assertNotIn("turn", self.says("mutation"))
 
     def test_a_tool_that_remembers_runs_again_only_what_changed_since_the_last_measure(self):
         # The owner, 2026-12-31: the checks had become slow. The mutation ran over the whole project at every slice: 11 minutes at the first
