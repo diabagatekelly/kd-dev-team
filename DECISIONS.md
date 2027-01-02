@@ -7529,3 +7529,23 @@ asking is listed apart, so it can be overturned.
     says which is which); a way on where a page can only wait or
     retry (issue 94); whether the blink setting holds in Playwright's
     own Chromium was not tried, only in Chrome.
+174. **A state of the slice's screens is held by a test that reads its
+    words.** (2027-01-02, release 0.2.10; issue 114.) An audit found a
+    message of an earlier slice's page no longer reached after a later
+    slice rewrote the page, with every check passing.
+    - **Tried first and dropped:** naming each sentence of an earlier
+      slice's screens that leaves the code during a build. On the real
+      commit it named 45, every one a wording the later plan changed
+      on purpose, and not the lost one, whose words were still in the
+      code with the way to them broken.
+    - **What the real product showed:** no test read the lost words.
+      Of about 190 sentences its screens say that the code holds, 105
+      are read by no test.
+    - **`holds`** lists each state of the slice's screens with the
+      test files that hold the fixed words of what it says (the
+      examples left out). A state none reads holds `ready` until a
+      test does or a `chose` note says what holds it. The line says
+      the test makes the state's own cause happen and writes the words
+      as the screen says them.
+    Not done: the states of slices already built; the script sees the
+    words in a test, not that the test reaches them by the cause.
