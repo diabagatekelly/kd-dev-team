@@ -25,6 +25,7 @@ RULE = """## R1: A renewal costs next season's price for the seat held, whatever
 Wrong result: she pays this season's price for next season.
 From: renew-and-pay / 1
 Worked: a row of a seat whose price rose; next season's price came out.
+Again: renewed twice, she is shown the one price and charged once; a price changed by the office since is the one shown.
 Read as: one reading
 """
 TIES = """## Tie-breakers
@@ -129,6 +130,20 @@ class Core(unittest.TestCase):
         code, said = self.draw(rule + "No data: the office keeps no list of prices yet.\n" + TIES + PROTOTYPE)
         self.assertEqual(code, 0, said)
 
+    def test_a_rule_not_worked_a_second_time_is_refused_with_the_cases_and_once_only_says_why(self):
+        # Two audits, 29 and 31 December 2026: each rule had been worked once, from nothing, and the gravest bugs found after delivery were
+        # of a rule meeting the same thing again (joined again, changed outside since, made outside and not kept, the reply lost).
+        again = next(line for line in RULE.splitlines(True) if line.startswith("Again:"))
+        rule = RULE.replace(again, "")
+        self.refused(rule + TIES + PROTOTYPE, "R1 (line 3): no `Again:`: the rule is worked a second time, as it was worked the first.",
+                     "the thing is made again (joined again, fetched again, sent twice); it was changed outside since, or by the person here; it was made "
+                     "outside and not kept here; the reply was lost.", "Where nothing can reach the rule twice: `Again: once only: <why>`")
+        self.refused(RULE.replace(again, "Again: once only\n") + TIES + PROTOTYPE, "`Again: once only:` says why nothing reaches the rule twice")
+        code, said = self.draw(RULE.replace(again, "Again: once only: the price list is read when the product starts and nothing writes to it.\n") + TIES + PROTOTYPE)
+        self.assertEqual(code, 0, said)
+        drawn = next(self.folder.glob("*_cored.md")).read_text(encoding="utf-8")
+        self.assertIn("  Again: once only: the price list is read when the product starts and nothing writes to it.\n", drawn, "the builder is given it with the rule")
+
     def test_a_second_reading_still_stands_and_is_refused_until_the_sentence_is_rewritten(self):
         rule = RULE.replace("Read as: one reading", "Read as: the price of the seat she moves to")
         self.refused(rule + TIES + PROTOTYPE, "`Read as:` gives a second reading ('the price of the seat she moves to'): it still stands",
@@ -149,7 +164,7 @@ class Core(unittest.TestCase):
 
     def test_tie_breakers_missing_or_empty_are_refused(self):
         self.refused(RULE + PROTOTYPE, "no `## Tie-breakers`: the owner is asked once what wins")
-        self.refused(RULE + "## Tie-breakers\n\n" + PROTOTYPE, "Tie-breakers (line 8): no line")
+        self.refused(RULE + "## Tie-breakers\n\n" + PROTOTYPE, "Tie-breakers (line 9): no line")
 
     def test_a_tie_breaker_that_is_not_the_owners_dated_words_is_refused(self):
         for line, words in (("- Exact wins over fast.", 'it does not end in the owner\'s own dated words: (the user, YYYY-MM-DD: "their words")'),
@@ -158,7 +173,7 @@ class Core(unittest.TestCase):
                             ('- Exact wins. (the user, 2027-01-02: "exact")', "2027-01-02 is after today (2026-12-26)"),
                             ('- Exact wins. (the user, 2026-12-20: " ")', "the quoted words are empty")):
             with self.subTest(line):
-                said = self.refused(RULE + f"## Tie-breakers\n{line}\n" + PROTOTYPE, "Tie-breakers (line 9): " + words)
+                said = self.refused(RULE + f"## Tie-breakers\n{line}\n" + PROTOTYPE, "Tie-breakers (line 10): " + words)
                 self.assertIn("A tie-breaker is the owner's answer, never one written for them", said)
 
     def test_none_at_the_owners_word_is_one_line_alone(self):

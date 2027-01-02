@@ -29,6 +29,7 @@ Each rule is a block:
 Wrong result: <what the person would get if it were wrong>
 From: <the criterion or requirement it serves, by its name>
 Worked: <what kind of row of the owner's data it was tried on, and what came out>
+Again: <what the person gets when the rule meets the same thing a second time>
 Read as: one reading
 ```
 
@@ -40,6 +41,10 @@ Read as: one reading
   own. Write what kind of row was tried and what came out, never a
   real value. Where there is no data: `No data: <why>`, and nothing
   is made up to stand for it.
+- **Again.** Work the rule a second time: the same thing comes
+  again, or has changed since. `draw` names the cases. What comes
+  out wrong changes the sentence or becomes a rule of its own.
+  Where nothing reaches the rule twice: `Again: once only: <why>`.
 - **Read as.** Read the rule as someone who has seen nothing else
   would. Where they could build a second thing from the same
   sentence, write it (`Read as: <the second reading>`), choose, and

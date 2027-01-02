@@ -7466,3 +7466,30 @@ asking is listed apart, so it can be overturned.
     the build's branch; the gate check is not yet seen to prove each
     gate on the three projects, only to plant what their linters'
     limits allow.
+172. **Each rule of the core is worked a second time; mutation runs
+    take turns on a machine.** (2027-01-02, release 0.2.8; issue 117.)
+    Two products were graded by the final audit's method (29 and 31
+    December 2026): 64 bugs found after delivery, 55 traced to the
+    plan. Sorted by hand, 19 were edges, tooling or documents rightly
+    left, 25 were drawn into the approved screens or the design
+    system, and 11 were of the core. In the larger product six of the
+    core's eight, all three grave ones among them, were one thing: a
+    rule worked once, from nothing, that met the same thing a second
+    time (joined again, changed outside since, made outside and not
+    kept, the reply lost).
+    - **`Again:`** is a line of each rule's block, beside `Worked:`.
+      `draw` refuses a rule without it and names the cases; `Again:
+      once only: <why>` where nothing reaches the rule twice. The
+      drawing gives it to the builder with the rule. The core's text
+      gains the line in the block and one bullet of four lines; the
+      cases are in what the script prints.
+    - **Mutation runs take turns.** The owner: several projects
+      measured at once and all of them stalled, each tool taking every
+      processor. A run takes a ticket in a folder of the machine, waits
+      while an older run is going, says so once, and starts by itself;
+      the ticket of a run that is gone holds nobody up. The wait is
+      not counted in the run's time.
+    Not done: the readers' side (issue 116: a reader who tries a rule
+    again); the screens' share (issues 118 to 120); no paid run of the
+    core's text, which has no cases of its own: the next real plan is
+    its trial.
