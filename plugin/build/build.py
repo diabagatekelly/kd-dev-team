@@ -1491,6 +1491,24 @@ def parts_table(records, build):
     return found
 
 
+PIECE = 14      # letters of a sentence's fixed words looked for in the tests: fewer stand in too many places to tell anything
+
+
+def state_words(read):
+    """{a state of this slice's screens: [the fixed words of each sentence it says]}, without the examples that stand in them; {} with no screens."""
+    try:
+        states = planned.screens.templates(planned.screens.load(read["folder"]))
+    except Exception:   # noqa: BLE001 - a slice with no screens
+        return {}
+    found = {}
+    for state, said in states.items():
+        pieces = [max((piece.strip() for piece in re.split(r"\{[^{}]*\}", shape)), key=len) for _sentence, shape, _places in said]
+        pieces = [piece for piece in dict.fromkeys(pieces) if len(piece) >= PIECE]
+        if pieces:
+            found[state] = pieces
+    return found
+
+
 def held(read, build, records, out):
     """What holds each criterion and each part, said on `out`: {"missing": [each thing with neither a test or code nor a note]}."""
     rows, notes = criteria(read), notes_of(records)
@@ -1516,6 +1534,21 @@ def held(read, build, records, out):
         elif not files:
             missing.append(part)
         print(f"- {part} ({title}): " + (", ".join(files) if files else ("noted as not built" if part in apart else "NO CODE IS WRITTEN BESIDE IT")), file=out)
+    # An audit, 2026-12-31: a later slice rewrote a page and a message an earlier slice's state showed was no longer reached; the words were
+    # still in the code, no test read them on the screen, and every check passed. In that product 105 of 190 sentences were read by no test.
+    words, unread = state_words(read), []
+    if words:
+        print(f"\nThe states of the slice's screens: {len(words)}. Each with the test files that read what it says.", file=out)
+    for state, pieces in words.items():
+        by = [path for path, text in texts.items() if any(piece in text for piece in pieces)]
+        noted = said_in_notes(notes, state, ("not-built", "chose"))
+        if not by and not noted:
+            unread.append(state)
+        print(f"- {state}: " + (", ".join(by) if by else "noted" if noted else f"NO TEST READS ITS WORDS (\"{pieces[0][:80]}\")"), file=out)
+    if unread:
+        print("A state is held by a test that makes its own cause happen (its `Enters by:`) and reads its words on the page, written in the test as the "
+              "screen says them and not taken from the product's code: a later change that stops the page reaching the state then fails a test. One "
+              "not built, or shown in another way, is said: " + own("note", read, "chose", '"STATE: what holds it"', '"WHY"'), file=out)
     print(f"\nHeld: {len(rows) + len(parts) - len(missing) - len(apart)}. Noted as not built: {len(apart)}. With neither: {len(missing)}"
           + (f" ({', '.join(missing)})." if missing else "."), file=out)
     print("This lists what names what, and cannot see whether a test would fail: a criterion is held only by a test that fails when its behaviour is wrong. "
@@ -1523,7 +1556,7 @@ def held(read, build, records, out):
     if missing:
         print(f"Next: a criterion is named by its test as it is named above (in the test's name or a comment beside it; `A7.8` is enough for `GROUP / A7.8`); a part's files are written beside it in "
               f"{(records / PARTS).as_posix()}; and what is not built is said: {own('note', read, 'not-built', 'NAME', 'WHY')}", file=out)
-    return {"missing": missing, "not built": apart}
+    return {"missing": missing, "not built": apart, "unread": unread}
 
 
 # --- mutation ------------------------------------------------------------------------------------------------------------------------
@@ -2091,6 +2124,8 @@ def ready(read, build, records, out):
         why.append("the check fails on a clean copy")
     if holds_["missing"]:
         why.append(f"{len(holds_['missing'])} criteria or parts have neither a test or code nor a note")
+    if holds_.get("unread"):
+        why.append(f"{len(holds_['unread'])} states of the screens have no test that reads their words, and no note ({', '.join(holds_['unread'][:8])})")
     # A break no test noticed never holds it: each is the builder's to weigh in the one round of mending. Only a claim not backed does: a
     # mutation command the project has, and no report of this build from it.
     if not mutation.get("measured") and mutation_command(read, records)[0]:

@@ -996,6 +996,17 @@ class Holds(Building):
         self.says("note", "not-built", "renew-and-pay / 2: the second card", "no card is held yet")
         said = self.says("holds")
         self.assertIn("- renew-and-pay / 1: tests/test_renewal.py; built in C1 (src/renewal.py)", said)
+        # An audit, 2026-12-31: a message of an earlier slice's page was no longer reached after a later slice rewrote the page, and no test read it.
+        self.assertIn("The states of the slice's screens: ", said)
+        self.assertIn("- S3: NO TEST READS ITS WORDS (\"", said)
+        self.assertIn("A state is held by a test that makes its own cause happen (its `Enters by:`) and reads its words on the page, written in the test as the "
+                      "screen says them and not taken from the product's code", said)
+        words = build.state_words(self.read())
+        self.built({"tests/test_refused.py": f"# {words['S3'][0]}\n"})
+        self.says("note", "chose", "S4: the unknown payment is shown by the provider's own page", "the plan hands it over")
+        again = self.says("holds")
+        self.assertIn("- S3: tests/test_refused.py\n", again)
+        self.assertIn("- S4: noted\n", again)
         self.assertIn("- renew-and-pay / A931.1: tests/test_renewal.py; built in", said, "an answer's one criterion goes by the answer's name too")
         self.assertIn("- renew-and-pay / 2: noted as not built; built in", said)
         self.assertIn("- refund-a-renewal / 1: NO TEST NAMES IT; built in C2 (no file written beside it yet)", said)
@@ -1453,13 +1464,23 @@ class Ready(Screens):
 
     def all_held(self, records):
         rows = build.criteria(self.read())
-        head = self.built({"src/price.py": PRICE, "tests/test_price.py": "# " + ", ".join(row["name"] for row in rows) + "\n" + A_TEST})
+        head = self.built({"src/price.py": PRICE, "tests/test_price.py": "# " + ", ".join(row["name"] for row in rows) + "\n" + A_TEST,
+                           "tests/test_screens.py": "".join(f"# {state}: {pieces[0]}\n" for state, pieces in build.state_words(self.read()).items())})
         (records / "parts.md").write_text("".join(f"- {part}: src/price.py\n" for part in build.planned.parts(self.read())), encoding="utf-8")
         (records / "mutation").write_text(MUTATE + "\n", encoding="utf-8")
         (records / "screens").mkdir(exist_ok=True)
         for state in build.approved(self.read()):
             (records / "screens" / f"{state}.png").write_bytes(png(360, 4, WHITE))
         return head
+
+    def test_a_state_of_the_screens_whose_words_no_test_reads_holds_the_build(self):
+        records = self.begun()
+        self.all_held(records)
+        self.machine.report = tool_report([mutant(2, "Killed", killed=["1"])])
+        self.git("rm", "-q", "tests/test_screens.py", where=self.copy)
+        self.git("commit", "-q", "-m", "No test reads the screens", where=self.copy)
+        said = self.run_("ready")[1]
+        self.assertRegex(said.strip().splitlines()[-1], r"states of the screens have no test that reads their words, and no note \(S1, ")
 
     def test_breaks_no_test_noticed_never_hold_it_and_a_command_with_no_report_does(self):
         # A real build, 2026-12-24: a note was asked for each of 778 breaks, written by a script of the builder's own, and made the pull request too long.
